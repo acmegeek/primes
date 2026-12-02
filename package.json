@@ -12,6 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "screenshot": "node scripts/screenshot.mjs",
+    "check:explainer": "node scripts/explainer.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
     "bench": "tsx scripts/bench.mts",
@@ -27,7 +28,8 @@
     "d3-selection": "^3.0.1",
     "d3-shape": "^3.2.1",
     "d3-zoom": "^3.0.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "tippy.js": "^6.3.7"
   },
   "devDependencies": {
     "@types/d3-array": "^3.2.2",

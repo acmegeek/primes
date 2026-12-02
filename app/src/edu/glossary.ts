@@ -1,0 +1,337 @@
+/**
+ * Every technical term, defined once, at four reading levels, with sources.
+ * Feeds the hover/focus/tap tooltips, the Glossary panel and the tests (tests/edu.test.ts).
+ * `aliases` are matched case-insensitively on word boundaries by the auto-linker; keep them specific.
+ */
+import type { Leveled } from './levels';
+
+export interface Source { label: string; url: string }
+export interface GlossaryTerm { id: string; term: string; aliases: string[]; def: Leveled; links: Source[] }
+
+const W = (page: string, label = 'Wikipedia'): Source => ({ label, url: `https://en.wikipedia.org/wiki/${page}` });
+
+export const GLOSSARY: GlossaryTerm[] = [
+  {
+    id: 'prime', term: 'Prime number', aliases: ['prime number', 'prime numbers'],
+    def: {
+      kid: 'A whole number bigger than 1 that you can only split into equal groups of 1 or of itself. 7 is prime; 6 is not (2 groups of 3).',
+      teen: 'An integer p > 1 whose only positive divisors are 1 and p. Every integer above 1 is a product of primes in exactly one way.',
+      uni: 'An integer p > 1 with no divisors other than ±1, ±p; the irreducibles of ℤ. Unique factorisation makes them the multiplicative building blocks.',
+      pro: 'p ∈ ℕ, p > 1, with p | ab ⇒ p | a or p | b. π(x) counts them; their distribution is governed by the zeros of ζ(s) and of Dirichlet L-functions.',
+    },
+    links: [W('Prime_number')],
+  },
+  {
+    id: 'sieve', term: 'Sieve of Eratosthenes', aliases: ['sieve of eratosthenes', 'sieve', 'sieving', 'sieved'],
+    def: {
+      kid: 'A way to find primes: write the numbers out, cross off every 2nd after 2, every 3rd after 3, and so on. What never gets crossed off is prime.',
+      teen: 'List the integers, then strike out the multiples of each prime p (starting at p²). Survivors are prime. Every “blank” pattern in this app is this crossing-off.',
+      uni: 'Marks composites by striking multiples of each prime p ≤ √N, O(N log log N) work. The app runs a segmented, odd-only version in Rust/WebAssembly.',
+      pro: 'Segmented Eratosthenes with a 3–13 presieve pattern, Miller–Rabin above 4·10¹⁴. Sieve theory (Brun, Selberg) bounds what such combinatorial sieves can detect: the parity problem.',
+    },
+    links: [W('Sieve_of_Eratosthenes'), W('Sieve_theory', 'Sieve theory')],
+  },
+  {
+    id: 'wheel', term: 'Wheel', aliases: ['wheel sieve', 'wheel sieves', 'wheel of 30', 'wheel'],
+    def: {
+      kid: 'A shortcut: after 2, 3 and 5, primes can only land on 8 spots out of every 30 numbers, like 8 slots on a wheel that keeps turning.',
+      teen: 'Only numbers coprime to 30 (remainders 1, 7, 11, 13, 17, 19, 23, 29) can be prime past 5. A wheel skips everything else; bigger wheels use more primes.',
+      uni: 'Wheel factorisation keeps the φ(M) residues coprime to a primorial M. It removes a fraction 1 − φ(M)/M of candidates but says nothing about which survivors are prime.',
+      pro: 'Restriction to (ℤ/Mℤ)ˣ for primorial M; survivors have density ∏_{p≤P}(1 − 1/p) ~ e^{−γ}/ln P (Mertens). The best any residue rule can do.',
+    },
+    links: [W('Wheel_factorization')],
+  },
+  {
+    id: 'gcd', term: 'Greatest common divisor (gcd)', aliases: ['greatest common divisor', 'gcd'],
+    def: {
+      kid: 'The biggest number that divides two numbers evenly. For 12 and 18 it is 6. If it is 1, they share no factor.',
+      teen: 'gcd(a, b) is the largest integer dividing both. In this triangle a cell is blank exactly when gcd(remainder, row length) > 1, because then every number in it shares that factor.',
+      uni: 'gcd(a, b), computed by Euclid’s algorithm. Cell (y, r) can hold a prime > y only if gcd(r, y) = 1, so the blank set is the gcd lattice {(y, r): gcd(r, y) > 1}.',
+      pro: 'The blank set is {(y, r) : (r, y) > 1} up to O(1) chance zeros; its complement has density 6/π² and is Euclid’s orchard.',
+    },
+    links: [W('Greatest_common_divisor'), { label: 'Khan Academy', url: 'https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/the-euclidean-algorithm' }],
+  },
+  {
+    id: 'coprime', term: 'Coprime', aliases: ['coprime', 'relatively prime'],
+    def: {
+      kid: 'Two numbers are coprime when no number bigger than 1 divides both, like 8 and 15.',
+      teen: 'a and b are coprime when gcd(a, b) = 1. Only columns whose remainder is coprime to the row length can contain primes.',
+      uni: 'gcd(a, b) = 1; equivalently a is a unit mod b. The live cells of row y are the φ(y) residues coprime to y.',
+      pro: 'gcd(a, b) = 1. Two random integers are coprime with probability 1/ζ(2) = 6/π².',
+    },
+    links: [W('Coprime_integers')],
+  },
+  {
+    id: 'residue', term: 'Remainder / residue', aliases: ['residue class', 'residue classes', 'residues', 'residue', 'remainder'],
+    def: {
+      kid: 'What is left over when you divide. 17 ÷ 5 = 3 left over 2, so 17 has remainder 2. Each column of the triangle is one remainder.',
+      teen: 'The remainder r of n divided by m, written n mod m. All numbers in one cell of row y share one remainder r, so they share every factor r has in common with y.',
+      uni: 'The class of n in ℤ/mℤ. A cell is a residue class mod y restricted to a window; each row is a complete residue system mod y.',
+      pro: 'Arithmetic progressions a mod q. Primes equidistribute over the φ(q) reduced classes (Dirichlet / Siegel–Walfisz), with lower-order biases (Chebyshev).',
+    },
+    links: [W('Modular_arithmetic'), { label: 'Khan Academy', url: 'https://www.khanacademy.org/computing/computer-science/cryptography/modarithmetic/a/what-is-modular-arithmetic' }],
+  },
+  {
+    id: 'modulus', term: 'Modulus (mod)', aliases: ['modulus', 'modular arithmetic'],
+    def: {
+      kid: 'The number you divide by to get a remainder, like the 12 on a clock: 13 o’clock is 1 o’clock.',
+      teen: 'In “n mod m”, m is the modulus. Clock arithmetic: numbers that differ by a multiple of m count as the same. Here, a row of length y works mod y.',
+      uni: 'Arithmetic in ℤ/mℤ. Row y of the triangle lays the integers out mod y; the wrap layouts use a fixed modulus m.',
+      pro: 'ℤ/mℤ; the relevant structure is the unit group (ℤ/mℤ)ˣ of order φ(m) and its characters.',
+    },
+    links: [W('Modular_arithmetic')],
+  },
+  {
+    id: 'pnt', term: 'Prime number theorem', aliases: ['prime number theorem', 'pnt', 'prime-number-theorem'],
+    def: {
+      kid: 'Primes get rarer as numbers get bigger, in a very regular way. Near a million, about 1 number in 14 is prime; near a trillion, about 1 in 28.',
+      teen: 'Near a big number N, roughly 1 in ln N numbers is prime (ln is the natural log). It predicts how many primes a window holds, not which ones.',
+      uni: 'π(x) ~ x / ln x, equivalently the density near n is ~1/ln n. Our model for a cell is density × (y/φ(y)) / ln n for live cells, 0 for blank ones.',
+      pro: 'π(x) = Li(x) + O(x exp(−c√(ln x))); under RH the error is O(√x ln x). The app’s expectation is the first-order term with the local singular factor y/φ(y).',
+    },
+    links: [W('Prime_number_theorem')],
+  },
+  {
+    id: 'totient', term: 'Euler’s totient φ', aliases: ['euler’s totient', "euler's totient", 'totient', 'φ(y)', 'φ(w)', 'φ(q)', 'φ(m)'],
+    def: {
+      kid: 'Counts how many numbers below n share no factor with n. For 10: 1, 3, 7, 9, so 4.',
+      teen: 'φ(n) counts the remainders 1…n that are coprime to n. Row y of the triangle has exactly φ(y) cells that can hold primes.',
+      uni: 'φ(n) = n ∏_{p|n}(1 − 1/p), the order of (ℤ/nℤ)ˣ. Live cells per row = φ(y); dead-column share 1 − φ(w)/w (Lab E2).',
+      pro: 'Multiplicative arithmetic function, |(ℤ/nℤ)ˣ|. Σ_{n≤x} φ(n) = 3x²/π² + O(x log x), which is the 6/π² density of live cells.',
+    },
+    links: [W('Euler%27s_totient_function')],
+  },
+  {
+    id: 'mobius', term: 'Möbius function μ', aliases: ['möbius function', 'mobius function', 'μ(q)'],
+    def: {
+      kid: 'A number tag that is 0 if a number has a repeated factor (like 12 = 2·2·3), and +1 or −1 otherwise. It shows up when you count things that share no factors.',
+      teen: 'μ(n) = 0 if a square divides n, otherwise (−1)^(number of prime factors). It is the bookkeeping behind “cross off, add back” counting.',
+      uni: 'μ is the Dirichlet inverse of 1; it drives inclusion–exclusion. Spectral peaks of the prime indicator at a/q have power ∝ (μ(q)/φ(q))².',
+      pro: 'μ = 1^{*−1}; Σ μ(n)/n^s = 1/ζ(s). Ramanujan sums c_q(n) = Σ μ(q/d) d over d | (q, n) give the a/q line spectrum.',
+    },
+    links: [W('M%C3%B6bius_function')],
+  },
+  {
+    id: 'orchard', term: 'Euclid’s orchard', aliases: ['euclid’s orchard', "euclid's orchard", 'euclids orchard'],
+    def: {
+      kid: 'Imagine trees planted on a grid and you stand in a corner. You can only see the trees whose row and column numbers share no factor; the rest hide behind them. That pattern of visible trees has rays and gaps just like the triangle.',
+      teen: 'The grid points (x, y) with gcd(x, y) = 1, the ones visible from the origin. The triangle’s rays are the fractions r/y; its blanks are the hidden trees.',
+      uni: 'The set of visible lattice points {(a, b): gcd(a, b) = 1}, density 6/π². Its projective picture (Farey fractions r/y) produces the rays and the near-symmetry of the triangle.',
+      pro: 'Primitive lattice points; the Farey sequence and Thomae’s function are its 1-D shadows. Self-similarity comes from SL₂(ℤ) acting on it.',
+    },
+    links: [W('Euclid%27s_orchard'), W('Farey_sequence', 'Farey sequence')],
+  },
+  {
+    id: 'mirror', term: 'Mirror symmetry (r ↔ y − r)', aliases: ['near-mirror', 'mirror symmetry', 'r ↔ y − r'],
+    def: {
+      kid: 'Each row looks almost the same flipped left to right. That is because a number shares a factor with the row length exactly when “row length minus it” does.',
+      teen: 'gcd(r, y) = gcd(y − r, y), so a column and its partner across the axis are blank together. Prime counts differ a bit; the blanks match exactly.',
+      uni: 'r ↦ −r is an automorphism of ℤ/yℤ fixing gcds, so the blank pattern is mirror-symmetric. Count residuals across the mirror are uncorrelated (E8).',
+      pro: 'Inversion r ↦ −r on (ℤ/yℤ)ˣ. Partner counts correlate only through the shared expectation; the residual correlation is O(1/√pairs) at large N (native run: z ≈ −1.8 over 3·10⁸ pairs at 10¹²).',
+    },
+    links: [W('Modular_arithmetic')],
+  },
+  {
+    id: 'fake', term: 'Fake primes (Cramér model)', aliases: ['fake primes', 'fake-primes', 'cramér model', 'cramer model', 'fakes'],
+    def: {
+      kid: 'Pretend primes made with dice: we cross off multiples of small primes, then pick the rest at random with the right odds. If fakes show a pattern too, the pattern isn’t special to primes.',
+      teen: 'Random numbers that pass the same small-prime test as primes and appear at the same rate (1/ln n). A control: anything the fakes also show comes from divisibility.',
+      uni: 'A sieved Cramér model: integers coprime to small primes, kept with probability chosen to match the PNT density. Used as the null model for the symmetry and gap tests.',
+      pro: 'Cramér’s model with Granville’s correction (sieve by p ≤ z first). Matches k-tuple densities to leading order; fails at Maier-type scales.',
+    },
+    links: [W('Cram%C3%A9r%27s_conjecture', 'Wikipedia: Cramér model')],
+  },
+  {
+    id: 'chance-zero', term: 'Chance zero', aliases: ['chance zeros', 'chance zero'],
+    def: {
+      kid: 'A cell that could have held a prime but, by luck, didn’t. They are rare, like flipping tails many times in a row.',
+      teen: 'A blank cell that the gcd rule says is allowed to have primes, but happens to have none. Expected to be rare when each cell holds many numbers.',
+      uni: 'Live cells with zero primes. With mean λ ≈ density·(y/φ(y))/ln n per cell, about e^{−λ} of live cells are empty (Poisson).',
+      pro: 'Empty live cells; count ≈ Σ e^{−λ_cell}, with small corrections from short-interval correlations. Our term, not standard terminology.',
+    },
+    links: [W('Poisson_distribution', 'Wikipedia: Poisson distribution')],
+  },
+  {
+    id: 'dirichlet', term: 'Dirichlet’s theorem', aliases: ['dirichlet’s theorem', "dirichlet's theorem", 'arithmetic progressions'],
+    def: {
+      kid: 'If you count by some step, starting somewhere that shares no factor with the step, you will hit primes forever, and every allowed column gets a fair share.',
+      teen: 'For coprime a and m, the sequence a, a + m, a + 2m, … contains infinitely many primes, and each of the φ(m) allowed remainders gets about the same share.',
+      uni: 'π(x; q, a) ~ π(x)/φ(q) for gcd(a, q) = 1. This is why live columns have equal expected counts.',
+      pro: 'Prime number theorem for APs; uniform for q ≤ (log x)^A (Siegel–Walfisz), on average to √x (Bombieri–Vinogradov).',
+    },
+    links: [W('Dirichlet%27s_theorem_on_arithmetic_progressions'), { label: '3Blue1Brown video', url: 'https://www.youtube.com/watch?v=EK32jo7i5LQ' }],
+  },
+  {
+    id: 'dispersion', term: 'Dispersion (evenness)', aliases: ['dispersion'],
+    def: {
+      kid: 'How uneven the shares are. If you split candies by coin flips, some kids get a lot more. Primes split across columns more evenly than coin flips would.',
+      teen: 'Variance of the column counts divided by what random chance would give. 1 = as uneven as random; 0.13 means primes are spread much more evenly.',
+      uni: 'Var/E for counts over live residue classes. Below-Poisson variance in APs is predicted by Hooley and Montgomery’s work on variance of primes in progressions.',
+      pro: 'Hooley–Montgomery: Σ_a (ψ(x; q, a) − x/φ(q))² ~ x log q for q in a suitable range, smaller than the naive x log x: primes in APs are “too even”.',
+    },
+    links: [W('Index_of_dispersion'), W('Barban%E2%80%93Davenport%E2%80%93Halberstam_theorem', 'Barban–Davenport–Halberstam')],
+  },
+  {
+    id: 'chebyshev', term: 'Chebyshev’s bias', aliases: ['chebyshev’s bias', "chebyshev's bias", 'chebyshev bias', 'prime race', 'prime races'],
+    def: {
+      kid: 'Primes that leave remainder 3 when divided by 4 are almost always slightly ahead in a race with those that leave remainder 1, even though in the long run it’s a tie.',
+      teen: 'Count primes ending in remainder 3 vs 1 (mod 4): the 3s lead almost all the time. The lead is tiny and comes from how squares behave, not from a hidden pattern.',
+      uni: 'π(x; 4, 3) > π(x; 4, 1) for most x. The bias comes from squares: non-residue classes start ahead by ~√x/ln x. Rubinstein–Sarnak: logarithmic density 0.9959.',
+      pro: 'Rubinstein–Sarnak (1994): under GRH + LI, δ(P_{4;3,1}) ≈ 0.9959. The bias is the Li(√x)/2 term from prime squares in the explicit formula.',
+    },
+    links: [W('Chebyshev%27s_bias'), { label: 'Rubinstein & Sarnak (1994)', url: 'https://projecteuclid.org/journals/experimental-mathematics/volume-3/issue-3/Chebyshevs-bias/em/1048515870.full' }],
+  },
+  {
+    id: 'lemke', term: 'Last-digit bias (Lemke Oliver–Soundararajan)', aliases: ['lemke oliver–soundararajan', 'lemke oliver', 'last-digit bias', 'last digit bias'],
+    def: {
+      kid: 'If one prime ends in 1, the next prime is less likely to end in 1 too. Up to ten billion, a last digit repeats only about 18 times in 100, not 25.',
+      teen: 'Consecutive primes avoid repeating their last digit: repeats happen 18.5% of the time up to 10¹⁰ instead of 25%. Found in 2016; explained by Hardy–Littlewood.',
+      uni: 'Transition frequencies of consecutive primes mod q are biased against repeats, with a lower-order term ~ (log log x)/log x predicted by the k-tuple conjecture.',
+      pro: 'Lemke Oliver & Soundararajan, PNAS 113 (2016): bias of order log log x / log x from Hardy–Littlewood with a second-order correction. Native run: 18.53% repeats to 10¹⁰.',
+    },
+    links: [{ label: 'Quanta (2016)', url: 'https://www.quantamagazine.org/mathematicians-discover-prime-conspiracy-20160313/' }, { label: 'arXiv paper', url: 'https://arxiv.org/abs/1603.03720' }],
+  },
+  {
+    id: 'hl', term: 'Hardy–Littlewood conjecture', aliases: ['hardy–littlewood', 'hardy-littlewood', 'hardy and littlewood', 'k-tuple', 'k-tuples'],
+    def: {
+      kid: 'A famous recipe that predicts how often prime “pairs” like 11 and 13 show up. Nobody has proved it, but every computer check agrees with it.',
+      teen: 'A formula for how many prime pairs (p, p + 2), (p, p + 6) … there are up to x. It works by checking which remainders small primes forbid, then multiplying the odds.',
+      uni: 'The k-tuple conjecture: #{n ≤ x: n + h₁, …, n + h_k all prime} ~ 𝔖(H) x/(ln x)^k with singular series 𝔖(H) = ∏_p (1 − ν_p(H)/p)(1 − 1/p)^{−k}.',
+      pro: 'First Hardy–Littlewood conjecture (1923). Unproved for any k ≥ 2; consistent with all computations. Gives twin constant 2C₂ ≈ 1.3203 and the gap-distribution corrections.',
+    },
+    links: [W('First_Hardy%E2%80%93Littlewood_conjecture'), { label: 'MathWorld', url: 'https://mathworld.wolfram.com/k-TupleConjecture.html' }],
+  },
+  {
+    id: 'conjecture-f', term: 'Conjecture F', aliases: ['conjecture f'],
+    def: {
+      kid: 'The Hardy–Littlewood recipe for lines in the Ulam spiral: it predicts which lines are full of primes.',
+      teen: 'Predicts how many primes a quadratic like 4k² + 2k + 41 produces. Lines that avoid small factors (like Euler’s 41-line) are bright.',
+      uni: 'For f(k) = ak² + bk + c, #{k ≤ x: f(k) prime} ~ C(f) · x/ln x, with C(f) from the number of roots of f mod each small p.',
+      pro: 'Hardy–Littlewood Conjecture F (1923), the quadratic case of Bateman–Horn. Unproved; matches numerics well.',
+    },
+    links: [W('Bateman%E2%80%93Horn_conjecture', 'Wikipedia: Bateman–Horn'), W('Ulam_spiral', 'Wikipedia: Ulam spiral')],
+  },
+  {
+    id: 'twin', term: 'Twin primes', aliases: ['twin primes', 'twin prime', 'cousin primes'],
+    def: {
+      kid: 'Primes that are 2 apart, like 17 and 19. Cousin primes are 4 apart, like 7 and 11.',
+      teen: 'Prime pairs (p, p + 2). Nobody knows if there are infinitely many, but Hardy–Littlewood predicts how many and the counts match.',
+      uni: 'π₂(x) ~ 2C₂ x/(ln x)², C₂ ≈ 0.6602. Gaps of 6 are more common than 2 or 4 because 6 dodges divisibility by 2 and 3.',
+      pro: 'Twin prime conjecture open; bounded gaps proved (Zhang 2013; Maynard–Tao; gap ≤ 246, Polymath8b).',
+    },
+    links: [W('Twin_prime')],
+  },
+  {
+    id: 'gap', term: 'Prime gap', aliases: ['prime gaps', 'prime gap', 'gaps'],
+    def: {
+      kid: 'How far it is from one prime to the next. Near a million the average gap is about 14.',
+      teen: 'The distance between consecutive primes. Its average near N is ln N, but gaps that are multiples of 6 are favoured because they avoid 2 and 3.',
+      uni: 'g_n = p_{n+1} − p_n; mean ~ ln p_n. The distribution is near-exponential with periodic corrections from the singular series.',
+      pro: 'Cramér conjectured maximal gaps ~ (ln x)²; Granville argues they reach at least 2e^{−γ}(ln x)². The gap distribution matches an HL-weighted Poisson model at moderate scales.',
+    },
+    links: [W('Prime_gap')],
+  },
+  {
+    id: 'ulam', term: 'Ulam spiral', aliases: ['ulam spiral', 'ulam lines'],
+    def: {
+      kid: 'Write numbers in a square spiral and colour the primes: they line up on diagonals. Discovered by Stanisław Ulam while doodling in a boring talk.',
+      teen: 'Diagonals of the spiral are quadratic formulas like 4k² + 2k + 41. Some formulas can’t be divisible by small primes, so their diagonals are bright.',
+      uni: 'Diagonals are quadratic polynomials in k; their prime density follows Conjecture F, so brightness is again small-prime divisibility.',
+      pro: 'Quadratic sequences; brightness ∝ C(f), the Bateman–Horn constant. Same mechanism as the triangle, on a parabola.',
+    },
+    links: [W('Ulam_spiral'), { label: 'Numberphile', url: 'https://www.youtube.com/watch?v=iFuR97YcSLM' }],
+  },
+  {
+    id: 'fourier', term: 'Fourier spectrum', aliases: ['fourier transform', 'fourier spectrum', 'spectrum'],
+    def: {
+      kid: 'A way to find hidden rhythms, like hearing the separate notes in a chord. For primes, the only rhythms are “skip evens”, “skip multiples of 3”, and so on.',
+      teen: 'Breaks a sequence into waves. Peaks mean repeating patterns. The primes’ peaks sit exactly at fractions like 1/2, 1/3, 1/6: the rhythms of small-prime divisibility.',
+      uni: 'DFT of the prime indicator. Peaks at a/q with power ∝ (μ(q)/φ(q))² (Ramanujan sums); between peaks the spectrum is flat noise.',
+      pro: 'Line spectrum at rationals a/q with weight μ(q)/φ(q) (the Ramanujan expansion of the singular series), plus a continuous part consistent with white noise at the measured scales.',
+    },
+    links: [W('Discrete_Fourier_transform'), W('Ramanujan%27s_sum', 'Ramanujan sums')],
+  },
+  {
+    id: 'fractal', term: 'Fractal dimension', aliases: ['fractal dimension', 'box-counting', 'fractal'],
+    def: {
+      kid: 'A number that says how “crinkly” a shape is. A line is 1, a filled square is 2, and fractals sit in between.',
+      teen: 'Count how many boxes of shrinking size you need to cover the shape. How fast that count grows gives the dimension. The triangle’s blanks score 1.953.',
+      uni: 'Box-counting dimension: slope of log N(ε) vs log(1/ε). Real blanks and the pure gcd mask both measure 1.953, so the “fractal” is the gcd lattice.',
+      pro: 'Box-counting over 4–6 scales; finite-size estimate. The gcd set is self-similar under (y, r) ↦ (ky, kr), which is the source of the fractal look.',
+    },
+    links: [W('Box_counting', 'Wikipedia: box counting'), W('Fractal_dimension')],
+  },
+  {
+    id: 'miller-rabin', term: 'Miller–Rabin test', aliases: ['miller–rabin', 'miller-rabin'],
+    def: {
+      kid: 'A fast check for whether a huge number is prime, without trying every divisor. It uses a trick with powers that primes always pass.',
+      teen: 'Raise a few test numbers to big powers mod n. Primes pass every time; composites almost never do. With the right test numbers it is exact below 2⁶⁴.',
+      uni: 'Strong-probable-prime test from Fermat’s little theorem. 12 fixed bases are deterministic for n < 2⁶⁴; the app runs it in Montgomery form.',
+      pro: 'SPRP test; the first 12 prime bases are deterministic below 3.18·10²³ (so for all of u64). Montgomery reduction avoids u128 division in WebAssembly.',
+    },
+    links: [W('Miller%E2%80%93Rabin_primality_test')],
+  },
+  {
+    id: 'mertens', term: 'Mertens’ theorem', aliases: ['mertens’ theorem', "mertens' theorem", 'mertens'],
+    def: {
+      kid: 'Explains why crossing off more and more small primes helps less and less: each new prime removes a smaller slice.',
+      teen: 'After crossing off multiples of all primes up to P, the share left is about 0.56/ln P. Each extra prime helps less.',
+      uni: '∏_{p≤P}(1 − 1/p) ~ e^{−γ}/ln P. It sets how much a wheel can concentrate primes: the survivors’ prime rate matches theory (Lab E1).',
+      pro: 'Mertens’ third theorem. Sieving to √N leaves ∏_{p≤√N}(1 − 1/p) ≈ 2e^{−γ}/ln N ≈ 1.12/ln N, not 1/ln N: the classic sieve-theory gap.',
+    },
+    links: [W('Mertens%27_theorems')],
+  },
+  {
+    id: 'semiprime', term: 'Semiprime', aliases: ['semiprimes', 'semiprime'],
+    def: {
+      kid: 'A number made by multiplying exactly two primes, like 15 = 3 × 5. Online security uses gigantic ones.',
+      teen: 'N = p × q with p, q prime. Finding p and q from N is easy for small N and believed to be extremely hard for 600-digit N. That is what RSA relies on.',
+      uni: 'Products of two primes. The Lab’s leak test asks whether triangle features of N tell anything about p mod m; mutual information is at the shuffled baseline.',
+      pro: 'Hardness of factoring balanced semiprimes underpins RSA; best known classical algorithm is GNFS, L_N[1/3, (64/9)^{1/3}].',
+    },
+    links: [W('Semiprime')],
+  },
+  {
+    id: 'rsa', term: 'RSA', aliases: ['rsa'],
+    def: {
+      kid: 'A way computers lock messages. The lock is a giant number made from two secret primes; to open it you’d need to find them.',
+      teen: 'Public-key encryption whose security depends on factoring N = p·q being hard. A rule that predicted primes or factors at huge N would break it; nothing here does.',
+      uni: 'Rivest–Shamir–Adleman (1977). Breaking it is at most as hard as factoring N; sieve-type patterns are already used by the best factoring algorithms (and don’t suffice).',
+      pro: 'RSA-2048: N ~ 2²⁰⁴⁸. GNFS is the best classical attack; Shor’s algorithm is the known quantum threat. Residue structure is already priced into GNFS.',
+    },
+    links: [W('RSA_(cryptosystem)'), W('General_number_field_sieve', 'Number field sieve')],
+  },
+  {
+    id: 'mutual-info', term: 'Mutual information (bits)', aliases: ['mutual information', 'bits per integer', 'information gain'],
+    def: {
+      kid: 'How much knowing one thing helps you guess another. Zero bits means it doesn’t help at all.',
+      teen: 'Measured in bits: 1 bit is one perfect yes/no answer. The Lab measures how many bits a pattern gives about whether a number is prime or what its factor is.',
+      uni: 'I(X; Y) = H(X) − H(X | Y). Compared against a shuffled baseline to remove finite-sample bias; z-scores say whether the excess is real.',
+      pro: 'Plug-in MI with permutation null; bias ≈ (|X|−1)(|Y|−1)/(2n ln 2). The positive control verifies power.',
+    },
+    links: [W('Mutual_information')],
+  },
+  {
+    id: 'z', term: 'z-score', aliases: ['z-score', 'z-scores', 'sd of the fakes', 'standard deviations'],
+    def: {
+      kid: 'How surprising a result is. Around 0 to 2 is normal luck; 4 or more is very surprising.',
+      teen: 'How many “typical wobbles” (standard deviations) a result is away from what chance predicts. Above about 4, we call it real.',
+      uni: 'z = (observed − expected)/SE. We treat |z| > 4 as signal, given the many tests run (a look-elsewhere margin).',
+      pro: 'Gaussian approximation to the null; |z| > 4 ≈ p < 6·10⁻⁵ two-sided, a rough Bonferroni margin across the Lab’s tests.',
+    },
+    links: [W('Standard_score')],
+  },
+  {
+    id: 'correlation', term: 'Correlation', aliases: ['correlation', 'correlate'],
+    def: {
+      kid: 'Whether two things go up and down together. 1 means always together, 0 means no connection.',
+      teen: 'A number from −1 to 1 measuring how well two lists move together. The triangle’s mirror cells correlate strongly, but fake primes do too.',
+      uni: 'Pearson r. Raw partner counts correlate through the shared expectation; after subtracting the model, residual correlation is ~0.',
+      pro: 'Pearson r with null SE ≈ 1/√n. Report the residual (model-subtracted) correlation, not the raw one.',
+    },
+    links: [W('Pearson_correlation_coefficient')],
+  },
+];
+
+const byId = new Map(GLOSSARY.map((g) => [g.id, g]));
+export function term(id: string): GlossaryTerm | undefined { return byId.get(id); }
