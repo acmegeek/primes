@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parallax Primes</title>
+  <meta name="description" content="Explore the Parallax Primes pattern: fast sieving, many layouts, and overlays that show exactly where the structure comes from.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 14H1z' fill='%2300807f'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#stage-canvas">Skip to the picture</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▲</span>
+      <div>
+        <h1>Parallax Primes</h1>
+        <p class="tagline">A microscope for the integers: pick a window, a layout and a stain, then see what explains the pattern.</p>
+      </div>
+    </div>
+    <nav class="top-actions" aria-label="Page actions">
+      <button type="button" id="btn-explain" class="btn" aria-expanded="false" aria-controls="explain">Why does it look like this?</button>
+      <button type="button" id="btn-link" class="btn ghost">Copy link</button>
+      <button type="button" id="btn-png" class="btn ghost">Save PNG</button>
+      <a class="btn ghost" href="./legacy/index.html" target="_blank" rel="noopener">2018 version ↗</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <aside class="panel controls" aria-label="View settings">
+      <section>
+        <h2>Presets</h2>
+        <div class="chips" id="presets"></div>
+      </section>
+
+      <section>
+        <h2><label for="layout">Layout</label></h2>
+        <select id="layout"></select>
+        <p class="hint" id="layout-hint"></p>
+      </section>
+
+      <form id="window-form" novalidate>
+        <h2>Window</h2>
+        <div class="field ppr-only">
+          <label for="rows">Rows</label>
+          <input id="rows" name="rows" inputmode="numeric" autocomplete="off" aria-describedby="rows-hint">
+          <span class="hint" id="rows-hint">Row y holds y cells (2–5000)</span>
+        </div>
+        <div class="field ppr-only">
+          <label for="density">Density</label>
+          <input id="density" name="density" inputmode="numeric" autocomplete="off" aria-describedby="density-hint">
+          <span class="hint" id="density-hint">Numbers per cell (the 2018 “Cell Density”)</span>
+        </div>
+        <div class="field numbers-only">
+          <label for="count">Count</label>
+          <input id="count" name="count" inputmode="numeric" autocomplete="off" aria-describedby="count-hint">
+          <span class="hint" id="count-hint">How many integers to lay out</span>
+        </div>
+        <div class="field numbers-only">
+          <label for="modulus" id="modulus-label">Modulus m</label>
+          <input id="modulus" name="modulus" inputmode="numeric" autocomplete="off" aria-describedby="modulus-hint">
+          <span class="hint" id="modulus-hint">Row width for Wrap; residue modulus for number layouts</span>
+        </div>
+        <div class="field">
+          <label for="start">Start at N</label>
+          <input id="start" name="start" autocomplete="off" spellcheck="false" aria-describedby="start-hint">
+          <span class="hint" id="start-hint">Any whole number: 1, 1e12, 2^61-1…</span>
+        </div>
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn primary">Draw</button>
+      </form>
+
+      <section>
+        <h2 id="stain-heading">Colour by</h2>
+        <div class="radio-list" id="colors" role="radiogroup" aria-labelledby="stain-heading"></div>
+      </section>
+
+      <section>
+        <h2 id="shape-heading">Marks</h2>
+        <div class="segmented" id="shapes" role="radiogroup" aria-labelledby="shape-heading"></div>
+        <label class="check ppr-only"><input type="checkbox" id="axis"> Show the mirror axis (r ↔ y − r)</label>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Picture">
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="progress" id="progress" hidden><div></div></div>
+      <canvas id="stage-canvas" tabindex="0" aria-label="Pattern. Use arrow keys to move between cells, Enter to pin, Escape to unpin, plus and minus to zoom, 0 to reset."></canvas>
+      <canvas id="overlay-canvas" aria-hidden="true"></canvas>
+      <div class="legend" id="legend"></div>
+      <div class="zoom-buttons" role="group" aria-label="Zoom">
+        <button type="button" class="btn icon" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" class="btn icon" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" class="btn icon" id="zoom-reset" aria-label="Fit to screen">⤢</button>
+      </div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </section>
+
+    <aside class="panel inspector" aria-label="Inspector">
+      <h2>Inspector</h2>
+      <div id="inspector" aria-live="polite"></div>
+    </aside>
+  </main>
+
+  <div class="drawer" id="explain" hidden>
+    <div class="drawer-card" role="dialog" aria-modal="false" aria-labelledby="explain-title">
+      <button type="button" class="btn icon close" id="explain-close" aria-label="Close">×</button>
+      <h2 id="explain-title">Why does it look like this?</h2>
+      <ol class="steps">
+        <li><strong>A cell is a column.</strong> Row <i>y</i> takes the next <i>density × y</i> integers and writes them <i>y</i> wide. Each circle is one column, so all of its numbers share one remainder <i>r</i> mod <i>y</i>.
+          <button type="button" class="btn small" data-step="cell">Show me a cell</button></li>
+        <li><strong>Blank = shares a factor with the row length.</strong> If gcd(<i>r</i>, <i>y</i>) &gt; 1, every number in the column is divisible by it, so none can be prime. This explains every blank cell (apart from rare chance zeros).
+          <button type="button" class="btn small" data-step="explain">Colour blanks by their factor</button></li>
+        <li><strong>The near-mirror.</strong> gcd(<i>r</i>, <i>y</i>) = gcd(<i>y − r</i>, <i>y</i>), so cell <i>x</i> mirrors cell <i>y − 2 − x</i>: the axis sits half a cell left of centre, and the last cell of each row has no partner.
+          <button type="button" class="btn small" data-step="mirror">Show the axis</button></li>
+        <li><strong>Rays and triangles</strong> are fractions r/y (Euclid’s orchard). Place cells at r/y and the rays straighten into vertical lines.
+          <button type="button" class="btn small" data-step="rays">Straighten the rays</button></li>
+        <li><strong>What’s left is noise.</strong> Subtract the divisibility model and the remaining differences look like static.
+          <button type="button" class="btn small" data-step="residual">Show real − model</button></li>
+      </ol>
+      <p class="hint">Measured details and the large-N prediction tests are in <code>docs/02-what-the-pattern-is.md</code>.</p>
+    </div>
+  </div>
+
+  <noscript>This app needs JavaScript and WebGL2. The <a href="./legacy/index.html">2018 version</a> works without WebGL.</noscript>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

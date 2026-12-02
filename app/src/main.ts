@@ -1,0 +1,378 @@
+import './styles.css';
+import { select } from 'd3-selection';
+import { zoom as d3zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
+import { color as d3color } from 'd3-color';
+import { Engine } from './engine';
+import { COLOR_MODES, colorScene, type Coloring } from './colors';
+import { MarkRenderer } from './render/gl';
+import { Picker } from './render/picker';
+import { readUrl, writeUrl } from './state';
+import { LAYOUTS, type ColorModeId, type LayoutId, type Scene, type ShapeId, type ViewParams } from './types';
+import { parseBigIntExpr } from './math/ntheory';
+import { validate, windowLength } from './layouts';
+import { renderInspector, type InspectorTarget } from './ui/inspector';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const PRESETS: Array<{ label: string; title: string; p: Partial<ViewParams> }> = [
+  { label: '50 × 76', title: 'Sam’s classic: 50 rows, density 76', p: { layout: 'ppr', rows: 50, density: 76, start: '1', color: 'classic' } },
+  { label: '300 × 100', title: '300 rows, density 100 (4.5 million integers)', p: { layout: 'ppr', rows: 300, density: 100, start: '1', color: 'classic' } },
+  { label: '1000 × 100', title: '1000 rows, density 100 (50 million integers, 499,500 cells)', p: { layout: 'ppr', rows: 1000, density: 100, start: '1', color: 'density' } },
+  { label: 'Same at 10¹²', title: 'The 50 × 76 triangle starting at N = 10¹²: the same gcd rule (each row’s pattern rotated by N mod y), just fewer primes', p: { layout: 'ppr', rows: 50, density: 76, start: '1000000000000', color: 'classic' } },
+  { label: 'Wrap mod 30', title: 'One integer per mark, 30 per row: the wheel of 30', p: { layout: 'wrap', modulus: 30, count: 30 * 48, start: '1', color: 'spf' } },
+  { label: 'Wrap mod 210', title: '210 per row', p: { layout: 'wrap', modulus: 210, count: 210 * 140, start: '1', color: 'explain' } },
+  { label: 'Ulam spiral', title: 'Ulam spiral of the first 250,000 integers', p: { layout: 'ulam', modulus: 6, count: 250000, start: '1', color: 'density' } },
+];
+
+const engine = new Engine();
+const canvas = $<HTMLCanvasElement>('stage-canvas');
+const overlay = $<HTMLCanvasElement>('overlay-canvas');
+const stageEl = canvas.parentElement as HTMLElement;
+let renderer: MarkRenderer;
+try { renderer = new MarkRenderer(canvas); } catch (e) {
+  stageEl.insertAdjacentHTML('beforeend', `<div class="stage-error"><div><h2>WebGL2 is not available</h2><p>${(e as Error).message}. Try a current Chrome, Edge or Firefox, or open the <a href="./legacy/index.html">2018 version</a>.</p></div></div>`);
+  throw e;
+}
+
+let params: ViewParams = readUrl();
+let scene: Scene | null = null;
+let coloring: Coloring | null = null;
+let picker: Picker | null = null;
+let transform: ZoomTransform = zoomIdentity;
+let hover = -1;
+let pinned = -1;
+let pinnedNumber: bigint | null = null;
+let frame = 0;
+
+// ---------------------------------------------------------------- controls
+function buildControls() {
+  const presets = $('presets');
+  for (const pr of PRESETS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = pr.label; b.title = pr.title;
+    b.addEventListener('click', () => { params = { ...params, ...pr.p }; syncForm(); load(); });
+    presets.append(b);
+  }
+  const lay = $<HTMLSelectElement>('layout');
+  for (const [id, l] of Object.entries(LAYOUTS)) lay.add(new Option(l.label, id));
+  lay.addEventListener('change', () => {
+    const next = lay.value as LayoutId;
+    const famChange = LAYOUTS[next].family !== LAYOUTS[params.layout].family;
+    params = { ...params, layout: next };
+    if (famChange && LAYOUTS[next].family === 'numbers' && params.color === 'classic') params.color = 'density';
+    // keep Wrap roughly landscape: about 0.6 m rows of width m
+    if (next === 'wrap') params.count = Math.min(4_000_000, params.modulus * Math.max(40, Math.round(params.modulus * 0.6)));
+    syncForm(); load();
+  });
+  const colors = $('colors');
+  for (const [id, m] of Object.entries(COLOR_MODES)) {
+    const l = document.createElement('label'); l.className = 'radio';
+    l.innerHTML = `<input type="radio" name="color" value="${id}"><span>${m.label}<small>${m.hint}</small></span>`;
+    l.querySelector('input')!.addEventListener('change', () => { params = { ...params, color: id as ColorModeId }; writeUrl(params); recolor(); });
+    colors.append(l);
+  }
+  const shapes = $('shapes');
+  for (const [id, label] of [['circle', 'Circles'], ['hex', 'Hexes'], ['square', 'Squares']] as const) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="shape" value="${id}"> ${label}`;
+    l.querySelector('input')!.addEventListener('change', () => { params = { ...params, shape: id as ShapeId }; writeUrl(params); renderer.shape = id; requestDraw(); });
+    shapes.append(l);
+  }
+  $<HTMLInputElement>('axis').addEventListener('change', (e) => { params = { ...params, axis: (e.target as HTMLInputElement).checked }; writeUrl(params); requestDraw(); });
+  $<HTMLFormElement>('window-form').addEventListener('submit', (e) => { e.preventDefault(); applyForm(); });
+}
+
+function syncForm() {
+  $<HTMLSelectElement>('layout').value = params.layout;
+  $('layout-hint').textContent = LAYOUTS[params.layout].hint;
+  for (const k of ['rows', 'density', 'count', 'modulus', 'start'] as const) {
+    const el = $<HTMLInputElement>(k); el.value = String(params[k]); el.removeAttribute('aria-invalid');
+  }
+  for (const el of document.querySelectorAll<HTMLInputElement>('input[name=color]')) el.checked = el.value === params.color;
+  for (const el of document.querySelectorAll<HTMLInputElement>('input[name=shape]')) el.checked = el.value === params.shape;
+  $<HTMLInputElement>('axis').checked = params.axis;
+  document.body.classList.toggle('family-ppr', LAYOUTS[params.layout].family === 'ppr');
+  document.body.classList.toggle('family-numbers', LAYOUTS[params.layout].family === 'numbers');
+  $('form-error').hidden = true;
+  renderer.shape = params.shape;
+}
+
+function applyForm() {
+  const err = $('form-error');
+  const next = { ...params };
+  const bad: string[] = [];
+  for (const k of ['rows', 'density', 'count', 'modulus'] as const) {
+    const el = $<HTMLInputElement>(k); const v = el.value.trim().replace(/[_,]/g, '');
+    if (!/^\d+$/.test(v)) { if (el.offsetParent !== null) { bad.push(k); el.setAttribute('aria-invalid', 'true'); } continue; }
+    el.removeAttribute('aria-invalid'); next[k] = Number(v);
+  }
+  try {
+    const n = parseBigIntExpr($<HTMLInputElement>('start').value);
+    if (n < 1n) throw new Error('Start must be at least 1');
+    next.start = n.toString(); $('start').removeAttribute('aria-invalid');
+  } catch (e) { $('start').setAttribute('aria-invalid', 'true'); err.textContent = (e as Error).message; err.hidden = false; return; }
+  if (bad.length) { err.textContent = `Enter whole numbers for: ${bad.join(', ')}`; err.hidden = false; return; }
+  const v = validate(next);
+  if (v) { err.textContent = v; err.hidden = false; return; }
+  err.hidden = true;
+  params = next; syncForm(); load();
+}
+
+// ---------------------------------------------------------------- loading
+let loadSeq = 0;
+async function load() {
+  writeUrl(params);
+  const my = ++loadSeq;
+  const prog = $('progress'); const bar = prog.firstElementChild as HTMLElement;
+  prog.hidden = false; bar.style.width = '2%';
+  const L = windowLength(params);
+  setStatus(`Computing ${L.toLocaleString()} integers…`);
+  const t0 = performance.now();
+  try {
+    const s = await engine.scene(params, (f) => { bar.style.width = `${Math.round(5 + 90 * f)}%`; });
+    if (my !== loadSeq) return;
+    const total = performance.now() - t0;
+    scene = s; pinned = -1; hover = -1; pinnedNumber = null;
+    renderer.setGeometry(s.px, s.py, s.size);
+    picker = new Picker(s.px, s.py, s.size, s.bounds);
+    recolor(false);
+    fit();
+    const st = s.stats;
+    setStatus(`${st.integers.toLocaleString()} integers (to ${shortNum(st.maxNumber)}) · ${st.primes.toLocaleString()} primes · sieve ${st.sieveMs.toFixed(0)} ms${st.method === 'exact' ? '' : ' (Miller–Rabin)'} · layout ${st.layoutMs.toFixed(0)} ms · ${s.cells.toLocaleString()} marks · total ${total.toFixed(0)} ms`);
+    showInspector();
+  } catch (e) {
+    if ((e as Error).message === 'cancelled') return;
+    setStatus(`Could not draw: ${(e as Error).message}`);
+    toast((e as Error).message);
+  } finally {
+    if (my === loadSeq) prog.hidden = true;
+  }
+}
+
+function shortNum(s: string) { return s.length > 16 ? `${s.slice(0, 6)}…(${s.length} digits)` : Number(s).toLocaleString(); }
+
+function recolor(draw = true) {
+  if (!scene) return;
+  coloring = colorScene(scene, params.color);
+  renderer.setColors(coloring.rgba);
+  const c = d3color(coloring.background)!.rgb();
+  renderer.background = [c.r / 255, c.g / 255, c.b / 255];
+  stageEl.classList.toggle('light', coloring.light);
+  renderLegend();
+  if (draw) requestDraw();
+}
+
+function renderLegend() {
+  const lg = coloring!.legend; const el = $('legend');
+  el.innerHTML = `<h3>${lg.title}</h3><p>${lg.description}</p>` +
+    (lg.gradient ? `<div class="bar" style="background:${lg.gradient.css}"></div><div class="ends"><span>${lg.gradient.min}</span><span>${lg.gradient.max}</span></div>` : '') +
+    (lg.items ? `<ul>${lg.items.map((i) => `<li><span class="sw" style="background:${i.color}"></span>${i.label}</li>`).join('')}</ul>` : '');
+}
+
+// ---------------------------------------------------------------- zoom / draw
+const zoomBehavior: ZoomBehavior<HTMLCanvasElement, unknown> = d3zoom<HTMLCanvasElement, unknown>()
+  .on('zoom', (e) => { transform = e.transform; requestDraw(); });
+select(canvas).call(zoomBehavior).on('dblclick.zoom', null);
+
+function fitTransform(): ZoomTransform {
+  const [x0, y0, x1, y1] = scene!.bounds;
+  const legendH = ($('legend').offsetHeight || 0) + 18;
+  const w = canvas.clientWidth, h = canvas.clientHeight, pad = 28, top = 34, bottom = Math.min(legendH, h * 0.3);
+  const k = Math.min((w - 2 * pad) / (x1 - x0), (h - top - bottom - pad) / (y1 - y0));
+  return zoomIdentity.translate((w - (x1 - x0) * k) / 2 - x0 * k, top + (h - top - bottom - (y1 - y0) * k) / 2 - y0 * k).scale(k);
+}
+function fit() {
+  const t = fitTransform();
+  zoomBehavior.scaleExtent([t.k / 4, t.k * 4000]);
+  select(canvas).call(zoomBehavior.transform, t);
+}
+
+function requestDraw() { if (!frame) frame = requestAnimationFrame(draw); }
+function draw() {
+  frame = 0;
+  renderer.draw(transform);
+  drawOverlay();
+}
+
+function mirrorOf(i: number): number {
+  if (!scene || scene.family !== 'ppr') return -1;
+  const y = scene.row[i];
+  if (y < 2) return -1;
+  // partner has residue y - r; for the standard start this is column y-2-x
+  const r = scene.residue[i];
+  if (r === 0) return -1;
+  const target = y - r;
+  const rowBase = (y * (y - 1)) / 2;
+  const rowStartRes = (scene.residue[rowBase] + y) % y; // residue of column 0
+  const xp = (target - rowStartRes + y) % y;
+  return rowBase + xp;
+}
+
+function drawOverlay() {
+  const ctx = overlay.getContext('2d')!;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = overlay.clientWidth, h = overlay.clientHeight;
+  if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) { overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!scene) return;
+  const light = coloring?.light;
+  const t = transform;
+  if (params.axis && scene.family === 'ppr') {
+    const R = scene.params.rows, cell = 500 / R;
+    const ax = scene.params.layout === 'ppr-mirror' || scene.params.layout === 'ppr-rays' ? 250 : 250 - cell / 2;
+    const sx = ax * t.k + t.x;
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = light ? '#1d4ed8' : '#7cc4ff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx, scene.bounds[1] * t.k + t.y); ctx.lineTo(sx, scene.bounds[3] * t.k + t.y); ctx.stroke();
+    if (scene.params.layout === 'ppr' || scene.params.layout === 'ppr-inverted') {
+      ctx.setLineDash([2, 4]); ctx.strokeStyle = light ? '#999' : '#666';
+      const cx = 250 * t.k + t.x; ctx.beginPath(); ctx.moveTo(cx, scene.bounds[1] * t.k + t.y); ctx.lineTo(cx, scene.bounds[3] * t.k + t.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const ring = (i: number, color: string, dash: number[] = [], width = 2) => {
+    if (i < 0) return;
+    const x = scene!.px[i] * t.k + t.x, y = scene!.py[i] * t.k + t.y;
+    const r = Math.max(4, (scene!.size[i] * t.k) / 2 + 2);
+    ctx.save(); ctx.setLineDash(dash); ctx.lineWidth = width; ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  };
+  const ink = light ? '#111' : '#fff';
+  const focus = pinned >= 0 ? pinned : hover;
+  ring(mirrorOf(focus), light ? '#1d4ed8' : '#7cc4ff', [3, 3], 1.5);
+  if (hover >= 0 && hover !== pinned) ring(hover, ink, [], 1.5);
+  if (pinned >= 0) ring(pinned, ink, [], 2.5);
+}
+
+// ---------------------------------------------------------------- picking / inspector
+function worldAt(ev: PointerEvent | MouseEvent) {
+  const rect = canvas.getBoundingClientRect();
+  const [x, y] = transform.invert([ev.clientX - rect.left, ev.clientY - rect.top]);
+  return { x, y };
+}
+canvas.addEventListener('pointermove', (ev) => {
+  if (!picker || ev.buttons) return;
+  const { x, y } = worldAt(ev);
+  const i = picker.pick(x, y);
+  if (i !== hover) { hover = i; requestDraw(); if (pinned < 0) showInspector(); }
+});
+canvas.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; requestDraw(); if (pinned < 0) showInspector(); } });
+let downAt: [number, number] | null = null;
+canvas.addEventListener('pointerdown', (ev) => { downAt = [ev.clientX, ev.clientY]; });
+canvas.addEventListener('click', (ev) => {
+  if (!picker || (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 4)) return;
+  const { x, y } = worldAt(ev);
+  const i = picker.pick(x, y);
+  pin(i === pinned ? -1 : i);
+});
+
+function pin(i: number) {
+  pinned = i; pinnedNumber = null; requestDraw(); showInspector();
+}
+
+function showInspector() {
+  const target: InspectorTarget = { scene, index: pinned >= 0 ? pinned : hover, pinned: pinned >= 0, mirror: -1, number: pinnedNumber };
+  target.mirror = target.index >= 0 ? mirrorOf(target.index) : -1;
+  renderInspector($('inspector'), target, {
+    engine,
+    pinMirror: (m) => pin(m),
+    selectNumber: (n) => { pinnedNumber = n; if (pinned < 0 && hover >= 0) pinned = hover; showInspector(); requestDraw(); },
+    unpin: () => pin(-1),
+  });
+}
+
+// keyboard navigation over cells
+canvas.addEventListener('keydown', (ev) => {
+  if (!scene) return;
+  const k = ev.key;
+  if (k === '+' || k === '=') { select(canvas).call(zoomBehavior.scaleBy, 1.5); ev.preventDefault(); return; }
+  if (k === '-' || k === '_') { select(canvas).call(zoomBehavior.scaleBy, 1 / 1.5); ev.preventDefault(); return; }
+  if (k === '0') { fit(); ev.preventDefault(); return; }
+  if (k === 'Escape') { pin(-1); return; }
+  let i = pinned >= 0 ? pinned : hover >= 0 ? hover : 0;
+  if (k === 'Enter' || k === ' ') { pin(i); ev.preventDefault(); return; }
+  if (!k.startsWith('Arrow')) return;
+  ev.preventDefault();
+  if (scene.family === 'ppr') {
+    let y = scene.row[i], x = scene.col[i];
+    const R = scene.params.rows;
+    if (k === 'ArrowLeft') x = Math.max(0, x - 1);
+    if (k === 'ArrowRight') x = Math.min(y - 1, x + 1);
+    const flip = scene.params.layout === 'ppr-inverted' ? -1 : 1;
+    if (k === 'ArrowUp') y = Math.max(1, Math.min(R - 1, y - flip));
+    if (k === 'ArrowDown') y = Math.max(1, Math.min(R - 1, y + flip));
+    x = Math.min(x, y - 1);
+    i = (y * (y - 1)) / 2 + x;
+  } else {
+    const m = scene.params.layout === 'wrap' ? scene.params.modulus : 1;
+    if (k === 'ArrowLeft') i -= 1; if (k === 'ArrowRight') i += 1;
+    if (k === 'ArrowUp') i -= m; if (k === 'ArrowDown') i += m;
+    i = Math.max(0, Math.min(scene.cells - 1, i));
+  }
+  pin(i);
+});
+
+// ---------------------------------------------------------------- top actions / explain
+$('zoom-in').addEventListener('click', () => select(canvas).call(zoomBehavior.scaleBy, 1.6));
+$('zoom-out').addEventListener('click', () => select(canvas).call(zoomBehavior.scaleBy, 1 / 1.6));
+$('zoom-reset').addEventListener('click', fit);
+$('btn-link').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); toast('Link copied: it reproduces this exact view'); } catch { toast(location.href); }
+});
+$('btn-png').addEventListener('click', () => {
+  draw();
+  const a = document.createElement('a');
+  const p = params;
+  a.download = LAYOUTS[p.layout].family === 'ppr' ? `PPR-${p.density}-${p.rows}-${p.layout}-${p.color}.png` : `primes-${p.layout}-${p.modulus}-${p.count}-${p.color}.png`;
+  a.href = canvas.toDataURL('image/png'); a.click();
+});
+
+const drawer = $('explain');
+function setExplain(open: boolean) {
+  drawer.hidden = !open; $('btn-explain').setAttribute('aria-expanded', String(open));
+  if (open) ($('explain-close') as HTMLButtonElement).focus(); else $('btn-explain').focus();
+}
+$('btn-explain').addEventListener('click', () => setExplain(Boolean(drawer.hidden)));
+$('explain-close').addEventListener('click', () => setExplain(false));
+drawer.addEventListener('click', (e) => { if (e.target === drawer) setExplain(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) setExplain(false); });
+for (const b of drawer.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+  b.addEventListener('click', () => {
+    const step = b.dataset.step!;
+    const ppr = LAYOUTS[params.layout].family === 'ppr';
+    const base: Partial<ViewParams> = ppr ? {} : { layout: 'ppr', rows: 50, density: 76, start: '1' };
+    if (step === 'cell') { params = { ...params, ...base, layout: ppr ? params.layout : 'ppr' }; }
+    if (step === 'explain') params = { ...params, ...base, color: 'explain' };
+    if (step === 'mirror') params = { ...params, ...base, axis: true, color: 'explain' };
+    if (step === 'rays') params = { ...params, ...base, layout: 'ppr-rays', color: 'residue' };
+    if (step === 'residual') params = { ...params, ...base, color: 'residual' };
+    setExplain(false); syncForm();
+    const needsLoad = !scene || scene.params.layout !== params.layout || scene.params.rows !== params.rows || scene.params.density !== params.density || scene.params.start !== params.start;
+    const after = () => {
+      if (step === 'cell' && scene) {
+        const y = Math.min(scene.params.rows - 1, 12); pin((y * (y - 1)) / 2 + 4);
+      }
+    };
+    if (needsLoad) load().then(after); else { writeUrl(params); recolor(); requestDraw(); after(); }
+  });
+}
+
+let toastTimer = 0;
+function toast(msg: string) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { t.hidden = true; }, 3200);
+}
+function setStatus(s: string) { $('status').textContent = s; }
+
+new ResizeObserver(() => requestDraw()).observe(stageEl);
+
+buildControls();
+syncForm();
+load();
+
+// exposed for automated checks (scripts/screenshot.mjs)
+(window as unknown as { __ppr: unknown }).__ppr = {
+  get scene() { return scene; },
+  get params() { return params; },
+  pin, fit,
+};
