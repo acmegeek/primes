@@ -7,6 +7,7 @@ const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/P
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const total = (s) => Number(/total (\d+) ms/.exec(s)?.[1]);
 const sieve = (s) => Number(/sieve (\d+) ms/.exec(s)?.[1]);
+const layout = (s) => Number(/layout (\d+) ms/.exec(s)?.[1]);
 const cold = [], warm = [];
 for (let i = 0; i < runs; i++) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -20,7 +21,7 @@ for (let i = 0; i < runs; i++) {
   await page.waitForTimeout(200);
   const s2 = await page.textContent('#status');
   cold.push([total(s1), sieve(s1)]); warm.push([total(s2), sieve(s2)]);
-  console.log(`run ${i + 1}: first ${total(s1)} ms (sieve ${sieve(s1)}) · repeat ${total(s2)} ms (sieve ${sieve(s2)})`);
+  console.log(`run ${i + 1}: first ${total(s1)} ms (sieve ${sieve(s1)}, layout ${layout(s1)}) · repeat ${total(s2)} ms (sieve ${sieve(s2)}, layout ${layout(s2)})`);
   await page.close();
 }
 const med = (a) => a.map((x) => x[0]).sort((x, y) => x - y)[Math.floor(a.length / 2)];

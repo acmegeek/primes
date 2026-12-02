@@ -1,7 +1,7 @@
 /** Builds a Scene for any layout: runs the prime window, aggregates cells, computes positions. */
 import { primeWindow } from './math/sieve';
 import type { WasmEngine } from './math/wasm';
-import { eulerPhi, gcd, lnBig, modSmall, smallestPrimeFactor } from './math/ntheory';
+import { eulerPhi, gcd, lnBig, modSmall } from './math/ntheory';
 import { LAYOUTS, type Scene, type ViewParams } from './types';
 
 export const LIMITS = { rowsMax: 5000, densityMax: 100000, countMax: 4_000_000, modulusMax: 100000 };
@@ -80,6 +80,9 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, coun
   const n = R * (R - 1) / 2;
   const sc = alloc(p, 'ppr', n, D);
   const W = 500, cell = W / R, rowH = 0.89 * cell;
+  // smallest prime factor of every g ≤ R (g divides y < R), so the cell loop does a lookup, not a trial division
+  const spfTab = new Uint32Array(R + 1);
+  for (let i = 2; i <= R; i++) if (spfTab[i] === 0) for (let j = i; j <= R; j += i) if (spfTab[j] === 0) spfTab[j] = i;
   let idx = 0;
   for (let y = 1; y < R; y++) {
     const off = pprRowStart(y, D);
@@ -93,12 +96,13 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, coun
     const rowStartMod = modSmall(start + BigInt(off), y);
     const phiRatio = y / eulerPhi(y);
     const lnMid = lnBig(start + BigInt(off + (D * y) / 2));
-    for (let x = 0; x < y; x++, idx++) {
-      const r = (rowStartMod + x) % y;
-      const g = gcd(r, y);
+    let r = rowStartMod % y;
+    for (let x = 0; x < y; x++, idx++, r = r + 1 === y ? 0 : r + 1) {
+      let g = y, b = r;
+      while (b !== 0) { const t = g % b; g = b; b = t; }
       sc.offset[idx] = off + x; sc.stride[idx] = y; sc.row[idx] = y; sc.col[idx] = x;
       sc.residue[idx] = r; sc.modulus[idx] = y; sc.g[idx] = g;
-      sc.spf[idx] = g > 1 ? smallestPrimeFactor(g) : 0;
+      sc.spf[idx] = spfTab[g];
       // structural zeros keep their (rare, tiny-n) real count so residuals are 0 there
       sc.expected[idx] = g === 1 ? Math.min(D, D * phiRatio / Math.max(1, lnMid)) : sc.primes[idx];
       // positions
