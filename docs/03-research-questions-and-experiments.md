@@ -107,8 +107,9 @@ densities match `C(f)/ln n`.
 ## E10. Large-N window spot-checks (engine validation and "feel")
 
 - Windows at 10¹², 10¹⁸, 2⁶⁴−window, random 256-, 512-, 1024-bit starts. Show the PPR layout there:
-  the blank mask is identical (it depends only on residues), the shading just gets pinker as
-  `1/ln N` drops. A powerful, honest visual: *the pattern doesn't change with N except for density.*
+  the blank mask follows the same gcd rule, with each row's pattern rotated by N mod y (residues
+  shift with N; corrected 2026-12-02 after building the app), and the shading gets pinker as
+  `1/ln N` drops. A powerful, honest visual: *the rule doesn't change with N, only the phase and density.*
 
 ## E11. Information budget (how many bits can a residue give?)
 

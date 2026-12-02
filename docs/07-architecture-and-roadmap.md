@@ -35,7 +35,7 @@ The HTML5-Boilerplate leftovers (`doc/`, `.htaccess`, unused jQuery/Modernizr) m
 
 | milestone | scope | done when |
 | --- | --- | --- |
-| **M0 (FF-1, this phase)** | clone, read, verify, docs | ✔ docs + analysis scripts + figures (uncommitted, awaiting Sam's review) |
+| **M0 (FF-1)** | clone, read, verify, docs | ✔ done and committed; see progress.md |
 | **M1 Foundation** | repo restructure, Vite app, legacy page preserved, TS port of PPR model with golden test vs Python, WebGL stage rendering Classic triangle, URL state | Classic 50×76 and 300×100 identical to golden; 300×100 renders < 300 ms (TS sieve) |
 | **M2 Engine** | Rust/WASM segmented sieve + workers, MR/BPSW, factorisation on hover, jump-to-N up to 2⁶⁴ then BigInt | budgets in doc 05 met; π(x) checks pass |
 | **M3 Explore** | layouts: ppr, ppr-centred, ppr-residue, wrap, wrap-scan, ulam, sacks, hex-spiral; channels: prime, spf, Ω, μ, residue, gap; palettes + legends; inspector (UX-1…UX-3) | each layout has an inverse/picking test; a11y keyboard pass |

@@ -2,7 +2,7 @@
 
 These documents are the plan for turning **Parallax Primes Redux** (PPR) into a fast, deep and honest
 instrument for exploring the pattern it draws. They were written before any rewrite began
-(phase FF-1: clone, read, verify and plan). Nothing in the app has been changed yet.
+(phase FF-1: clone, read, verify and plan). The M1 rebuild has since started; see [progress.md](progress.md).
 
 ## TL;DR: what the pattern is (verified)
 
@@ -59,6 +59,7 @@ See [02](02-what-the-pattern-is.md) for the full argument and its limits.
 | [05-performance.md](05-performance.md) | Engine plan: segmented sieve in Rust→WASM workers, BigInt Miller–Rabin windows, native/CUDA CLI, GPU rendering, budgets |
 | [06-ux-plan.md](06-ux-plan.md) | UXcalibur-based UX design: jobs, mental model, target experience, flows, states, accessibility, packets |
 | [07-architecture-and-roadmap.md](07-architecture-and-roadmap.md) | Stack, repository layout, phased milestones, success criteria, risks, and open questions |
+| [progress.md](progress.md) | Build log: milestone and UX packet status, measurements, next steps |
 
 ## Reproduce the verification
 
