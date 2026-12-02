@@ -15,8 +15,8 @@ if (!existsSync('dist-lab/index.html')) { console.error('Run `pnpm build:lab` fi
 let child = null;
 if (!base) {
   const port = 8790 + Math.floor(Math.random() * 100);
-  const bin = process.platform === 'win32' ? 'node_modules/.bin/wrangler.CMD' : 'node_modules/.bin/wrangler';
-  child = spawn(bin, ['dev', '--port', String(port), '--ip', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
+  // run wrangler's JS entry with node: works the same on Windows, macOS and Linux (no .CMD shim, no shell)
+  child = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(port), '--ip', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('wrangler dev did not start')), 60000);
     const onData = (b) => { if (String(b).includes('Ready on')) { clearTimeout(t); resolve(); } };
