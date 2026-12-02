@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Parallax Primes</title>
-  <meta name="description" content="Explore the Parallax Primes pattern: fast sieving, many layouts, and overlays that show exactly where the structure comes from.">
+  <title>Parallax Primes: why primes look patterned</title>
+  <meta name="description" content="An interactive explainer: why prime numbers look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA. Pick your reading level.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 14H1z' fill='%2300807f'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -14,12 +14,16 @@
       <span class="logo" aria-hidden="true">▲</span>
       <div>
         <h1>Parallax Primes</h1>
-        <p class="tagline">A microscope for the integers: pick a window, a layout and a stain, then see what explains the pattern.</p>
+        <p class="tagline">Why primes look patterned, and why the pattern can’t predict them. Follow the story or explore.</p>
       </div>
     </div>
     <nav class="top-actions" aria-label="Page actions">
-      <button type="button" id="btn-explain" class="btn" aria-expanded="false" aria-controls="explain">Why does it look like this?</button>
-      <button type="button" id="btn-lab" class="btn" aria-expanded="false" aria-controls="lab">Lab: can it predict primes?</button>
+      <button type="button" id="btn-story" class="btn primary" aria-expanded="false" aria-controls="story">Story</button>
+      <button type="button" id="btn-explain" class="btn" aria-expanded="false" aria-controls="explain">Why this shape?</button>
+      <button type="button" id="btn-lab" class="btn" aria-expanded="false" aria-controls="lab">Lab</button>
+      <button type="button" id="btn-glossary" class="btn" aria-expanded="false" aria-controls="glossary">Glossary</button>
+      <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
+      <span id="level-hint" class="sr-only">Changes the wording of explanations, tooltips and Lab verdicts. The numbers stay the same.</span>
       <button type="button" id="btn-link" class="btn ghost">Copy link</button>
       <button type="button" id="btn-png" class="btn ghost">Save PNG</button>
       <a class="btn ghost" href="./legacy/index.html" target="_blank" rel="noopener">2018 version ↗</a>
@@ -109,19 +113,8 @@
     <div class="drawer-card" role="dialog" aria-modal="false" aria-labelledby="explain-title">
       <button type="button" class="btn icon close" id="explain-close" aria-label="Close">×</button>
       <h2 id="explain-title">Why does it look like this?</h2>
-      <ol class="steps">
-        <li><strong>A cell is a column.</strong> Row <i>y</i> takes the next <i>density × y</i> integers and writes them <i>y</i> wide. Each circle is one column, so all of its numbers share one remainder <i>r</i> mod <i>y</i>.
-          <button type="button" class="btn small" data-step="cell">Show me a cell</button></li>
-        <li><strong>Blank = shares a factor with the row length.</strong> If gcd(<i>r</i>, <i>y</i>) &gt; 1, every number in the column is divisible by it, so none can be prime. This explains every blank cell (apart from rare chance zeros).
-          <button type="button" class="btn small" data-step="explain">Colour blanks by their factor</button></li>
-        <li><strong>The near-mirror.</strong> gcd(<i>r</i>, <i>y</i>) = gcd(<i>y − r</i>, <i>y</i>), so cell <i>x</i> mirrors cell <i>y − 2 − x</i>: the axis sits half a cell left of centre, and the last cell of each row has no partner.
-          <button type="button" class="btn small" data-step="mirror">Show the axis</button></li>
-        <li><strong>Rays and triangles</strong> are fractions r/y (Euclid’s orchard). Place cells at r/y and the rays straighten into vertical lines.
-          <button type="button" class="btn small" data-step="rays">Straighten the rays</button></li>
-        <li><strong>What’s left is noise.</strong> Subtract the divisibility model and the remaining differences look like static.
-          <button type="button" class="btn small" data-step="residual">Show real − model</button></li>
-      </ol>
-      <p class="hint">Measured details and the large-N prediction tests are in <code>docs/02-what-the-pattern-is.md</code>.</p>
+      <ol class="steps" id="explain-steps"></ol>
+      <p class="hint">Want the whole argument, with the receipts? <button type="button" class="linkish" id="explain-to-story">Follow the story</button>.</p>
     </div>
   </div>
 
@@ -134,6 +127,23 @@
     </div>
   </div>
 
+  <aside class="story-sheet" id="story" hidden role="dialog" aria-modal="false" aria-labelledby="story-title">
+    <header class="story-head">
+      <h2 id="story-title">Why primes look patterned</h2>
+      <button type="button" class="btn icon close" id="story-close" aria-label="Close the story">×</button>
+    </header>
+    <div id="story-body"></div>
+  </aside>
+
+  <div class="drawer" id="glossary" hidden>
+    <div class="drawer-card glossary-sheet" role="dialog" aria-modal="false" aria-labelledby="glossary-title">
+      <button type="button" class="btn icon close" id="glossary-close" aria-label="Close">×</button>
+      <h2 id="glossary-title">Glossary</h2>
+      <div id="glossary-body"></div>
+    </div>
+  </div>
+
+  <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
   <noscript>This app needs JavaScript and WebGL2. The <a href="./legacy/index.html">2018 version</a> works without WebGL.</noscript>
   <script type="module" src="./src/main.ts"></script>
 </body>

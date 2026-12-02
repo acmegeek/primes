@@ -12,7 +12,10 @@ import { LAYOUTS, type ColorModeId, type LayoutId, type Scene, type ShapeId, typ
 import { parseBigIntExpr } from './math/ntheory';
 import { validate, windowLength } from './layouts';
 import { renderInspector, type InspectorTarget } from './ui/inspector';
-import { mountLab } from './ui/lab';
+import { mountLab, runLabCard } from './ui/lab';
+import { bootLevel } from './edu/levels';
+import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
+import type { Show } from './edu/story';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -405,48 +408,88 @@ $('btn-png').addEventListener('click', () => {
   a.href = canvas.toDataURL('image/png'); a.click();
 });
 
-const labEl = $('lab');
-let labMounted = false;
-function setLab(open: boolean) {
-  if (open && !labMounted) { mountLab($('lab-cards'), engine); labMounted = true; }
-  labEl.hidden = !open; $('btn-lab').setAttribute('aria-expanded', String(open));
-  if (open) ($('lab-close') as HTMLButtonElement).focus(); else $('btn-lab').focus();
-  if (open) history.replaceState(null, '', location.pathname + location.search + '#lab');
-  else if (location.hash === '#lab') history.replaceState(null, '', location.pathname + location.search);
-}
-$('btn-lab').addEventListener('click', () => setLab(Boolean(labEl.hidden)));
-$('lab-close').addEventListener('click', () => setLab(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !labEl.hidden) setLab(false); });
-if (location.hash === '#lab') setLab(true);
+bootLevel();
+initTooltips();
+mountLevelSwitch($<HTMLSelectElement>('level'), (msg) => { $('announce').textContent = msg; });
+renderExplain($('explain-steps'));
 
-const drawer = $('explain');
-function setExplain(open: boolean) {
-  drawer.hidden = !open; $('btn-explain').setAttribute('aria-expanded', String(open));
-  if (open) ($('explain-close') as HTMLButtonElement).focus(); else $('btn-explain').focus();
+/** Drawers and sheets share one pattern: hidden toggle, aria-expanded on the opener, focus to close / back to opener, URL hash */
+function sheet(id: string, opener: string, closeBtn: string, hash: string, onOpen?: () => void, onToggle?: (open: boolean) => void) {
+  const el = $(id);
+  const set = (open: boolean, focus = true) => {
+    if (open) onOpen?.();
+    el.hidden = !open; $(opener).setAttribute('aria-expanded', String(open));
+    onToggle?.(open);
+    if (focus) (open ? $(closeBtn) : $(opener)).focus();
+    if (open) { if (!location.hash.startsWith('#' + hash)) history.replaceState(null, '', location.pathname + location.search + '#' + hash); }
+    else if (location.hash.startsWith('#' + hash)) history.replaceState(null, '', location.pathname + location.search);
+  };
+  $(opener).addEventListener('click', () => set(Boolean(el.hidden)));
+  $(closeBtn).addEventListener('click', () => set(false));
+  if (el.classList.contains('drawer')) el.addEventListener('click', (e) => { if (e.target === el) set(false); });
+  // drawers close on Esc from anywhere; the non-modal story sheet only when focus is inside it
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden && (el.classList.contains('drawer') || el.contains(document.activeElement))) set(false); });
+  return { set, get open() { return !el.hidden; } };
 }
-$('btn-explain').addEventListener('click', () => setExplain(Boolean(drawer.hidden)));
-$('explain-close').addEventListener('click', () => setExplain(false));
-drawer.addEventListener('click', (e) => { if (e.target === drawer) setExplain(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) setExplain(false); });
-for (const b of drawer.querySelectorAll<HTMLButtonElement>('[data-step]')) {
-  b.addEventListener('click', () => {
-    const step = b.dataset.step!;
-    const ppr = LAYOUTS[params.layout].family === 'ppr';
-    const base: Partial<ViewParams> = ppr ? {} : { layout: 'ppr', rows: 50, density: 76, start: '1' };
-    if (step === 'cell') { params = { ...params, ...base, layout: ppr ? params.layout : 'ppr' }; }
-    if (step === 'explain') params = { ...params, ...base, color: 'explain' };
-    if (step === 'mirror') params = { ...params, ...base, axis: true, color: 'explain' };
-    if (step === 'rays') params = { ...params, ...base, layout: 'ppr-rays', color: 'residue' };
-    if (step === 'residual') params = { ...params, ...base, color: 'residual' };
-    setExplain(false); syncForm();
-    const needsLoad = !scene || scene.params.layout !== params.layout || scene.params.rows !== params.rows || scene.params.density !== params.density || scene.params.start !== params.start;
-    const after = () => {
-      if (step === 'cell' && scene) {
-        const y = Math.min(scene.params.rows - 1, 12); pin((y * (y - 1)) / 2 + 4);
-      }
-    };
-    if (needsLoad) load().then(after); else { writeUrl(params); recolor(); requestDraw(); after(); }
-  });
+
+let labMounted = false;
+const lab = sheet('lab', 'btn-lab', 'lab-close', 'lab', () => { if (!labMounted) { mountLab($('lab-cards'), engine); labMounted = true; } });
+const setLab = lab.set;
+const explainSheet = sheet('explain', 'btn-explain', 'explain-close', 'why');
+const setExplain = explainSheet.set;
+const glossarySheet = sheet('glossary', 'btn-glossary', 'glossary-close', 'glossary');
+mountGlossary($('glossary-body'), () => glossarySheet.set(true, false));
+
+/** Explainer steps and story "Show me" both end here */
+function applyStep(step: string) {
+  const ppr = LAYOUTS[params.layout].family === 'ppr';
+  const base: Partial<ViewParams> = ppr ? {} : { layout: 'ppr', rows: 50, density: 76, start: '1' };
+  if (step === 'cell') { params = { ...params, ...base, layout: ppr ? params.layout : 'ppr' }; }
+  if (step === 'explain') params = { ...params, ...base, color: 'explain' };
+  if (step === 'mirror') params = { ...params, ...base, axis: true, color: 'explain' };
+  if (step === 'rays') params = { ...params, ...base, layout: 'ppr-rays', color: 'residue' };
+  if (step === 'residual') params = { ...params, ...base, color: 'residual' };
+  syncForm();
+  const needsLoad = !scene || scene.params.layout !== params.layout || scene.params.rows !== params.rows || scene.params.density !== params.density || scene.params.start !== params.start;
+  const after = () => {
+    if (step === 'cell' && scene) {
+      const y = Math.min(scene.params.rows - 1, 12); pin((y * (y - 1)) / 2 + 4);
+    }
+  };
+  if (needsLoad) return load().then(after);
+  writeUrl(params); recolor(); requestDraw(); after();
+  return Promise.resolve();
+}
+$('explain').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-step]');
+  if (!b) return;
+  setExplain(false, false); applyStep(b.dataset.step!);
+});
+
+function showView(s: Show) {
+  if ('step' in s) return applyStep(s.step);
+  params = { ...params, ...s.params }; syncForm(); return load();
+}
+// on wide screens the story docks beside the picture instead of covering it
+const storySheet = sheet('story', 'btn-story', 'story-close', 'story', undefined, (open) => {
+  document.body.classList.toggle('story-open', open);
+  requestAnimationFrame(() => { if (view) fit(); requestDraw(); });
+});
+const story = mountStory($('story-body'), {
+  show: (s) => { showView(s); },
+  runLab: (id) => { storySheet.set(false, false); setLab(true, false); runLabCard($('lab-cards'), id); },
+  onChapter: (i) => { if (storySheet.open) history.replaceState(null, '', location.pathname + location.search + `#story/${i + 1}`); },
+});
+$('explain-to-story').addEventListener('click', () => { setExplain(false, false); storySheet.set(true); });
+
+// deep links: #lab, #why, #story/3, #glossary/chebyshev
+{
+  const h = location.hash;
+  const m = /^#story(?:\/(\d+))?$/.exec(h);
+  if (h === '#lab') setLab(true);
+  else if (h === '#why') setExplain(true);
+  else if (m) { story.go(Number(m[1] ?? 1) - 1); storySheet.set(true); }
+  else if (h.startsWith('#glossary')) { glossarySheet.set(true); const id = h.split('/')[1]; if (id) document.getElementById(`glossary-${id}`)?.scrollIntoView(); }
 }
 
 let toastTimer = 0;
@@ -471,4 +514,5 @@ load();
   get pinned() { return pinned; },
   get yaw() { return camera.yaw; },
   screenOf: (x: number, y: number) => transform.apply([x, y]),
+  story,
 };

@@ -22,6 +22,7 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
+| `pnpm check:explainer` | Headless checks of the story, levels, tooltips and glossary (needs `pnpm preview` on 5179) |
 | `pnpm cli <cmd>` | Native runner for big experiments: `pi`, `triangle`, `e8`, `e7`, `bench` (see below) |
 | `pnpm bench` | TypeScript sieve vs Rust/WASM on the same windows, checks they agree |
 | `pnpm screenshot` | with `pnpm preview` running: headless Chrome/Edge smoke test that saves screenshots to `screenshots-local/` |
@@ -64,3 +65,18 @@ pnpm cli bench
 
 Add `--json` for machine-readable output and `--threads T` to cap cores. On Windows the script finds the
 MSVC linker through vswhere if `link.exe` is not on PATH.
+
+## The explainer (docs/08)
+
+The app is now an educational resource: *why primes look patterned, and why that can't predict them*.
+
+- **Story** (top bar, or `#story/1` … `#story/8`): eight chapters, from the picture through divisibility,
+  the mirror and the fake-primes test, evenness, Chebyshev's bias and Hardy–Littlewood, to the RSA test.
+  Each chapter has **Show me** (sets the picture), a receipt with measured numbers and a verdict badge, and
+  **Run it live** (opens the Lab card and runs it).
+- **Reading level** (Middle school, High school, Undergrad, Researcher). It changes the wording of the
+  story, the explainer, the tooltips and the Lab verdicts; the numbers never change. It is stored in
+  `localStorage` and can be set with `?level=kid|teen|uni|pro`.
+- **Glossary tooltips** (Tippy.js): technical terms are dotted-underlined buttons. Hover, focus or tap one
+  for a definition at your level with sources (Wikipedia and others). **Glossary** lists all of them.
+  Every term is defined once, in `app/src/edu/glossary.ts`.

@@ -9,6 +9,9 @@ import { line } from 'd3-shape';
 import type { Engine } from '../engine';
 import type { BenchRow, GapsResult, PredictiveResult, RaceResult, SpectrumResult, SymmetryResult } from '../analysis/lab';
 import { parseBigIntExpr } from '../math/ntheory';
+import { CARD_TEXT, SURPRISE } from '../edu/verdicts';
+import { level, onLevel, t } from '../edu/levels';
+import { linkTerms } from '../edu/link';
 import type { BudgetResult, FractalResult, ScanResult, SemiprimeResult, UlamResult } from '../analysis/lab2';
 
 type Svg = Selection<SVGSVGElement, unknown, null, undefined>;
@@ -324,15 +327,59 @@ function allCards(): Card[] {
   return ORDER.map((id) => by.get(id)!).filter(Boolean);
 }
 
+const simple = () => level() === 'kid' || level() === 'teen';
+
+/** Card heading text for the current level: a plain question for school levels, the technical one otherwise */
+function head(c: Card): string {
+  const tx = CARD_TEXT[c.id];
+  if (!tx) return `<p class="q">${c.question}</p>`;
+  return simple()
+    ? `<p class="ask">${t(tx.ask)}</p><details class="q-more"><summary>The technical question</summary><p class="q">${c.question}</p></details>`
+    : `<p class="q">${c.question}</p>`;
+}
+
+/** After a run: a plain-language answer first, the chart, then the numbers (folded at school levels) */
+function decorate(el: HTMLElement, c: Card) {
+  const tx = CARD_TEXT[c.id];
+  const out = el.querySelector<HTMLElement>('.out')!;
+  const verdict = out.querySelector<HTMLElement>('.verdict');
+  if (!tx || !verdict) { linkTerms(out); return; }
+  const surprising = verdict.classList.contains('yes');
+  let plain = out.querySelector<HTMLElement>('.plain');
+  if (!plain) {
+    plain = document.createElement('p');
+    out.prepend(plain);
+    const det = document.createElement('details');
+    det.className = 'numbers';
+    det.innerHTML = '<summary>The numbers</summary>';
+    for (const n of [...out.children]) if (n !== plain && !(n instanceof SVGElement) && !n.classList.contains('legend-line')) det.append(n);
+    out.append(det);
+  }
+  plain.className = `plain ${surprising ? 'surprise' : ''}`;
+  plain.innerHTML = `<strong>${surprising ? 'Unexpected result.' : 'In plain words.'}</strong> ${t(surprising ? SURPRISE : tx.answer)}`;
+  out.querySelector<HTMLDetailsElement>('details.numbers')!.open = !simple();
+  linkTerms(out);
+}
+
 export function mountLab(root: HTMLElement, engine: Engine) {
   const CARDS = allCards();
   root.innerHTML = CARDS.map((c) => `
     <article class="lab-card" id="lab-${c.id}" aria-labelledby="lab-${c.id}-h">
       <h3 id="lab-${c.id}-h">${c.title}</h3>
-      <p class="q">${c.question}</p>
+      <div class="card-head">${head(c)}</div>
       <form class="inputs">${c.inputs}<button type="submit" class="btn primary">Run</button></form>
       <div class="out" aria-live="polite"></div>
     </article>`).join('');
+  const refresh = () => {
+    for (const c of CARDS) {
+      const el = root.querySelector<HTMLElement>(`#lab-${c.id}`)!;
+      const h = el.querySelector<HTMLElement>('.card-head')!;
+      h.innerHTML = head(c); linkTerms(h);
+      if (el.querySelector('.out .plain')) decorate(el, c);
+    }
+  };
+  for (const h of root.querySelectorAll<HTMLElement>('.card-head')) linkTerms(h);
+  onLevel(refresh);
   for (const c of CARDS) {
     const el = root.querySelector<HTMLElement>(`#lab-${c.id}`)!;
     el.querySelector('form')!.addEventListener('submit', async (e) => {
@@ -340,8 +387,18 @@ export function mountLab(root: HTMLElement, engine: Engine) {
       const btn = el.querySelector<HTMLButtonElement>('button[type=submit]')!;
       const out = el.querySelector<HTMLElement>('.out')!;
       btn.disabled = true; btn.textContent = 'Running…'; out.innerHTML = '<p class="hint">Computing in a background worker…</p>';
-      try { out.innerHTML = ''; await c.run(el, engine); } catch (err) { out.innerHTML = `<p class="error">${(err as Error).message}</p>`; }
+      try { out.innerHTML = ''; await c.run(el, engine); decorate(el, c); } catch (err) { out.innerHTML = `<p class="error">${(err as Error).message}</p>`; }
       finally { btn.disabled = false; btn.textContent = 'Run again'; }
     });
   }
+}
+
+/** Scroll to a card and run it (used by the story's "Run it live") */
+export function runLabCard(root: HTMLElement, id: string) {
+  const el = root.querySelector<HTMLElement>(`#lab-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'start' });
+  el.querySelector<HTMLElement>('h3')?.setAttribute('tabindex', '-1');
+  el.querySelector<HTMLElement>('h3')?.focus();
+  el.querySelector<HTMLFormElement>('form')?.requestSubmit();
 }

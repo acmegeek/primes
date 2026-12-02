@@ -192,3 +192,41 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   - Open: scan the start N to measure how fast it decays, and fit it with a second-order model.
 - CUDA: nvcc 13.0 is on Sam's machine, but the CPU runner already sieves 10⁹ in a quarter second, and the
   experiments are bound by memory and branches more than arithmetic. Left for later.
+
+### 2026-12-02: M6 explainer — "patterned, but not predictable" (docs/08)
+
+- **Spec first:** `docs/08-explainer-spec.md` covers audience and jobs, what we borrowed from overfit.bot, the
+  levels, the story outline, the glossary/tooltip design, a UXcalibur Shape/Refine/Hone pass, and packets.
+- **Glossary** (`app/src/edu/glossary.ts`): 32 terms, each at four reading levels with 1–2 sources. Every
+  source URL was checked to load. The Granville PDF refused fetches, so it was dropped, and the 3Blue1Brown
+  video turned out to be about Dirichlet's theorem, so it moved there.
+- **Tooltips:**
+  - One delegated Tippy.js instance covers every `.term` button, including Lab output that appears later.
+  - A term opens on hover, focus or tap. The tooltip is interactive, so its source links can be clicked,
+    and they are marked "(external)".
+  - Esc closes the tooltip before anything else.
+  - "Full entry" opens the Glossary panel at that term.
+  - An auto-linker (`edu/link.ts`) marks the first mention of each term per paragraph. It skips headings,
+    buttons, links, inputs, tables, SVG and code.
+- **Reading level** (`edu/levels.ts`): Middle school, High school (the default), Undergrad and Researcher.
+  - It is set from a top-bar `<select>`, stored in `localStorage`, and can be overridden with `?level=`.
+    Changes are announced in a polite live region.
+  - It rewords the explainer steps (`edu/explain.ts`), the story, the tooltips and the Lab. Each Lab card
+    gets a plain question at school levels and an "In plain words" answer, with "The numbers" folded at
+    school levels. A run that departs from earlier results says "Unexpected result" instead of the canned
+    answer.
+- **Story** (`edu/story.ts`, `edu/ui.ts`):
+  - Eight chapters, each with an "In short", body text per level, Show me, Run it live, and a receipt with
+    a verdict badge. The badges use an overfit.bot-style taxonomy, "How pattern ideas die": *Just
+    divisibility*, *Fakes do it too*, *Real, already known*, *No leak*.
+  - On wide screens the story docks beside the picture and the picture re-fits; on phones it is a bottom
+    sheet.
+  - Deep links `#story/n`, ← → keys, and focus moves to the chapter heading.
+- **Tests:**
+  - `tests/edu.test.ts` (13 tests): complete level text everywhere, unique ids and aliases, every alias is
+    found, first mention only, word boundaries, longest alias wins, every chapter links a term at every
+    level, and level persistence. 60 tests in total.
+  - `scripts/explainer.mjs` (headless): default level; story Show me; tooltip with external links and
+    `aria-describedby`; Esc order; the level changes the text and persists across reloads; all 8 chapters
+    × 4 levels render with terms; the `#story/7` deep link; Run it live with level-aware verdict folding;
+    the glossary via "Full entry"; and the phone bottom sheet with tap-to-open.

@@ -1,6 +1,6 @@
 # 08: Explainer spec — "patterned, but not predictable"
 
-Status: **approved direction (Sam, 2026-12-02)**; packets below are tracked in `progress.md`.
+Status: **approved direction (Sam, 2026-12-02)**. P1–P5 are built (progress.md, M6).
 
 The Lab answered the original question: the triangle is the small-prime sieve drawn as a picture,
 and nothing in it predicts primes at large N or leaks factors. Sam asked to turn that into an
