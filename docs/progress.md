@@ -9,11 +9,11 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | --- | --- | --- |
 | M0: clone, verify, docs | Verified | `analysis/out/*.json`, docs 01–07 |
 | M1: foundation (app shell, legacy preserved, TS port + golden test, WebGL stage, URL state) | Needs review | `pnpm test` (17 passing), `pnpm build`, `scripts/screenshot.mjs` |
-| M2: engine (Rust → WASM) | Needs review | `engine/` (8 Rust tests), `tests/wasm-lab.test.ts` (WASM = TS bit for bit, 0 → 2⁶⁴), `pnpm bench`. Bit-packing not done yet |
+| M2: engine (Rust → WASM, parallel) | Needs review | `engine/` (8 Rust tests), `tests/wasm-lab.test.ts` (WASM = TS bit for bit, 0 → 2⁶⁴), `pnpm bench`. Bit-packing not done yet |
 | M3: explore (more layouts and channels, a11y pass) | In progress | 6 layouts, 6 colour modes so far |
 | M4: explain (model overlays, compare modes, full tour) | In progress | gcd overlay, residual view, 5-step explainer |
 | M5: 3-D | Needs review | Cone, cylinder, torus, square pyramid and tetrahedral stack; orbit camera on the same WebGL renderer (no three.js needed) |
-| M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1/E11, E2/E7, E3, E5/E6, E8 and an engine benchmark. CLI and CUDA not started |
+| M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1, E2, E3, E4, E5/E6, E7, E8, E9, E11, E12 and an engine benchmark (E10 is the “Same at 10¹²” preset). CLI and CUDA not started |
 | M7: polish and ship | Not started | deployment only on Sam's go-ahead |
 
 ## UX packets (from 06-ux-plan.md)
@@ -23,10 +23,10 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | UX-0 baseline capture | Not started | The live 2018 page was not walked in a browser. `legacy/` runs locally for comparison |
 | UX-1 explore shell | Needs review | Classic 50×76 renders on load, golden counts match, every setting round-trips through the URL |
 | UX-2 inspector and factorisation | Needs review | Correct row/cell labels (fixes C1), residue, gcd verdict, mirror partner, number list, factorisation, prev/next prime |
-| UX-3 legend, palettes, a11y | In progress | Legend always visible. Keyboard navigation (arrows, Enter, Esc, +/−, 0). Labelled inputs and inline validation. Colour-blind check not yet recorded |
+| UX-3 legend, palettes, a11y | Needs review | Legend always visible. Keyboard navigation (arrows, Enter, Esc, +/−, 0). Labelled inputs and inline validation. Colour-blind check automated (`tests/colorblind.test.ts`): every legend passes ΔE ≥ 8 under protan/deutan/tritan simulation except the deliberately preserved 2018 palette (protan only), whose hint now points to Prime density |
 | UX-4 explain tour | In progress | 5-step explainer drawer, each step switches the live view. No scrollytelling yet |
 | UX-5 lab cards | Needs review | Five cards: question, inputs, Run, D3 chart, verdict computed from the result |
-| UX-6 responsive and export | In progress | PNG export, copy link, breakpoints at 1100/760 px. Not yet checked on touch |
+| UX-6 responsive and export | Needs review | PNG export, copy link, breakpoints. Touch pass automated in `pnpm screenshot` (390×844 phone: tap pins the right cell, one-finger drag orbits 3-D, two fingers pinch-zoom); legend trimmed to swatches on phones. Not yet tried on a real device |
 
 ## Notes
 
@@ -118,10 +118,33 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Lab E2/E7, residue race: at 2·10⁷ the classes 1 and 3 mod 4 are within 0.02% of each other,
   and 3 mod 4 leads at 100% of checkpoints (Chebyshev's bias).
 
+### 2026-12-02: parallel engine, Lab complete, colour-blind and touch passes
+
+- **Engine:** the triangle's cell counts are now computed inside WASM (`pe_ppr_counts`), so the
+  browser receives one u32 per cell (2 MB for 1000 × 100) instead of one byte per integer (50 MB).
+  Triangles of 20 M+ integers are split into bands of rows with equal integer counts and sieved
+  by a pool of helper workers (hardware threads − 1, at most 8). Each helper runs its own WASM
+  instance, and the pool warms up in the background. The JS engine remains the fallback. Tests
+  check that WASM, banded WASM and JS agree cell for cell at starts of 1, 10¹², 5·10¹⁴ and near
+  2⁶⁴.
+- 1000 × 100 in the browser (box, headless Chrome): ~200 ms total on first load, 65–100 ms on
+  repeat, down from 1.7 s in M1.
+- **Lab additions:**
+  - E2 modulus scan: dead columns match 1 − φ(w)/w at every width up to 240. Live columns are
+    more even than random (dispersion 0.13).
+  - E4 fractal: real blanks and the gcd mask have the same box dimension (1.953) and lacunarity.
+    Random primes without a sieve give 0.53.
+  - E9 Ulam lines: six quadratics within 2% of Conjecture F, including Euler's
+    4k² + 2k + 41 with C(f) = 6.65.
+  - E11 information budget: residues mod 223,092,870 give 44% of the primality information at
+    10¹².
+  - E12 semiprimes: triangle features of N = p·q carry no information about p mod 7 (z ≤ 1.4).
+    The positive control recovers 2.58 of 2.58 bits.
+
 ### Next
 
-1. M2 remainder: bit-packed mod-30 wheel sieve plus multi-threaded WASM (SharedArrayBuffer) to get
-   1000 × 100 under 300 ms. Native CLI (`engine` as a binary) for huge Lab runs. Optional CUDA.
+1. Native CLI (`engine` as a binary) and optional CUDA for Lab runs far beyond browser sizes
+   (E7 Lemke Oliver–Soundararajan, E8 at 10⁸ cells). Pool for number layouts and Lab windows.
 2. Level-of-detail tiles for more than 2 M marks. Compare modes (split and swipe between real,
    model and fake primes).
 3. More layouts: Sacks, hex spiral, modulus scan, 3-D pyramid and cylinder (three.js).

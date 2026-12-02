@@ -13,7 +13,7 @@ export interface Legend {
 export interface Coloring { rgba: Uint8Array; background: string; legend: Legend; light: boolean }
 
 export const COLOR_MODES: Record<ColorModeId, { label: string; hint: string }> = {
-  classic: { label: 'Classic 2018 colours', hint: 'The original formula: pink = few primes, grey ≈ 1 in 4, teal = many, light grey = none.' },
+  classic: { label: 'Classic 2018 colours', hint: 'The original formula: pink = few primes, grey ≈ 1 in 4, teal = many, light grey = none. Kept exactly as in 2018, so 25% and ≥ 50% look alike with red-weak vision: use Prime density instead.' },
   density: { label: 'Prime density', hint: 'Share of the cell’s numbers that are prime, on a perceptual, colour-blind-safe scale.' },
   explain: { label: 'Why blank? gcd(r, y)', hint: 'Blank cells coloured by the prime they share with the row length. Red marks a coprime cell that drew zero primes by chance.' },
   spf: { label: 'Smallest prime factor', hint: 'Sieve layers. Triangle: the shared factor of each dead column. Number layouts: smallest prime factor of each number.' },

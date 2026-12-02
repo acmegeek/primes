@@ -203,7 +203,7 @@ function renderLegend() {
 // ---------------------------------------------------------------- zoom / draw
 const zoomBehavior: ZoomBehavior<HTMLCanvasElement, unknown> = d3zoom<HTMLCanvasElement, unknown>()
   // 3-D: plain drag orbits, shift-drag pans; the wheel always zooms
-  .filter((e: MouseEvent) => (!e.ctrlKey || e.type === 'wheel') && !e.button && (!is3d() || e.type === 'wheel' || e.shiftKey || e.type.startsWith('touch')))
+  .filter((e: MouseEvent & TouchEvent) => (!e.ctrlKey || e.type === 'wheel') && !e.button && (!is3d() || e.type === 'wheel' || e.shiftKey || (e.type.startsWith('touch') && (e.touches?.length ?? 0) >= 2)))
   .on('zoom', (e) => { transform = e.transform; requestDraw(); });
 select(canvas).call(zoomBehavior).on('dblclick.zoom', null);
 
@@ -285,7 +285,12 @@ function worldAt(ev: PointerEvent | MouseEvent) {
 }
 // 3-D orbit: drag to rotate (shift-drag pans via d3-zoom)
 let orbitFrom: [number, number] | null = null;
+const activePointers = new Set<number>();
+canvas.addEventListener('pointerup', (ev) => activePointers.delete(ev.pointerId));
+canvas.addEventListener('pointercancel', (ev) => { activePointers.delete(ev.pointerId); orbitFrom = null; });
 canvas.addEventListener('pointerdown', (ev) => {
+  activePointers.add(ev.pointerId);
+  if (activePointers.size > 1) { orbitFrom = null; return; }   // two fingers: pinch-zoom belongs to d3-zoom
   if (is3d() && !ev.shiftKey && ev.button === 0) { orbitFrom = [ev.clientX, ev.clientY]; canvas.setPointerCapture(ev.pointerId); setSpin(false); }
 });
 canvas.addEventListener('pointerup', () => { if (orbitFrom) { orbitFrom = null; updateView(true); } });
@@ -463,4 +468,7 @@ load();
   get params() { return params; },
   pin, fit,
   orbit: (y: number, p: number) => orbit(y, p, true),
+  get pinned() { return pinned; },
+  get yaw() { return camera.yaw; },
+  screenOf: (x: number, y: number) => transform.apply([x, y]),
 };

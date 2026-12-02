@@ -167,3 +167,6 @@ td.good { color: var(--accent); } td.bad { color: var(--danger); }
 .chart .zero { stroke: var(--line); stroke-dasharray: 3 3; }
 .chart .dot { fill: var(--accent); } .chart .dot.alt { fill: #f0b429; }
 .chart .line.hot { stroke: #7cc4ff; stroke-width: 1.4; } .sw.line { background: var(--accent); height: 3px !important; } .sw.line.hot { background: #7cc4ff; }
+#stage-canvas { touch-action: none; }
+/* phones: keep the legend to its swatches so it doesn't cover the picture */
+@media (max-width: 760px) { .legend > p { display: none; } .legend ul { gap: 2px 8px; } .legend { max-width: calc(100% - 64px); } }

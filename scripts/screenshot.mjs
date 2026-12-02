@@ -98,6 +98,42 @@ await page.$eval('.lab-sheet', (e) => { e.style.maxHeight = 'none'; });
 await page.waitForTimeout(200);
 await page.screenshot({ path: 'screenshots-local/14-lab.png', fullPage: true });
 await page.setViewportSize({ width: 1600, height: 1000 });
+// touch pass: phone-sized viewport with touch input
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const m = await ctx.newPage();
+  m.on('pageerror', (e) => errors.push('touch: ' + String(e)));
+  await m.goto(base + '?layout=ppr&rows=50&density=76&color=explain');
+  await m.waitForFunction(() => window.__ppr?.scene);
+  const box = await m.locator('#stage-canvas').boundingBox();
+  if (!box || box.width < 300 || box.height < 250) errors.push('touch: stage too small on a phone: ' + JSON.stringify(box));
+  // tap the middle of the triangle and expect a pinned cell in the inspector
+  const pt = await m.evaluate(() => { const s = window.__ppr.scene; const i = 12 * 11 / 2 + 5; return { i, x: s.px[i], y: s.py[i] }; });
+  const t = await m.evaluate(() => window.__ppr.transform ?? null);
+  const scr = await m.evaluate(({ x, y }) => { const tr = window.__ppr.screenOf(x, y); return tr; }, pt);
+  await m.touchscreen.tap(box.x + scr[0], box.y + scr[1]);
+  await m.waitForTimeout(400);
+  const pinned = await m.evaluate(() => window.__ppr.pinned);
+  console.log('touch tap pinned cell:', pinned, 'expected', pt.i, t ? '' : '');
+  if (pinned !== pt.i) errors.push(`touch: tap pinned ${pinned}, expected ${pt.i}`);
+  await m.screenshot({ path: 'screenshots-local/17-phone-tap.png', fullPage: true });
+  // 3-D: one-finger drag orbits (CDP touch events)
+  await m.goto(base + '?layout=ppr-cone&rows=120&density=76&color=explain');
+  await m.waitForFunction(() => window.__ppr?.scene?.pz);
+  const yaw0 = await m.evaluate(() => window.__ppr.yaw);
+  const cdp = await ctx.newCDPSession(m);
+  const b2 = await m.locator('#stage-canvas').boundingBox();
+  const cx = b2.x + b2.width / 2, cy = b2.y + b2.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
+  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + k * 20, y: cy }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await m.waitForTimeout(300);
+  const yaw1 = await m.evaluate(() => window.__ppr.yaw);
+  console.log('touch orbit yaw change:', (yaw1 - yaw0).toFixed(3));
+  if (!(yaw1 - yaw0 > 0.3)) errors.push('touch: one-finger drag did not orbit the 3-D view');
+  await m.screenshot({ path: 'screenshots-local/18-phone-cone.png' });
+  await ctx.close();
+}
 await page.goto(base + 'legacy/index.html');
 console.log('legacy title:', await page.title());
 
