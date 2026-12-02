@@ -1,5 +1,6 @@
 /** WebGL2 instanced mark renderer: one draw call for every cell, any count (tested to millions). */
 import type { ShapeId } from '../types';
+import { HAIRLINE, hexQuadScale, isHex } from './hex';
 
 const VS = `#version 300 es
 in vec2 a_corner;      // unit quad corner in [-1, 1]
@@ -11,21 +12,22 @@ uniform vec2 u_scale;  // world -> css px scale (k, k)
 uniform vec2 u_trans;  // css px translation
 uniform vec2 u_view;   // css px viewport size
 uniform float u_gap;   // fraction of diameter to leave as gap
+uniform vec2 u_quad;   // instance-quad size as a multiple of a_size (hexes may be taller than wide)
 uniform float u_fog;   // 0 for flat layouts; fades far marks toward the background
 uniform vec3 u_bg;
 out vec2 v_uv;
 out vec4 v_color;
 out float v_px;
 void main() {
-  float px = max(a_size * u_scale.x * (1.0 - u_gap), 1.0);
+  vec2 pix = max(a_size * u_scale * (1.0 - u_gap) * u_quad, vec2(1.0));
   vec2 centre = a_pos * u_scale + u_trans;
-  vec2 p = centre + a_corner * 0.5 * px;
+  vec2 p = centre + a_corner * 0.5 * pix;
   vec2 clip = (p / u_view) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, -a_depth * 0.98, 1.0);
   v_uv = a_corner;
+  v_px = min(pix.x, pix.y);
   float far = 0.5 - 0.5 * a_depth;
   v_color = vec4(mix(a_color.rgb, u_bg, u_fog * far), a_color.a);
-  v_px = px;
 }`;
 
 const FS = `#version 300 es
@@ -33,7 +35,7 @@ precision highp float;
 in vec2 v_uv;
 in vec4 v_color;
 in float v_px;
-uniform int u_shape;   // 0 circle, 1 square, 2 hexagon
+uniform int u_shape;   // 0 circle, 1 square, 2 pointy hex, 3 flat hex
 uniform bool u_solid;  // depth-tested 3-D: no soft edges (they would punch halos into the depth buffer)
 out vec4 outColor;
 void main() {
@@ -41,7 +43,14 @@ void main() {
   float d;
   if (u_shape == 0) d = length(v_uv);
   else if (u_shape == 1) d = max(abs(v_uv.x), abs(v_uv.y));
-  else { vec2 q = abs(v_uv); d = max(q.x * 0.8660254 + q.y * 0.5, q.y); }
+  else {
+    vec2 q = abs(v_uv);
+    // Regular hex in a square whose side is the vertex-to-vertex diameter.
+    // Pointy: vertices at (0, ±1); flat: vertices at (±1, 0).
+    d = u_shape == 2
+      ? max(q.x * 1.1547005, q.x * 0.5773503 + q.y)
+      : max(q.y * 1.1547005, q.y * 0.5773503 + q.x);
+  }
   float a = v_px < 3.0 ? 1.0 : 1.0 - smoothstep(1.0 - aa, 1.0, d);
   if (u_solid) { if (d > 1.0 || v_color.a < 0.01) discard; a = 1.0; }
   if (a <= 0.0) discard;
@@ -66,6 +75,8 @@ export class MarkRenderer {
   private depth = false;
   private u: Record<string, WebGLUniformLocation | null> = {};
   shape: ShapeId = 'circle';
+  /** When true, pointy hexes are sized to tile the triangle's half-offset rows. */
+  tileHex = false;
   background: [number, number, number] = [1, 1, 1];
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -78,7 +89,7 @@ export class MarkRenderer {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link error');
     this.prog = p;
-    for (const n of ['u_scale', 'u_trans', 'u_view', 'u_shape', 'u_gap', 'u_fog', 'u_bg', 'u_solid']) this.u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['u_scale', 'u_trans', 'u_view', 'u_shape', 'u_gap', 'u_quad', 'u_fog', 'u_bg', 'u_solid']) this.u[n] = gl.getUniformLocation(p, n);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     const quad = gl.createBuffer();
@@ -142,8 +153,11 @@ export class MarkRenderer {
     gl.uniform2f(this.u.u_scale, t.k, t.k);
     gl.uniform2f(this.u.u_trans, t.x, t.y);
     gl.uniform2f(this.u.u_view, w, h);
-    gl.uniform1i(this.u.u_shape, this.shape === 'circle' ? 0 : this.shape === 'square' ? 1 : 2);
-    gl.uniform1f(this.u.u_gap, this.shape === 'circle' ? 0.0 : 0.06);
+    const shapeId = this.shape === 'circle' ? 0 : this.shape === 'square' ? 1 : this.shape === 'hex-flat' ? 3 : 2;
+    gl.uniform1i(this.u.u_shape, shapeId);
+    gl.uniform1f(this.u.u_gap, this.shape === 'circle' ? 0.0 : this.shape === 'square' ? 0.06 : HAIRLINE);
+    const [qx, qy] = isHex(this.shape) ? hexQuadScale(this.shape, this.tileHex) : [1, 1];
+    gl.uniform2f(this.u.u_quad, qx, qy);
     gl.uniform1f(this.u.u_fog, this.depth ? 0.55 : 0);
     gl.uniform3f(this.u.u_bg, this.background[0], this.background[1], this.background[2]);
     gl.uniform1i(this.u.u_solid, this.depth ? 1 : 0);

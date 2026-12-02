@@ -10,12 +10,13 @@ import { OrbitCamera } from './render/camera';
 import { readUrl, writeUrl } from './state';
 import { LAYOUTS, type ColorModeId, type LayoutId, type Scene, type ShapeId, type ViewParams } from './types';
 import { parseBigIntExpr } from './math/ntheory';
-import { validate, windowLength } from './layouts';
+import { repackScene, validate, windowLength } from './layouts';
 import { renderInspector, type InspectorTarget } from './ui/inspector';
 import { mountLab, runLabCard } from './ui/lab';
 import { bootLevel } from './edu/levels';
 import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
 import type { Show } from './edu/story';
+import { HAIRLINE, hexCorners, hexOrient, hexTiles, isHex } from './render/hex';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -68,7 +69,23 @@ function updateView(rebuildPicker = true) {
   } else {
     view = { x: scene.px, y: scene.py, bounds: scene.bounds };
   }
-  if (rebuildPicker) picker = new Picker(view.x, view.y, scene.size, view.bounds);
+  if (rebuildPicker) picker = new Picker(view.x, view.y, scene.size, view.bounds, params.shape, hexTiles(params.layout, params.shape));
+}
+
+function applyShape(id: ShapeId) {
+  params = { ...params, shape: id };
+  writeUrl(params);
+  renderer.shape = id;
+  renderer.tileHex = hexTiles(params.layout, id);
+  if (scene) {
+    const moved = repackScene(scene, id);
+    if (moved) {
+      if (!scene.pz) renderer.setGeometry(scene.px, scene.py, scene.size);
+      updateView();
+      if (view) fit();
+    }
+  }
+  requestDraw();
 }
 
 // ---------------------------------------------------------------- controls
@@ -99,10 +116,11 @@ function buildControls() {
     colors.append(l);
   }
   const shapes = $('shapes');
-  for (const [id, label] of [['circle', 'Circles'], ['hex', 'Hexes'], ['square', 'Squares']] as const) {
+  for (const [id, label, title] of [['circle', 'Circles', 'Round marks'], ['square', 'Squares', 'Square marks'], ['hex', 'Hex (pointy)', 'Edge-to-edge honeycomb, pointy top — the tightest packing of the triangle\u2019s rows'], ['hex-flat', 'Hex (flat)', 'Same centres, hexes rotated so a flat sits on top']] as const) {
     const l = document.createElement('label');
     l.innerHTML = `<input type="radio" name="shape" value="${id}"> ${label}`;
-    l.querySelector('input')!.addEventListener('change', () => { params = { ...params, shape: id as ShapeId }; writeUrl(params); renderer.shape = id; requestDraw(); });
+    l.title = title;
+    l.querySelector('input')!.addEventListener('change', () => applyShape(id as ShapeId));
     shapes.append(l);
   }
   $<HTMLInputElement>('axis').addEventListener('change', (e) => { params = { ...params, axis: (e.target as HTMLInputElement).checked }; writeUrl(params); requestDraw(); });
@@ -122,6 +140,7 @@ function syncForm() {
   document.body.classList.toggle('family-numbers', LAYOUTS[params.layout].family === 'numbers');
   $('form-error').hidden = true;
   renderer.shape = params.shape;
+  renderer.tileHex = hexTiles(params.layout, params.shape);
 }
 
 function applyForm() {
@@ -160,6 +179,8 @@ async function load() {
     if (my !== loadSeq) return;
     const total = performance.now() - t0;
     scene = s; pinned = -1; hover = -1; pinnedNumber = null;
+    renderer.shape = params.shape;
+    renderer.tileHex = hexTiles(params.layout, params.shape);
     renderer.setGeometry(s.px, s.py, s.size);
     if (s.pz) camera.frame(s.px, s.py, s.pz, s.size);
     updateView();
@@ -269,9 +290,23 @@ function drawOverlay() {
   const ring = (i: number, color: string, dash: number[] = [], width = 2) => {
     if (i < 0) return;
     const x = view!.x[i] * t.k + t.x, y = view!.y[i] * t.k + t.y;
-    const r = Math.max(4, (scene!.size[i] * t.k) / 2 + 2);
     ctx.save(); ctx.setLineDash(dash); ctx.lineWidth = width; ctx.strokeStyle = color;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.beginPath();
+    if (isHex(params.shape) && !scene!.pz) {
+      const cx = view!.x[i], cy = view!.y[i];
+      const corners = hexCorners(cx, cy, scene!.size[i], hexOrient(params.shape), hexTiles(params.layout, params.shape), HAIRLINE);
+      for (let k = 0; k < 6; k++) {
+        const vx = corners[k][0] - cx, vy = corners[k][1] - cy;
+        const m = 1 + 2 / Math.max(1e-6, Math.hypot(vx, vy) * t.k); // 2 css px just outside the mark
+        const sx = (cx + vx * m) * t.k + t.x, sy = (cy + vy * m) * t.k + t.y;
+        if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+    } else {
+      const r = Math.max(4, (scene!.size[i] * t.k) / 2 + 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.stroke(); ctx.restore();
   };
   const ink = light ? '#111' : '#fff';
   const focus = pinned >= 0 ? pinned : hover;
@@ -404,7 +439,8 @@ $('btn-png').addEventListener('click', () => {
   draw();
   const a = document.createElement('a');
   const p = params;
-  a.download = LAYOUTS[p.layout].family === 'ppr' ? `PPR-${p.density}-${p.rows}-${p.layout}-${p.color}.png` : `primes-${p.layout}-${p.modulus}-${p.count}-${p.color}.png`;
+  const sh = p.shape === 'circle' ? '' : `-${p.shape}`;
+  a.download = LAYOUTS[p.layout].family === 'ppr' ? `PPR-${p.density}-${p.rows}-${p.layout}-${p.color}${sh}.png` : `primes-${p.layout}-${p.modulus}-${p.count}-${p.color}${sh}.png`;
   a.href = canvas.toDataURL('image/png'); a.click();
 });
 

@@ -2,7 +2,8 @@
 import { primeWindow } from './math/sieve';
 import type { WasmEngine } from './math/wasm';
 import { eulerPhi, gcd, lnBig, modSmall } from './math/ntheory';
-import { LAYOUTS, type Scene, type ViewParams } from './types';
+import { LAYOUTS, type Scene, type ShapeId, type ViewParams } from './types';
+import { hexTiles, markHalfHeight, pprRowPitch } from './render/hex';
 
 export const LIMITS = { rowsMax: 5000, densityMax: 100000, countMax: 4_000_000, modulusMax: 100000 };
 
@@ -79,7 +80,7 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, coun
   const R = p.rows, D = p.density;
   const n = R * (R - 1) / 2;
   const sc = alloc(p, 'ppr', n, D);
-  const W = 500, cell = W / R, rowH = 0.89 * cell;
+  const W = 500, cell = W / R, rowH = pprRowPitch(cell, p.shape, p.layout);
   // smallest prime factor of every g ≤ R (g divides y < R), so the cell loop does a lookup, not a trial division
   const spfTab = new Uint32Array(R + 1);
   for (let i = 2; i <= R; i++) if (spfTab[i] === 0) for (let j = i; j <= R; j += i) if (spfTab[j] === 0) spfTab[j] = i;
@@ -128,9 +129,55 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, coun
     }
   }
   if (p.layout === 'ppr-cone') { const rmax = (R * cell) / (2 * Math.PI); sc.bounds = [-rmax, 0, rmax, rowH * R]; return sc; }
-  sc.bounds = p.layout === 'ppr-rays' ? [-cell, 0, W + cell, rowH * R + cell] : [0, 0, W, rowH * R + cell * 0.2];
+  sc.bounds = pprBounds(p.layout, W, cell, rowH, R, p.shape);
   return sc;
 }
+
+function pprBounds(layout: ViewParams['layout'], W: number, cell: number, rowH: number, R: number, shape: ShapeId): [number, number, number, number] {
+  if (layout === 'ppr-rays') return [-cell, 0, W + cell, rowH * R + cell];
+  const halfH = markHalfHeight(cell, shape, hexTiles(layout, shape));
+  // last row centre is at rowH*(R-1)+cell/2; pad so vertices clear the fit box
+  return [0, 0, W, rowH * (R - 1) + cell / 2 + halfH + cell * 0.1];
+}
+
+/** Recompute PPR world positions after a shape change, without re-sieving. */
+export function packPprPositions(sc: Scene): void {
+  const p = sc.params;
+  if (p.layout === 'ppr-rays' || p.layout === 'ppr-cone' || sc.family !== 'ppr') return;
+  const R = p.rows, W = 500, cell = W / R, rowH = pprRowPitch(cell, p.shape, p.layout);
+  const mid = cell / 2;
+  for (let i = 0; i < sc.cells; i++) {
+    const y = sc.row[i], x = sc.col[i];
+    let cx: number, cy: number;
+    switch (p.layout) {
+      case 'ppr-inverted':
+        cx = W / 2 + cell * (x - y / 2) + mid;
+        cy = rowH * (R - 1 - y) + mid;
+        break;
+      case 'ppr-mirror':
+        cx = W / 2 + cell * (x - (y - 2) / 2);
+        cy = rowH * y + mid;
+        break;
+      default:
+        cx = W / 2 + cell * (x - y / 2) + mid;
+        cy = rowH * y + mid;
+    }
+    sc.px[i] = cx;
+    sc.py[i] = cy;
+    sc.size[i] = cell;
+  }
+  sc.bounds = pprBounds(p.layout, W, cell, rowH, R, p.shape);
+}
+
+/** Apply a new mark shape. Returns true if world positions (and therefore fit/picker) changed. */
+export function repackScene(sc: Scene, shape: ShapeId): boolean {
+  const prev = sc.params.shape;
+  sc.params = { ...sc.params, shape };
+  const moved = hexTiles(sc.params.layout, prev) !== hexTiles(sc.params.layout, shape);
+  if (moved) packPprPositions(sc);
+  return moved;
+}
+
 
 function buildNumbers(p: ViewParams, start: bigint, isPrime: Uint8Array, spf: Uint32Array): Scene {
   const L = p.count, m = p.modulus;
