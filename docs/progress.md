@@ -161,16 +161,28 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - **Helpers everywhere.** Triangle-family layouts use pooled cell counts. Number layouts (Ulam,
   cylinder, torus, pyramid, tetra) and the Lab's big windows prefetch their window through the pool,
   then run unchanged on the cached result (`PrefetchedEngine`).
-- 1000 × 100 (50 M integers) in headless Chrome, `node scripts/first-draw.mjs`, median of fresh pages:
-  see the table in the M5 report below (box and Sam's machine).
+- 1000 × 100 (50 M integers) in headless Chrome, `node scripts/first-draw.mjs <url> 7`, median of
+  fresh pages:
+
+  | machine | first draw (before → now) | repeat draw |
+  | --- | ---: | ---: |
+  | Sam's machine (20 threads, 1 + 8 workers) | 489 → 267 ms | 53 ms |
+  | box (8 cores) | 282 → ~200 ms | ~90 ms |
+
+  The first page in a fresh browser is slower (about 420 ms on Sam's machine) because Chrome is still
+  warming up. A first draw is about sieve 80 + layout 35 ms; the rest is worker start-up and the first
+  GPU upload.
+- Triangle layout uses an spf lookup table and incremental residues (55 → 45 ms on the box).
 - **Native runner `ppr`** (`engine/src/bin/ppr.rs`, std only, all cores): `pnpm cli <command>`.
-  - `pi <start> <len>`: π over a window. π(10⁹) = 50,847,534 in 0.24 s on 8 threads (box).
+  - `pi <start> <len>`: π over a window. π(10⁹) = 50,847,534 in 0.16 s (Sam's machine, 20 threads); 10¹⁰ integers at 10¹² in 3.0 s.
   - `triangle --rows R --density D [--start N]`: cells, primes, blank cells split into gcd vs chance.
   - `e8 --rows R --density D [--start N]`: the mirror-symmetry test at 10⁸ cells, in about 1 s.
   - `e7 --to X [--mod m]`: last-digit transitions of consecutive primes (Lemke Oliver–Soundararajan).
-    To 10⁹: a repeated last digit happens in 17.9% of pairs, against 25% if independent.
+    To 10⁹, a repeated last digit happens in 17.9% of pairs, against 25% if independent; to 10¹⁰ it is
+    18.5% (25 s, single thread).
   - `bench`. Every command takes `--threads` and `--json`.
-- **E8 at 10⁸ cells (box):** 14,142 rows × density 10, about 10⁹ integers, 30.4 M coprime mirror pairs.
+- **E8 at 10⁸ cells** (the same on the box and on Sam's machine; on Sam's machine 10⁸ cells take 0.6 s and
+  10⁹ cells at 10¹² take 6.3 s, residual −0.0001, z = −1.8): 14,142 rows × density 10, about 10⁹ integers, 30.4 M coprime mirror pairs.
   - The raw partner correlation (0.16 from 1) is the shared expectation.
   - From N = 1, after subtracting the gcd + PNT model, the residual is −0.012 (z ≈ −67). It shrinks as
     density grows: −0.008 at D = 12, −0.006 at D = 30, −0.003 at D = 60 and D = 210.
