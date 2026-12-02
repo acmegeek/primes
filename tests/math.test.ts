@@ -24,7 +24,7 @@ describe('prime windows', () => {
     expect(w.isPrime[3]).toBe(1); // 10^18 + 3 is prime
   });
   it('records smallest prime factors', () => {
-    const w = primeWindow(1n, 100);
+    const w = primeWindow(1n, 100, { spf: true });
     expect(w.spf[90]).toBe(7);   // 91 = 7 * 13
     expect(w.spf[96]).toBe(0);   // 97 is prime
   });

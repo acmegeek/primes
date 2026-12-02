@@ -1,5 +1,6 @@
 /** Builds a Scene for any layout: runs the prime window, aggregates cells, computes positions. */
 import { primeWindow } from './math/sieve';
+import type { WasmEngine } from './math/wasm';
 import { eulerPhi, gcd, lnBig, modSmall, smallestPrimeFactor } from './math/ntheory';
 import { LAYOUTS, type Scene, type ViewParams } from './types';
 
@@ -26,19 +27,20 @@ export function windowLength(p: ViewParams): number {
   return LAYOUTS[p.layout].family === 'ppr' ? pprRowStart(p.rows, p.density) : p.count;
 }
 
-export function buildScene(p: ViewParams, onProgress?: (f: number) => void): Scene {
+export function buildScene(p: ViewParams, onProgress?: (f: number) => void, wasm: WasmEngine | null = null): Scene {
   const err = validate(p);
   if (err) throw new Error(err);
   const start = BigInt(p.start);
   const L = windowLength(p);
-  const win = primeWindow(start, L, onProgress);
+  const isNumbers = LAYOUTS[p.layout].family === 'numbers';
+  const win = primeWindow(start, L, { onProgress, wasm, spf: isNumbers });
   const t1 = performance.now();
   const scene = LAYOUTS[p.layout].family === 'ppr' ? buildPpr(p, start, win.isPrime) : buildNumbers(p, start, win.isPrime, win.spf);
   let primes = 0;
   for (let i = 0; i < L; i++) primes += win.isPrime[i];
   scene.stats = {
     integers: L, primes, sieveMs: win.ms, layoutMs: performance.now() - t1,
-    method: win.method, certain: win.certain, maxNumber: (start + BigInt(L) - 1n).toString(),
+    method: win.method, engine: win.engine, certain: win.certain, maxNumber: (start + BigInt(L) - 1n).toString(),
   };
   return scene;
 }
@@ -46,11 +48,11 @@ export function buildScene(p: ViewParams, onProgress?: (f: number) => void): Sce
 function alloc(p: ViewParams, family: 'ppr' | 'numbers', n: number, perCell: number): Scene {
   return {
     params: p, family, cells: n, perCell,
-    px: new Float32Array(n), py: new Float32Array(n), size: new Float32Array(n), bounds: [0, 0, 1, 1],
+    px: new Float32Array(n), py: new Float32Array(n), pz: LAYOUTS[p.layout].dims === 3 ? new Float32Array(n) : null, size: new Float32Array(n), bounds: [0, 0, 1, 1],
     primes: new Uint32Array(n), offset: new Float64Array(n), stride: new Uint32Array(n),
     row: new Uint32Array(n), col: new Uint32Array(n), residue: new Uint32Array(n), modulus: new Uint32Array(n),
     g: new Uint32Array(n), spf: new Uint32Array(n), expected: new Float32Array(n),
-    stats: { integers: 0, primes: 0, sieveMs: 0, layoutMs: 0, method: '', certain: true, maxNumber: '' },
+    stats: { integers: 0, primes: 0, sieveMs: 0, layoutMs: 0, method: '', engine: 'js', certain: true, maxNumber: '' },
   };
 }
 
@@ -85,6 +87,14 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array): Scene {
       switch (p.layout) {
         case 'ppr-inverted': cx = W / 2 + cell * (x - y / 2) + cell / 2; cy = rowH * (R - 1 - y) + cell / 2; break;
         case 'ppr-mirror': cx = W / 2 + cell * (x - (y - 2) / 2); cy = rowH * y + cell / 2; break;
+        case 'ppr-cone': {
+          // ring of circumference ~ y*cell at depth rowH*y; angle from the residue fraction
+          const frac = r === 0 ? 1 : r / y;
+          const th = 2 * Math.PI * frac - Math.PI / 2;
+          const rad = (y * cell) / (2 * Math.PI);
+          cx = rad * Math.cos(th); cy = rowH * y; sc.pz![idx] = rad * Math.sin(th);
+          sz = cell * 0.9; break;
+        }
         case 'ppr-rays': {
           const frac = r === 0 ? 1 : r / y;
           cx = W * frac; cy = rowH * y + cell / 2; sz = Math.min(cell, (W / y) * 0.92); break;
@@ -94,6 +104,7 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array): Scene {
       sc.px[idx] = cx; sc.py[idx] = cy; sc.size[idx] = sz;
     }
   }
+  if (p.layout === 'ppr-cone') { const rmax = (R * cell) / (2 * Math.PI); sc.bounds = [-rmax, 0, rmax, rowH * R]; return sc; }
   sc.bounds = p.layout === 'ppr-rays' ? [-cell, 0, W + cell, rowH * R + cell] : [0, 0, W, rowH * R + cell * 0.2];
   return sc;
 }
@@ -105,6 +116,7 @@ function buildNumbers(p: ViewParams, start: bigint, isPrime: Uint8Array, spf: Ui
   const phiRatio = m / eulerPhi(m);
   const lnStart = lnBig(start + BigInt(Math.floor(L / 2)));
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let tk = 1, tj = 0, tq = 0;  // tetrahedral walk state
   // ulam spiral walk state
   let ux = 0, uy = 0, dx = 1, dy = 0, segLen = 1, segPassed = 0, turns = 0;
   for (let i = 0; i < L; i++) {
@@ -112,12 +124,21 @@ function buildNumbers(p: ViewParams, start: bigint, isPrime: Uint8Array, spf: Ui
     const g = gcd(r, m);
     sc.primes[i] = isPrime[i]; sc.offset[i] = i; sc.stride[i] = 1; sc.row[i] = i; sc.col[i] = 0;
     sc.residue[i] = r; sc.modulus[i] = m; sc.g[i] = g;
-    sc.spf[i] = isPrime[i] ? 0 : spf[i];
+    sc.spf[i] = isPrime[i] ? 0 : (spf[i] ?? 0);
     sc.expected[i] = g === 1 ? Math.min(1, phiRatio / Math.max(1, lnStart)) : isPrime[i];
     let x: number, y: number;
     if (p.layout === 'wrap') {
       const j = i + startMod;
       x = j % m; y = Math.floor(j / m);
+    } else if (p.layout === 'cylinder') {
+      const j = i + startMod;
+      const th = (2 * Math.PI * (j % m)) / m, rad = m / (2 * Math.PI);
+      x = rad * Math.cos(th); sc.pz![i] = rad * Math.sin(th); y = Math.floor(j / m);
+    } else if (p.layout === 'tetra') {
+      // advance (layer k, row j, pos q) incrementally
+      if (i === 0) { tk = 1; tj = 0; tq = 0; }
+      x = tq - tj / 2; y = tk * 0.8164966; sc.pz![i] = tj * 0.8660254 - (tk - 1) / Math.sqrt(3);
+      tq++; if (tq > tj) { tq = 0; tj++; if (tj >= tk) { tj = 0; tk++; } }
     } else {
       x = ux; y = -uy;
       ux += dx; uy += dy; segPassed++;

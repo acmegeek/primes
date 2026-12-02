@@ -9,11 +9,11 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | --- | --- | --- |
 | M0: clone, verify, docs | Verified | `analysis/out/*.json`, docs 01–07 |
 | M1: foundation (app shell, legacy preserved, TS port + golden test, WebGL stage, URL state) | Needs review | `pnpm test` (17 passing), `pnpm build`, `scripts/screenshot.mjs` |
-| M2: engine (Rust → WASM, bit-packed segmented sieve) | Not started | TS engine in place with the same interface (`primeWindow`) |
+| M2: engine (Rust → WASM) | Needs review | `engine/` (8 Rust tests), `tests/wasm-lab.test.ts` (WASM = TS bit for bit, 0 → 2⁶⁴), `pnpm bench`. Bit-packing not done yet |
 | M3: explore (more layouts and channels, a11y pass) | In progress | 6 layouts, 6 colour modes so far |
 | M4: explain (model overlays, compare modes, full tour) | In progress | gcd overlay, residual view, 5-step explainer |
-| M5: 3-D | Not started | |
-| M6: lab (experiments E1–E12, CLI, CUDA) | Not started | |
+| M5: 3-D | In progress | Cone, cylinder and tetrahedral stack; orbit camera on the same WebGL renderer (no three.js needed yet). Torus and pyramid not done |
+| M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1/E11, E3, E5/E6, E8 and an engine benchmark. CLI and CUDA not started |
 | M7: polish and ship | Not started | deployment only on Sam's go-ahead |
 
 ## UX packets (from 06-ux-plan.md)
@@ -25,7 +25,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | UX-2 inspector and factorisation | Needs review | Correct row/cell labels (fixes C1), residue, gcd verdict, mirror partner, number list, factorisation, prev/next prime |
 | UX-3 legend, palettes, a11y | In progress | Legend always visible. Keyboard navigation (arrows, Enter, Esc, +/−, 0). Labelled inputs and inline validation. Colour-blind check not yet recorded |
 | UX-4 explain tour | In progress | 5-step explainer drawer, each step switches the live view. No scrollytelling yet |
-| UX-5 lab cards | Not started | |
+| UX-5 lab cards | Needs review | Five cards: question, inputs, Run, D3 chart, verdict computed from the result |
 | UX-6 responsive and export | In progress | PNG export, copy link, breakpoints at 1100/760 px. Not yet checked on touch |
 
 ## Notes
@@ -63,10 +63,50 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   picture. Each row's pattern is rotated by N mod y, because the residues shift. The gcd rule and
   the r ↔ y − r symmetry (about a per-row axis) still hold.
 
+### 2026-12-02: M2 engine, 3-D, Lab
+
+- **Rust/WASM engine** (`engine/src/lib.rs`, plain C ABI, no wasm-bindgen, 30 KB). Odd-only segmented
+  sieve up to 4·10¹⁴. Above that, a presieve by primes ≤ 131,072 and deterministic 64-bit
+  Miller–Rabin in Montgomery form. Montgomery matters because u128 `%` is a slow libcall in
+  WebAssembly; it made the Miller–Rabin path 3× faster. The worker loads the engine and falls back to
+  the TypeScript sieve if it can't. Windows past 2⁶⁴ still use the TypeScript BigInt path.
+- Bug found by the new tests and fixed: `isqrt` overflowed near 2⁶⁴ and looped forever in release
+  WASM.
+- **Rust toolchain on Sam's machine:** rustc/cargo 1.100.1, stable-x86_64-pc-windows-msvc. Added the
+  `wasm32-unknown-unknown` target. wasm-pack and wasm-bindgen are not needed (plain C ABI). The MSVC
+  linker (`link.exe`) is not on PATH, which only affects native builds (`pnpm test:engine`). WASM
+  builds use rust-lld.
+- Benchmark (`pnpm bench`, Node 24 on the box; both engines produce identical output):
+
+  | case | TypeScript | Rust/WASM | speed-up |
+  | --- | ---: | ---: | ---: |
+  | classic 300 × 100 (4.5 M from 1) | 19 ms | 16 ms | 1.2× |
+  | 1000 × 100 (50 M from 1) | 167 ms | 128 ms | 1.3× |
+  | 10⁶ at 10¹² | 25 ms | 7 ms | 3.8× |
+  | 10⁵ at 10¹⁵ (Miller–Rabin) | 183 ms | 19 ms | 9.5× |
+  | 10⁵ at 10¹⁸ (Miller–Rabin) | 177 ms | 17 ms | 10.2× |
+
+  The TypeScript odd-only sieve was already tight, so small windows gain little. The large-N path is
+  where the speed-up shows. In the browser the 1000 × 100 view now draws in ~0.4 s in total (was 1.7 s).
+- **3-D layouts:** cone (triangle rolled up, row y = ring, angle 2π·r/y), cylinder wrap mod m, and a
+  tetrahedral stack. Rendering uses the instanced WebGL renderer with a depth buffer, depth fog, and
+  CPU orthographic projection, so picking and the inspector work unchanged in 3-D. Controls: drag to
+  orbit, shift-drag to pan, wheel to zoom, shift + arrows, spin button, and a "see-through" option
+  that hides marks with no primes.
+- **Lab** (top bar, or `#lab` in the URL). Each card runs in its own worker, and its verdict text
+  comes from the numbers it gets:
+  - E1/E11 predictive: at N = 10¹⁵ the learned 300-row triangle beat the gcd rule in 0 of 6 rows.
+    Wheel hit rates match Mertens' theory (35.60% vs 35.76% after sieving to 997).
+  - E3 spectrum: every top peak is a fraction a/q with q ≤ 30. Exact peak powers match the
+    Ramanujan-sum prediction L·(δ·μ(q)/φ(q))² (1/2: 13,255 vs 13,255; 1/5: 831 vs 828).
+  - E8 symmetry: fake primes (random survivors of a sieve by primes ≤ 331) keep the mirror
+    (correlation 0.910 vs 0.915 for real primes).
+  - E5/E6 gaps: twin, cousin, sexy and d = 30 pair counts within 0.9% of Hardy–Littlewood at 10¹².
+
 ### Next
 
-1. M2: bit-packed segmented sieve, then Rust → WASM (Rust isn't installed on Sam's machine; the
-   box has rustc 1.85). Target: 1000×100 in under 300 ms.
+1. M2 remainder: bit-packed mod-30 wheel sieve plus multi-threaded WASM (SharedArrayBuffer) to get
+   1000 × 100 under 300 ms. Native CLI (`engine` as a binary) for huge Lab runs. Optional CUDA.
 2. Level-of-detail tiles for more than 2 M marks. Compare modes (split and swipe between real,
    model and fake primes).
 3. More layouts: Sacks, hex spiral, modulus scan, 3-D pyramid and cylinder (three.js).

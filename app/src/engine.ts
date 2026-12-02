@@ -1,12 +1,13 @@
 /** Main-thread client for the compute worker. A newer scene request cancels an older one by restarting the worker. */
 import type { Scene, ViewParams } from './types';
-import type { NumberInfo, WorkerRequest, WorkerResponse } from './worker';
+import type { LabRequest, NumberInfo, WorkerRequest, WorkerResponse } from './worker';
 
 const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
 export class Engine {
   private sceneWorker = spawn();
   private inspectWorker = spawn();
+  private labWorker: Worker | null = null;
   private busy = false;
   private seq = 0;
   private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; progress?: (f: number) => void }>();
@@ -22,6 +23,7 @@ export class Engine {
       if (m.type === 'error') p.reject(new Error(m.message));
       else if (m.type === 'scene') p.resolve(m.scene);
       else if (m.type === 'inspect') p.resolve(m.info);
+      else if (m.type === 'lab') p.resolve({ result: m.result, engine: m.engine });
     };
   }
 
@@ -48,6 +50,17 @@ export class Engine {
     return new Promise<NumberInfo>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
       this.inspectWorker.postMessage(req);
+    });
+  }
+
+  /** Lab experiments run on their own lazily-created worker so they never block the picture. */
+  lab<T>(req: LabRequest): Promise<{ result: T; engine: 'wasm' | 'js' }> {
+    if (!this.labWorker) { this.labWorker = spawn(); this.wire(this.labWorker); }
+    const id = ++this.seq;
+    const msg: WorkerRequest = { type: 'lab', id, req };
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
+      this.labWorker!.postMessage(msg);
     });
   }
 }

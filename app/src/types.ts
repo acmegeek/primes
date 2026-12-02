@@ -1,4 +1,4 @@
-export type LayoutId = 'ppr' | 'ppr-inverted' | 'ppr-mirror' | 'ppr-rays' | 'wrap' | 'ulam';
+export type LayoutId = 'ppr' | 'ppr-inverted' | 'ppr-mirror' | 'ppr-rays' | 'ppr-cone' | 'wrap' | 'ulam' | 'cylinder' | 'tetra';
 export type ColorModeId = 'classic' | 'density' | 'explain' | 'spf' | 'residue' | 'residual';
 export type ShapeId = 'circle' | 'square' | 'hex';
 
@@ -24,13 +24,16 @@ export const DEFAULTS: ViewParams = {
   color: 'classic', shape: 'circle', axis: false,
 };
 
-export const LAYOUTS: Record<LayoutId, { label: string; family: 'ppr' | 'numbers'; hint: string }> = {
+export const LAYOUTS: Record<LayoutId, { label: string; family: 'ppr' | 'numbers'; hint: string; dims?: 3 }> = {
   'ppr': { label: 'Triangle (2018 classic)', family: 'ppr', hint: 'Row y holds y cells; each cell is one column of a block of density × y consecutive integers.' },
   'ppr-inverted': { label: 'Triangle, apex down', family: 'ppr', hint: 'The classic triangle flipped vertically.' },
   'ppr-mirror': { label: 'Triangle, mirror-aligned', family: 'ppr', hint: 'Each row shifted half a cell so cell r and cell y−r sit symmetrically about the centre line.' },
   'ppr-rays': { label: 'Residue fan (r ÷ y)', family: 'ppr', hint: 'Cells placed at their residue fraction r/y. Rays from the apex become vertical lines (Farey fractions).' },
+  'ppr-cone': { label: '3-D cone (rows as rings)', family: 'ppr', dims: 3, hint: 'The triangle rolled up: row y becomes a ring of y cells at angle 2π·r/y. Rays become straight lines down the cone; the mirror r ↔ y − r becomes a reflection.' },
   'wrap': { label: 'Wrap by modulus m', family: 'numbers', hint: 'One integer per mark, m per row, column = n mod m. Shows the wheel.' },
   'ulam': { label: 'Ulam spiral', family: 'numbers', hint: 'One integer per mark on a square spiral; diagonals are quadratic polynomials.' },
+  'cylinder': { label: '3-D cylinder wrap (mod m)', family: 'numbers', dims: 3, hint: 'Wrap by modulus m around a cylinder: residue classes become vertical lines, the seam disappears.' },
+  'tetra': { label: '3-D tetrahedral stack', family: 'numbers', dims: 3, hint: 'Consecutive integers packed into a tetrahedron, layer k a triangle of k rows (k(k+1)/2 integers).' },
 };
 
 /** Everything the renderer and inspector need, as transferable typed arrays. */
@@ -38,9 +41,10 @@ export interface Scene {
   params: ViewParams;
   family: 'ppr' | 'numbers';
   cells: number;
-  /** world-space centres */
+  /** world-space centres (pz only for 3-D layouts) */
   px: Float32Array;
   py: Float32Array;
+  pz: Float32Array | null;
   /** world-space mark diameter per cell */
   size: Float32Array;
   bounds: [number, number, number, number]; // minX, minY, maxX, maxY
@@ -64,5 +68,5 @@ export interface Scene {
   spf: Uint32Array;
   /** expected primes under the gcd/wheel + prime-number-theorem model */
   expected: Float32Array;
-  stats: { integers: number; primes: number; sieveMs: number; layoutMs: number; method: string; certain: boolean; maxNumber: string };
+  stats: { integers: number; primes: number; sieveMs: number; layoutMs: number; method: string; engine: 'wasm' | 'js'; certain: boolean; maxNumber: string };
 }

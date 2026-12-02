@@ -6,11 +6,13 @@ import { Engine } from './engine';
 import { COLOR_MODES, colorScene, type Coloring } from './colors';
 import { MarkRenderer } from './render/gl';
 import { Picker } from './render/picker';
+import { OrbitCamera } from './render/camera';
 import { readUrl, writeUrl } from './state';
 import { LAYOUTS, type ColorModeId, type LayoutId, type Scene, type ShapeId, type ViewParams } from './types';
 import { parseBigIntExpr } from './math/ntheory';
 import { validate, windowLength } from './layouts';
 import { renderInspector, type InspectorTarget } from './ui/inspector';
+import { mountLab } from './ui/lab';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -21,6 +23,8 @@ const PRESETS: Array<{ label: string; title: string; p: Partial<ViewParams> }> =
   { label: 'Same at 10¹²', title: 'The 50 × 76 triangle starting at N = 10¹²: the same gcd rule (each row’s pattern rotated by N mod y), just fewer primes', p: { layout: 'ppr', rows: 50, density: 76, start: '1000000000000', color: 'classic' } },
   { label: 'Wrap mod 30', title: 'One integer per mark, 30 per row: the wheel of 30', p: { layout: 'wrap', modulus: 30, count: 30 * 48, start: '1', color: 'spf' } },
   { label: 'Wrap mod 210', title: '210 per row', p: { layout: 'wrap', modulus: 210, count: 210 * 140, start: '1', color: 'explain' } },
+  { label: '3-D cone', title: 'The 300-row triangle rolled into a cone: row y is a ring, cell r sits at angle 2π·r/y', p: { layout: 'ppr-cone', rows: 300, density: 100, start: '1', color: 'explain' } },
+  { label: '3-D cylinder mod 30', title: 'Wrap by 30 around a cylinder: the 8 coprime residue classes are vertical stripes', p: { layout: 'cylinder', modulus: 30, count: 30 * 60, start: '1', color: 'spf' } },
   { label: 'Ulam spiral', title: 'Ulam spiral of the first 250,000 integers', p: { layout: 'ulam', modulus: 6, count: 250000, start: '1', color: 'density' } },
 ];
 
@@ -43,6 +47,25 @@ let hover = -1;
 let pinned = -1;
 let pinnedNumber: bigint | null = null;
 let frame = 0;
+/** what is on screen: scene positions for flat layouts, camera projections for 3-D ones */
+let view: { x: Float32Array; y: Float32Array; bounds: [number, number, number, number] } | null = null;
+const camera = new OrbitCamera();
+const is3d = () => !!scene?.pz;
+let spinning = false;
+let seeThrough = false;
+let pickerTimer = 0;
+
+function updateView(rebuildPicker = true) {
+  if (!scene) return;
+  if (scene.pz) {
+    const pr = camera.project(scene.px, scene.py, scene.pz);
+    view = { x: pr.x, y: pr.y, bounds: pr.bounds };
+    renderer.setGeometry(pr.x, pr.y, null, pr.depth);
+  } else {
+    view = { x: scene.px, y: scene.py, bounds: scene.bounds };
+  }
+  if (rebuildPicker) picker = new Picker(view.x, view.y, scene.size, view.bounds);
+}
 
 // ---------------------------------------------------------------- controls
 function buildControls() {
@@ -134,7 +157,9 @@ async function load() {
     const total = performance.now() - t0;
     scene = s; pinned = -1; hover = -1; pinnedNumber = null;
     renderer.setGeometry(s.px, s.py, s.size);
-    picker = new Picker(s.px, s.py, s.size, s.bounds);
+    if (s.pz) camera.frame(s.px, s.py, s.pz, s.size);
+    updateView();
+    document.body.classList.toggle('view-3d', !!s.pz);
     recolor(false);
     fit();
     const st = s.stats;
@@ -154,7 +179,12 @@ function shortNum(s: string) { return s.length > 16 ? `${s.slice(0, 6)}…(${s.l
 function recolor(draw = true) {
   if (!scene) return;
   coloring = colorScene(scene, params.color);
-  renderer.setColors(coloring.rgba);
+  if (scene.pz && seeThrough) {
+    // 3-D see-through: drop marks with no primes so the inside of the solid shows
+    const rgba = coloring.rgba.slice();
+    for (let i = 0; i < scene.cells; i++) if (scene.primes[i] === 0) rgba[4 * i + 3] = 0;
+    renderer.setColors(rgba);
+  } else renderer.setColors(coloring.rgba);
   const c = d3color(coloring.background)!.rgb();
   renderer.background = [c.r / 255, c.g / 255, c.b / 255];
   stageEl.classList.toggle('light', coloring.light);
@@ -171,11 +201,13 @@ function renderLegend() {
 
 // ---------------------------------------------------------------- zoom / draw
 const zoomBehavior: ZoomBehavior<HTMLCanvasElement, unknown> = d3zoom<HTMLCanvasElement, unknown>()
+  // 3-D: plain drag orbits, shift-drag pans; the wheel always zooms
+  .filter((e: MouseEvent) => (!e.ctrlKey || e.type === 'wheel') && !e.button && (!is3d() || e.type === 'wheel' || e.shiftKey || e.type.startsWith('touch')))
   .on('zoom', (e) => { transform = e.transform; requestDraw(); });
 select(canvas).call(zoomBehavior).on('dblclick.zoom', null);
 
 function fitTransform(): ZoomTransform {
-  const [x0, y0, x1, y1] = scene!.bounds;
+  const [x0, y0, x1, y1] = view!.bounds;
   const legendH = ($('legend').offsetHeight || 0) + 18;
   const w = canvas.clientWidth, h = canvas.clientHeight, pad = 28, top = 34, bottom = Math.min(legendH, h * 0.3);
   const k = Math.min((w - 2 * pad) / (x1 - x0), (h - top - bottom - pad) / (y1 - y0));
@@ -218,7 +250,7 @@ function drawOverlay() {
   if (!scene) return;
   const light = coloring?.light;
   const t = transform;
-  if (params.axis && scene.family === 'ppr') {
+  if (params.axis && scene.family === 'ppr' && !scene.pz) {
     const R = scene.params.rows, cell = 500 / R;
     const ax = scene.params.layout === 'ppr-mirror' || scene.params.layout === 'ppr-rays' ? 250 : 250 - cell / 2;
     const sx = ax * t.k + t.x;
@@ -232,7 +264,7 @@ function drawOverlay() {
   }
   const ring = (i: number, color: string, dash: number[] = [], width = 2) => {
     if (i < 0) return;
-    const x = scene!.px[i] * t.k + t.x, y = scene!.py[i] * t.k + t.y;
+    const x = view!.x[i] * t.k + t.x, y = view!.y[i] * t.k + t.y;
     const r = Math.max(4, (scene!.size[i] * t.k) / 2 + 2);
     ctx.save(); ctx.setLineDash(dash); ctx.lineWidth = width; ctx.strokeStyle = color;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -250,7 +282,26 @@ function worldAt(ev: PointerEvent | MouseEvent) {
   const [x, y] = transform.invert([ev.clientX - rect.left, ev.clientY - rect.top]);
   return { x, y };
 }
+// 3-D orbit: drag to rotate (shift-drag pans via d3-zoom)
+let orbitFrom: [number, number] | null = null;
+canvas.addEventListener('pointerdown', (ev) => {
+  if (is3d() && !ev.shiftKey && ev.button === 0) { orbitFrom = [ev.clientX, ev.clientY]; canvas.setPointerCapture(ev.pointerId); setSpin(false); }
+});
+canvas.addEventListener('pointerup', () => { if (orbitFrom) { orbitFrom = null; updateView(true); } });
+function orbit(dYaw: number, dPitch: number, final = false) {
+  camera.rotate(dYaw, dPitch);
+  updateView(false);
+  clearTimeout(pickerTimer);
+  if (final) updateView(true); else pickerTimer = window.setTimeout(() => updateView(true), 180);
+  requestDraw();
+}
 canvas.addEventListener('pointermove', (ev) => {
+  if (orbitFrom && ev.buttons) {
+    const dx = ev.clientX - orbitFrom[0], dy = ev.clientY - orbitFrom[1];
+    orbitFrom = [ev.clientX, ev.clientY];
+    orbit(dx * 0.008, -dy * 0.008);
+    return;
+  }
   if (!picker || ev.buttons) return;
   const { x, y } = worldAt(ev);
   const i = picker.pick(x, y);
@@ -289,6 +340,11 @@ canvas.addEventListener('keydown', (ev) => {
   if (k === '-' || k === '_') { select(canvas).call(zoomBehavior.scaleBy, 1 / 1.5); ev.preventDefault(); return; }
   if (k === '0') { fit(); ev.preventDefault(); return; }
   if (k === 'Escape') { pin(-1); return; }
+  if (is3d() && ev.shiftKey && k.startsWith('Arrow')) {
+    ev.preventDefault();
+    orbit(k === 'ArrowLeft' ? -0.15 : k === 'ArrowRight' ? 0.15 : 0, k === 'ArrowUp' ? 0.12 : k === 'ArrowDown' ? -0.12 : 0, true);
+    return;
+  }
   let i = pinned >= 0 ? pinned : hover >= 0 ? hover : 0;
   if (k === 'Enter' || k === ' ') { pin(i); ev.preventDefault(); return; }
   if (!k.startsWith('Arrow')) return;
@@ -312,6 +368,22 @@ canvas.addEventListener('keydown', (ev) => {
   pin(i);
 });
 
+function setSpin(on: boolean) {
+  spinning = on && is3d();
+  $('spin').setAttribute('aria-pressed', String(spinning));
+  if (spinning) {
+    let last = performance.now();
+    const tick = (now: number) => {
+      if (!spinning) return;
+      orbit(((now - last) / 1000) * 0.5, 0); last = now;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
+$('spin').addEventListener('click', () => setSpin(!spinning));
+$<HTMLInputElement>('see-through').addEventListener('change', (e) => { seeThrough = (e.target as HTMLInputElement).checked; recolor(); });
+
 // ---------------------------------------------------------------- top actions / explain
 $('zoom-in').addEventListener('click', () => select(canvas).call(zoomBehavior.scaleBy, 1.6));
 $('zoom-out').addEventListener('click', () => select(canvas).call(zoomBehavior.scaleBy, 1 / 1.6));
@@ -326,6 +398,20 @@ $('btn-png').addEventListener('click', () => {
   a.download = LAYOUTS[p.layout].family === 'ppr' ? `PPR-${p.density}-${p.rows}-${p.layout}-${p.color}.png` : `primes-${p.layout}-${p.modulus}-${p.count}-${p.color}.png`;
   a.href = canvas.toDataURL('image/png'); a.click();
 });
+
+const labEl = $('lab');
+let labMounted = false;
+function setLab(open: boolean) {
+  if (open && !labMounted) { mountLab($('lab-cards'), engine); labMounted = true; }
+  labEl.hidden = !open; $('btn-lab').setAttribute('aria-expanded', String(open));
+  if (open) ($('lab-close') as HTMLButtonElement).focus(); else $('btn-lab').focus();
+  if (open) history.replaceState(null, '', location.pathname + location.search + '#lab');
+  else if (location.hash === '#lab') history.replaceState(null, '', location.pathname + location.search);
+}
+$('btn-lab').addEventListener('click', () => setLab(Boolean(labEl.hidden)));
+$('lab-close').addEventListener('click', () => setLab(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !labEl.hidden) setLab(false); });
+if (location.hash === '#lab') setLab(true);
 
 const drawer = $('explain');
 function setExplain(open: boolean) {
@@ -375,4 +461,5 @@ load();
   get scene() { return scene; },
   get params() { return params; },
   pin, fit,
+  orbit: (y: number, p: number) => orbit(y, p, true),
 };

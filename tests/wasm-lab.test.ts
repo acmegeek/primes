@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadWasmEngine, type WasmEngine } from '../app/src/math/wasm';
+import { primeWindow } from '../app/src/math/sieve';
+import { buildScene } from '../app/src/layouts';
+import { DEFAULTS } from '../app/src/types';
+import * as lab from '../app/src/analysis/lab';
+import { fft } from '../app/src/analysis/fft';
+
+let wasm: WasmEngine;
+beforeAll(async () => { wasm = await loadWasmEngine(readFileSync('app/src/wasm/primes_engine.wasm')); });
+
+const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+describe('Rust/WASM engine agrees with the TypeScript sieve', () => {
+  it.each([
+    ['from 0', 0n, 200_000],
+    ['classic window', 1n, 4_485_000],
+    ['at 1e12', 10n ** 12n, 300_000],
+    ['straddling the exact/Miller–Rabin boundary', (1n << 50n) - 50_000n, 100_000],
+    ['at 1e18', 10n ** 18n, 20_000],
+    ['near 2^64', (1n << 64n) - 5_000n, 4_000],
+  ])('%s', (_l, start, len) => {
+    const js = primeWindow(start, len, {});
+    const w = primeWindow(start, len, { wasm });
+    expect(w.engine).toBe('wasm');
+    expect(same(w.isPrime, js.isPrime)).toBe(true);
+  });
+  it('pi(10^7) = 664579', () => {
+    expect(wasm.primeWindow(0n, 10_000_001).count).toBe(664579);
+  });
+  it('spf matches JS', () => {
+    const js = primeWindow(10n ** 9n, 50_000, { spf: true });
+    const w = primeWindow(10n ** 9n, 50_000, { wasm, spf: true });
+    expect(Array.from(w.spf!)).toEqual(Array.from(js.spf!));
+  });
+  it('scenes are identical with and without WASM', () => {
+    const p = { ...DEFAULTS, rows: 120, density: 50 };
+    const a = buildScene(p, undefined, null), b = buildScene(p, undefined, wasm);
+    expect(Array.from(b.primes)).toEqual(Array.from(a.primes));
+    expect(b.stats.engine).toBe('wasm');
+  });
+});
+
+describe('lab', () => {
+  it('fft round-trips and finds a pure tone', () => {
+    const n = 256, re = new Float64Array(n), im = new Float64Array(n);
+    for (let i = 0; i < n; i++) re[i] = Math.cos((2 * Math.PI * 10 * i) / n);
+    const orig = re.slice();
+    fft(re, im);
+    expect(Math.hypot(re[10], im[10])).toBeCloseTo(n / 2, 6);
+    fft(re, im, true);
+    for (let i = 0; i < n; i++) expect(re[i]).toBeCloseTo(orig[i], 9);
+  });
+  it('predictive: wheels help, the learned triangle does not beat the wheel at 1e15', () => {
+    const r = lab.predictive(10n ** 15n, 200_000, wasm);
+    const w30 = r.wheels.find((w) => w.sieveUpTo === 5)!;
+    expect(w30.recall).toBe(1);
+    expect(Math.abs(w30.precision - w30.theory) / w30.theory).toBeLessThan(0.1);
+    expect(r.wheels.at(-1)!.gainBits).toBeGreaterThan(r.wheels[0].gainBits);
+    expect(r.learnedWins).toBeLessThanOrEqual(1);
+  });
+  it('spectrum peaks sit at fractions with small squarefree denominators', () => {
+    const r = lab.spectrum(10n ** 9n, 16, wasm);
+    expect(r.peaks[0].fraction).toMatch(/^\d+\/(2|3|6|30|10|15|5)$/);
+    expect(r.autocorr[1]).toBeGreaterThan(r.autocorr[0]); // lag 2 (twins) beats lag 1 (parity)
+  });
+  it('symmetry: real primes and fake primes are equally symmetric', () => {
+    const r = lab.symmetry(80, 40, wasm, 3);
+    expect(r.real.residueBlankAgree).toBeGreaterThan(0.95);
+    expect(Math.abs(r.real.residueCorr - r.fake.mean.residueCorr)).toBeLessThan(0.08);
+  });
+  it('gaps: twins match Hardy–Littlewood within 10%', () => {
+    const r = lab.gaps(10n ** 12n, 2_000_000, wasm);
+    const tw = r.pairs.find((p) => p.d === 2)!;
+    expect(Math.abs(tw.observed - tw.expected) / tw.expected).toBeLessThan(0.1);
+    const sexy = r.pairs.find((p) => p.d === 6)!;
+    expect(sexy.observed / tw.observed).toBeGreaterThan(1.7);
+  });
+});

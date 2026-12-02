@@ -20,6 +20,9 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm build` | type-check, then build to `dist/` (includes `dist/legacy/`) |
 | `pnpm preview` | serve the build on port 5179 |
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
+| `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
+| `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
+| `pnpm bench` | TypeScript sieve vs Rust/WASM on the same windows, checks they agree |
 | `pnpm screenshot` | with `pnpm preview` running: headless Chrome/Edge smoke test that saves screenshots to `screenshots-local/` |
 | `python analysis/verify_pattern.py` | research scripts (see `analysis/` and `docs/README.md`) |
 

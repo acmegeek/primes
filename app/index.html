@@ -19,6 +19,7 @@
     </div>
     <nav class="top-actions" aria-label="Page actions">
       <button type="button" id="btn-explain" class="btn" aria-expanded="false" aria-controls="explain">Why does it look like this?</button>
+      <button type="button" id="btn-lab" class="btn" aria-expanded="false" aria-controls="lab">Lab: can it predict primes?</button>
       <button type="button" id="btn-link" class="btn ghost">Copy link</button>
       <button type="button" id="btn-png" class="btn ghost">Save PNG</button>
       <a class="btn ghost" href="./legacy/index.html" target="_blank" rel="noopener">2018 version ↗</a>
@@ -78,6 +79,8 @@
         <h2 id="shape-heading">Marks</h2>
         <div class="segmented" id="shapes" role="radiogroup" aria-labelledby="shape-heading"></div>
         <label class="check ppr-only"><input type="checkbox" id="axis"> Show the mirror axis (r ↔ y − r)</label>
+        <label class="check only-3d"><input type="checkbox" id="see-through"> See-through: hide marks with no primes</label>
+        <p class="hint only-3d">Drag to orbit · shift-drag to pan · wheel to zoom · shift + arrows to rotate · ⟳ to spin.</p>
       </section>
     </aside>
 
@@ -91,6 +94,7 @@
         <button type="button" class="btn icon" id="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" class="btn icon" id="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" class="btn icon" id="zoom-reset" aria-label="Fit to screen">⤢</button>
+        <button type="button" class="btn icon only-3d" id="spin" aria-pressed="false" aria-label="Spin the 3-D view" title="Spin (drag to orbit, shift-drag to pan, shift + arrows to rotate)">⟳</button>
       </div>
       <div class="toast" id="toast" role="status" hidden></div>
     </section>
@@ -118,6 +122,15 @@
           <button type="button" class="btn small" data-step="residual">Show real − model</button></li>
       </ol>
       <p class="hint">Measured details and the large-N prediction tests are in <code>docs/02-what-the-pattern-is.md</code>.</p>
+    </div>
+  </div>
+
+  <div class="drawer lab-drawer" id="lab" hidden>
+    <div class="drawer-card lab-sheet" role="dialog" aria-modal="false" aria-labelledby="lab-title">
+      <button type="button" class="btn icon close" id="lab-close" aria-label="Close">×</button>
+      <h2 id="lab-title">Lab: is there more here than divisibility?</h2>
+      <p class="hint">Each experiment runs live in a background worker on the Rust/WebAssembly engine. Verdicts are computed from the numbers you get, so change the inputs and try to break them.</p>
+      <div id="lab-cards" class="lab-grid"></div>
     </div>
   </div>
 

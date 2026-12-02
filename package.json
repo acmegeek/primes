@@ -11,25 +11,37 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
+    "bench": "tsx scripts/bench.mts"
   },
   "dependencies": {
+    "d3-array": "^3.2.5",
+    "d3-axis": "^3.0.1",
     "d3-color": "^3.1.1",
     "d3-interpolate": "^3.0.2",
     "d3-scale": "^4.0.3",
     "d3-scale-chromatic": "^3.1.1",
     "d3-selection": "^3.0.1",
-    "d3-zoom": "^3.0.1"
+    "d3-shape": "^3.2.1",
+    "d3-zoom": "^3.0.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/d3-array": "^3.2.2",
+    "@types/d3-axis": "^3.0.6",
     "@types/d3-color": "^3.1.3",
     "@types/d3-interpolate": "^3.0.4",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-scale-chromatic": "^3.1.0",
     "@types/d3-selection": "^3.0.13",
+    "@types/d3-shape": "^3.2.0",
     "@types/d3-zoom": "^3.0.9",
     "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
     "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

@@ -1,0 +1,494 @@
+//! Prime windows for Parallax Primes.
+//!
+//! Exposes a tiny C ABI (no wasm-bindgen) so the same code runs as WebAssembly in the browser
+//! worker and natively in `cargo test`:
+//!
+//! * `pe_alloc(len) / pe_free(ptr, len)`: buffers the JS side reads and writes.
+//! * `pe_prime_window(start, len, out)`: writes 1/0 primality for start..start+len into `out`,
+//!   returns the prime count. Exact segmented sieve when sqrt(end) <= EXACT_SQRT_MAX, otherwise a
+//!   small-prime presieve followed by deterministic 64-bit Miller-Rabin. Returns u32::MAX on error.
+//! * `pe_spf_window(start, len, limit, out)`: smallest prime factor <= limit (0 if none / prime).
+//! * `pe_is_prime(n)`: deterministic Miller-Rabin for any u64.
+
+use std::cell::RefCell;
+
+/// sqrt(end) up to this bound uses the exact sieve (2e7 -> end <= 4e14), matching the TS engine.
+pub const EXACT_SQRT_MAX: u64 = 20_000_000;
+const PRESIEVE_MAX: u32 = 1 << 17;
+const SEGMENT: usize = 1 << 16; // bytes per segment = odd numbers per segment
+
+thread_local! {
+    static BASE: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Primes up to `limit` (cached, grows on demand).
+fn with_base_primes<R>(limit: u32, f: impl FnOnce(&[u32]) -> R) -> R {
+    BASE.with(|b| {
+        let mut b = b.borrow_mut();
+        let have = b.last().copied().unwrap_or(0);
+        if have < limit || b.is_empty() {
+            *b = simple_sieve(limit.max(1000));
+        }
+        let n = b.partition_point(|&p| p <= limit);
+        f(&b[..n])
+    })
+}
+
+fn simple_sieve(limit: u32) -> Vec<u32> {
+    let n = limit as usize;
+    // odd-only: index i represents 2i+1
+    let half = n / 2 + 1;
+    let mut comp = vec![false; half];
+    let mut i = 1;
+    while (2 * i + 1) * (2 * i + 1) <= n {
+        if !comp[i] {
+            let p = 2 * i + 1;
+            let mut j = (p * p) / 2;
+            while j < half {
+                comp[j] = true;
+                j += p;
+            }
+        }
+        i += 1;
+    }
+    let mut out = Vec::with_capacity(if n > 10 { (n as f64 / (n as f64).ln() * 1.2) as usize } else { 8 });
+    if n >= 2 {
+        out.push(2);
+    }
+    for (i, &c) in comp.iter().enumerate().skip(1) {
+        let v = 2 * i + 1;
+        if v > n {
+            break;
+        }
+        if !c {
+            out.push(v as u32);
+        }
+    }
+    out
+}
+
+fn isqrt(n: u64) -> u64 {
+    if n < 2 {
+        return n;
+    }
+    // f64 sqrt can be off by one either way; the products overflow near 2^64, so check them
+    let mut x = ((n as f64).sqrt() as u64).min(u32::MAX as u64);
+    while x * x > n {
+        x -= 1;
+    }
+    while (x + 1).checked_mul(x + 1).is_some_and(|sq| sq <= n) {
+        x += 1;
+    }
+    x
+}
+
+/// Montgomery arithmetic mod an odd u64: avoids the u128 division (a slow libcall in WebAssembly).
+struct Mont {
+    n: u64,
+    ninv: u64, // -n^{-1} mod 2^64
+    r2: u64,   // 2^128 mod n
+}
+
+impl Mont {
+    fn new(n: u64) -> Self {
+        let mut inv = n; // Newton: correct to 3 bits, doubles each step
+        for _ in 0..5 {
+            inv = inv.wrapping_mul(2u64.wrapping_sub(n.wrapping_mul(inv)));
+        }
+        let r = ((1u128 << 64) % n as u128) as u64;
+        let r2 = ((r as u128 * r as u128) % n as u128) as u64;
+        Mont { n, ninv: inv.wrapping_neg(), r2 }
+    }
+    #[inline]
+    fn reduce(&self, t: u128) -> u64 {
+        let m = (t as u64).wrapping_mul(self.ninv);
+        let (sum, carry) = t.overflowing_add(m as u128 * self.n as u128);
+        let mut u = (sum >> 64) as u64;
+        if carry || u >= self.n {
+            u = u.wrapping_sub(self.n);
+        }
+        u
+    }
+    #[inline]
+    fn mul(&self, a: u64, b: u64) -> u64 {
+        self.reduce(a as u128 * b as u128)
+    }
+    #[inline]
+    fn to(&self, a: u64) -> u64 {
+        self.mul(a % self.n, self.r2)
+    }
+    fn pow(&self, b: u64, mut e: u64) -> u64 {
+        let mut r = self.to(1);
+        let mut b = self.to(b);
+        while e > 0 {
+            if e & 1 == 1 {
+                r = self.mul(r, b);
+            }
+            b = self.mul(b, b);
+            e >>= 1;
+        }
+        r
+    }
+}
+
+/// Deterministic for all u64 (Sinclair's 7 bases), Montgomery form.
+pub fn is_prime_u64(n: u64) -> bool {
+    if n < 2 {
+        return false;
+    }
+    for p in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+        if n % p == 0 {
+            return n == p;
+        }
+    }
+    let mut d = n - 1;
+    let mut s = 0;
+    while d & 1 == 0 {
+        d >>= 1;
+        s += 1;
+    }
+    let m = Mont::new(n);
+    let one = m.to(1);
+    let minus_one = m.to(n - 1);
+    'outer: for a in [2u64, 325, 9375, 28178, 450775, 9780504, 1795265022] {
+        if a % n == 0 {
+            continue;
+        }
+        let mut x = m.pow(a, d);
+        if x == one || x == minus_one {
+            continue;
+        }
+        for _ in 1..s {
+            x = m.mul(x, x);
+            if x == minus_one {
+                continue 'outer;
+            }
+        }
+        return false;
+    }
+    true
+}
+
+/// Reference Miller-Rabin with u128 remainders (tests only).
+#[cfg(test)]
+fn is_prime_u64_ref(n: u64) -> bool {
+    let mulmod = |a: u64, b: u64| ((a as u128 * b as u128) % n as u128) as u64;
+    if n < 2 {
+        return false;
+    }
+    for p in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+        if n % p == 0 {
+            return n == p;
+        }
+    }
+    let (mut d, mut s) = (n - 1, 0);
+    while d & 1 == 0 {
+        d >>= 1;
+        s += 1;
+    }
+    'outer: for a in [2u64, 325, 9375, 28178, 450775, 9780504, 1795265022] {
+        let a = a % n;
+        if a == 0 {
+            continue;
+        }
+        let (mut x, mut b, mut e) = (1u64, a, d);
+        while e > 0 {
+            if e & 1 == 1 {
+                x = mulmod(x, b);
+            }
+            b = mulmod(b, b);
+            e >>= 1;
+        }
+        if x == 1 || x == n - 1 {
+            continue;
+        }
+        for _ in 1..s {
+            x = mulmod(x, x);
+            if x == n - 1 {
+                continue 'outer;
+            }
+        }
+        return false;
+    }
+    true
+}
+
+/// Fill `out[i] = 1` iff start+i is prime. Returns the number of primes, or None if out of range.
+pub fn prime_window(start: u64, out: &mut [u8]) -> Option<u32> {
+    let len = out.len() as u64;
+    let end = start.checked_add(len)?; // exclusive
+    if len == 0 {
+        return Some(0);
+    }
+    let root = isqrt(end - 1);
+    if root <= EXACT_SQRT_MAX {
+        Some(exact_window(start, out, root as u32))
+    } else {
+        Some(mr_window(start, out))
+    }
+}
+
+fn exact_window(start: u64, out: &mut [u8], root: u32) -> u32 {
+    let len = out.len();
+    with_base_primes(root.max(2), |primes| {
+        // odd-only segmented sieve; `seg[j]` represents the odd number lo_odd + 2j
+        let odd_primes = &primes[primes.partition_point(|&p| p < 3)..];
+        let first_odd = if start % 2 == 1 { start } else { start + 1 };
+        let mut next: Vec<u64> = odd_primes
+            .iter()
+            .map(|&p| {
+                let p = p as u64;
+                let mut m = (p * p).max(first_odd.div_ceil(p) * p);
+                if m % 2 == 0 {
+                    m += p;
+                }
+                m
+            })
+            .collect();
+        let mut seg = vec![0u8; SEGMENT];
+        let mut count = 0u32;
+        out.fill(0);
+        let end = start + len as u64;
+        let mut lo = first_odd;
+        while lo < end {
+            let span = (((end - lo) + 1) / 2).min(SEGMENT as u64) as usize; // odd numbers in segment
+            let hi = lo + 2 * span as u64; // exclusive
+            seg[..span].fill(1);
+            for (k, &p) in odd_primes.iter().enumerate() {
+                let p = p as u64;
+                if p * p >= hi {
+                    break;
+                }
+                let mut m = next[k];
+                let step = 2 * p;
+                while m < hi {
+                    seg[((m - lo) / 2) as usize] = 0;
+                    m += step;
+                }
+                next[k] = m;
+            }
+            for (j, &s) in seg[..span].iter().enumerate() {
+                if s != 0 {
+                    let v = lo + 2 * j as u64;
+                    if v >= 3 {
+                        out[(v - start) as usize] = 1;
+                        count += 1;
+                    }
+                }
+            }
+            lo = hi;
+        }
+        if start <= 2 && end > 2 {
+            out[(2 - start) as usize] = 1;
+            count += 1;
+        }
+        count
+    })
+}
+
+fn mr_window(start: u64, out: &mut [u8]) -> u32 {
+    let len = out.len();
+    out.fill(1);
+    with_base_primes(PRESIEVE_MAX, |primes| {
+        for &p in primes {
+            let p = p as u64;
+            let rem = start % p;
+            let mut i = if rem == 0 { 0 } else { (p - rem) as usize };
+            while i < len {
+                out[i] = 0;
+                i += p as usize;
+            }
+        }
+    });
+    let mut count = 0;
+    for i in 0..len {
+        if out[i] == 1 {
+            if is_prime_u64(start + i as u64) {
+                count += 1;
+            } else {
+                out[i] = 0;
+            }
+        }
+    }
+    count
+}
+
+/// Smallest prime factor <= limit for each number in the window (0 if none).
+pub fn spf_window(start: u64, limit: u32, out: &mut [u32]) {
+    let len = out.len();
+    out.fill(0);
+    with_base_primes(limit.max(2), |primes| {
+        for &p in primes {
+            let p64 = p as u64;
+            let rem = start % p64;
+            let mut i = if rem == 0 { 0 } else { (p64 - rem) as usize };
+            if start + i as u64 == p64 {
+                i += p as usize;
+            }
+            while i < len {
+                if out[i] == 0 {
+                    out[i] = p;
+                }
+                i += p as usize;
+            }
+        }
+    });
+}
+
+// ------------------------------------------------------------------------ C ABI
+
+#[no_mangle]
+pub extern "C" fn pe_alloc(len: usize) -> *mut u8 {
+    let mut v = Vec::<u8>::with_capacity(len.max(1));
+    let p = v.as_mut_ptr();
+    std::mem::forget(v);
+    p
+}
+
+/// # Safety
+/// `ptr` must come from `pe_alloc(len)`.
+#[no_mangle]
+pub unsafe extern "C" fn pe_free(ptr: *mut u8, len: usize) {
+    drop(Vec::from_raw_parts(ptr, 0, len.max(1)));
+}
+
+/// # Safety
+/// `out` must point to `len` writable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pe_prime_window(start: u64, len: u32, out: *mut u8) -> u32 {
+    let s = std::slice::from_raw_parts_mut(out, len as usize);
+    prime_window(start, s).unwrap_or(u32::MAX)
+}
+
+/// # Safety
+/// `out` must point to `len` writable, 4-byte aligned u32 slots.
+#[no_mangle]
+pub unsafe extern "C" fn pe_spf_window(start: u64, len: u32, limit: u32, out: *mut u32) {
+    let s = std::slice::from_raw_parts_mut(out, len as usize);
+    spf_window(start, limit, s);
+}
+
+#[no_mangle]
+pub extern "C" fn pe_is_prime(n: u64) -> u32 {
+    is_prime_u64(n) as u32
+}
+
+#[no_mangle]
+pub extern "C" fn pe_exact_sqrt_max() -> u64 {
+    EXACT_SQRT_MAX
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn naive(n: u64) -> bool {
+        if n < 2 {
+            return false;
+        }
+        let mut d = 2;
+        while d * d <= n {
+            if n % d == 0 {
+                return false;
+            }
+            d += 1;
+        }
+        true
+    }
+
+    #[test]
+    fn montgomery_matches_reference() {
+        let mut x: u64 = 0x9E3779B97F4A7C15;
+        for _ in 0..200_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let n = x | 1;
+            assert_eq!(is_prime_u64(n), is_prime_u64_ref(n), "{n}");
+            let small = (x >> 40) | 1;
+            assert_eq!(is_prime_u64(small), is_prime_u64_ref(small), "{small}");
+        }
+        // strong pseudoprimes to several bases, Carmichaels, near-max primes
+        for n in [3215031751u64, 2152302898747, 3474749660383, 341550071728321, 3825123056546413051, 318665857834031151167461u128 as u64, 561, 1105, u64::MAX - 58, u64::MAX - 82, (1u64 << 61) - 1] {
+            assert_eq!(is_prime_u64(n), is_prime_u64_ref(n), "{n}");
+        }
+        assert!(is_prime_u64((1u64 << 61) - 1));
+        assert!(!is_prime_u64(3825123056546413051));
+    }
+
+    #[test]
+    fn isqrt_edges() {
+        for n in [0u64, 1, 2, 3, 4, 15, 16, 17, u32::MAX as u64, 1 << 52, (1 << 53) + 1, u64::MAX - 1, u64::MAX] {
+            let r = isqrt(n) as u128;
+            assert!(r * r <= n as u128 && (r + 1) * (r + 1) > n as u128, "isqrt({n})");
+        }
+    }
+
+    #[test]
+    fn window_near_2_64() {
+        let start = u64::MAX - 5000;
+        let mut out = vec![0u8; 5000];
+        let c = prime_window(start, &mut out).unwrap();
+        for (i, &v) in out.iter().enumerate() {
+            assert_eq!(v == 1, is_prime_u64(start + i as u64));
+        }
+        assert!(c > 50 && c < 200, "{c}");
+        // the largest 64-bit prime is 2^64 - 59
+        assert!(is_prime_u64(u64::MAX - 58));
+        assert!(prime_window(u64::MAX, &mut [0u8; 1]).is_none());
+    }
+
+    #[test]
+    fn pi_1e6() {
+        let mut out = vec![0u8; 1_000_000];
+        assert_eq!(prime_window(1, &mut out), Some(78498));
+        let mut out0 = vec![0u8; 1_000_001];
+        assert_eq!(prime_window(0, &mut out0), Some(78498));
+    }
+
+    #[test]
+    fn small_windows_match_naive() {
+        for start in [0u64, 1, 2, 3, 97, 1000, 999_983, 10u64.pow(9) - 50] {
+            for len in [1usize, 2, 7, 100, 3000] {
+                let mut out = vec![0u8; len];
+                let c = prime_window(start, &mut out).unwrap();
+                let mut cn = 0;
+                for i in 0..len {
+                    let p = naive(start + i as u64);
+                    assert_eq!(out[i] == 1, p, "start={start} i={i}");
+                    cn += p as u32;
+                }
+                assert_eq!(c, cn);
+            }
+        }
+    }
+
+    #[test]
+    fn mr_path_matches_exact_path_at_boundary() {
+        // window straddling 4e14 uses MR; compare a window below with both methods
+        let start = 399_999_999_000_000u64;
+        let mut a = vec![0u8; 20000];
+        exact_window(start, &mut a, isqrt(start + 20000) as u32);
+        let mut b = vec![0u8; 20000];
+        mr_window(start, &mut b);
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn known_primes() {
+        assert!(is_prime_u64(1_000_000_000_000_000_003));
+        assert!(is_prime_u64((1u64 << 61) - 1));
+        assert!(!is_prime_u64(3_215_031_751)); // strong pseudoprime to 2,3,5,7
+        assert!(is_prime_u64(18_446_744_073_709_551_557)); // largest u64 prime
+    }
+
+    #[test]
+    fn spf() {
+        let mut out = vec![0u32; 100];
+        spf_window(1, 1000, &mut out);
+        assert_eq!(out[90], 7); // 91
+        assert_eq!(out[96], 0); // 97 prime
+        assert_eq!(out[1], 0); // 2 prime
+        assert_eq!(out[3], 2); // 4
+    }
+}

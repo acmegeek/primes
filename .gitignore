@@ -13,3 +13,4 @@ __pycache__/
 
 # local screenshots from scripts/screenshot.mjs
 screenshots-local/
+engine/target/
