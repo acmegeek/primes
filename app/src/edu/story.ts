@@ -23,11 +23,31 @@ export interface Chapter {
   short: Leveled; body: Leveled; show: Show; showLabel: string;
   receipt: Array<{ label: string; value: string }>;
   lab?: string; labLabel?: string;
+  /** Quoted source text: the same wording at every reading level, not auto-linked. */
+  verbatim?: boolean;
 }
+
+const same = (text: string): Leveled => ({ kid: text, teen: text, uni: text, pro: text });
+
+/** Verbatim copy of the 2018 header panel in legacy/index.html, including the original URLs. */
+export const ORIGINS_HTML = `<p>Original JavaScript version by <a href="http://www.gibney.de/parallax_primes" target="_blank" rel="noopener noreferrer">Marek Gibney</a>.</p>
+<p>Shaun Gilchrist and Nova Spivack have discovered an interesting way to look at prime numbers <a href="http://www.novaspivack.com/science/we-have-discovered-a-new-pattern-in-the-prime-numbers-parallax-compression" target="_blank" rel="noopener noreferrer">here</a>.</p>
+<p>I was inspired to use circles vs squares, and have them stack nicely. Also, have the variables more isolated to test. Also, it counts how many primes are within a pack, and assigns the color proportionately. This is still a work in progress.</p>`;
+
+const ORIGINS: Chapter = {
+  id: 'origins', title: 'Origins', fate: 'picture', verbatim: true,
+  show: { params: { layout: 'ppr', rows: 50, density: 76, start: '1', color: 'classic', axis: false } },
+  showLabel: 'Draw the classic 50 × 76 picture',
+  short: same('The credits and inspiration from the 2018 Parallax Primes Redux page, quoted in full.'),
+  body: same(ORIGINS_HTML),
+  receipt: [{ label: 'Source', value: '2018 Parallax Primes Redux header' }, { label: 'Classic picture', value: '50 rows × density 76' }],
+};
+
 
 const CLASSIC: Partial<ViewParams> = { layout: 'ppr', rows: 300, density: 100, start: '1', color: 'classic', axis: false };
 
 export const STORY: Chapter[] = [
+  ORIGINS,
   {
     id: 'pattern', title: 'The pattern', fate: 'picture',
     show: { params: CLASSIC }, showLabel: 'Draw the 300-row triangle',

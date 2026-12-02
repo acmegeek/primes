@@ -478,9 +478,12 @@ const storySheet = sheet('story', 'btn-story', 'story-close', 'story', undefined
 const story = mountStory($('story-body'), {
   show: (s) => { showView(s); },
   runLab: (id) => { storySheet.set(false, false); setLab(true, false); runLabCard($('lab-cards'), id); },
-  onChapter: (i) => { if (storySheet.open) history.replaceState(null, '', location.pathname + location.search + `#story/${i + 1}`); },
+  onChapter: (i) => { if (storySheet.open) history.replaceState(null, '', location.pathname + location.search + `#story/${i}`); },
 });
 $('explain-to-story').addEventListener('click', () => { setExplain(false, false); storySheet.set(true); });
+const openOrigins = () => { story.go(0); storySheet.set(true); };
+$('btn-about').addEventListener('click', openOrigins);
+$('credits-more').addEventListener('click', openOrigins);
 
 // deep links: #lab, #why, #story/3, #glossary/chebyshev
 {
@@ -488,7 +491,7 @@ $('explain-to-story').addEventListener('click', () => { setExplain(false, false)
   const m = /^#story(?:\/(\d+))?$/.exec(h);
   if (h === '#lab') setLab(true);
   else if (h === '#why') setExplain(true);
-  else if (m) { story.go(Number(m[1] ?? 1) - 1); storySheet.set(true); }
+  else if (m) { story.go(m[1] === undefined ? 0 : Number(m[1])); storySheet.set(true); }
   else if (h.startsWith('#glossary')) { glossarySheet.set(true); const id = h.split('/')[1]; const el = id ? document.getElementById(`glossary-${id}`) : null; el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 

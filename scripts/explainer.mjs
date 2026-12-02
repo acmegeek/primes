@@ -23,14 +23,14 @@ check(await page.$eval('#level', (s) => s.value) === 'teen', 'default level is H
 // story chapter 1, show me
 await page.click('#btn-story');
 await page.waitForSelector('#story:not([hidden]) .chapter');
-check((await page.$$('#story .story-dots .dot')).length === 8, '8 chapter dots');
+check((await page.$$('#story .story-dots .dot')).length === 9, '9 chapter dots (Origins + 8)');
 await page.click('#story [data-show]');
 await page.waitForFunction(() => window.__ppr.scene?.params.rows === 300 && !document.querySelector('#progress:not([hidden])'), null, { timeout: 60000 });
 await page.waitForTimeout(300);
 await shot('20-story-ch1-teen');
 
 // chapter 3: mirror, tooltip
-await page.click('#story .dot[data-ch="2"]');
+await page.click('#story .dot[data-ch="3"]');
 const teen3 = await page.textContent('#story .story-body');
 await page.click('#story [data-show]');
 await page.waitForFunction(() => window.__ppr.params.axis === true);
@@ -66,14 +66,19 @@ check(await page.$eval('#level', (s) => s.value) === 'kid', 'level persists acro
 for (const lv of ['kid', 'teen', 'uni', 'pro']) {
   await page.selectOption('#level', lv);
   if (await page.isHidden('#story')) await page.click('#btn-story');
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < 9; k++) {
     await page.click(`#story .dot[data-ch="${k}"]`);
+    const id = await page.$eval('#story .chapter h3', (e) => e.textContent);
     const n = await page.$$eval('#story .chapter .term', (e) => e.length);
-    const h = await page.textContent('#story .chapter h3');
-    if (!(n > 0 && h)) errors.push(`chapter ${k + 1} at ${lv}: ${n} terms`);
+    if (!id) errors.push(`chapter ${k} at ${lv}: missing title`);
+    if (k > 0 && !(n > 0)) errors.push(`chapter ${k} (${id}) at ${lv}: ${n} terms`);
+    if (k === 0) {
+      const html = await page.innerHTML('#story .origins-quote');
+      if (!html.includes('gibney.de/parallax_primes') || !html.includes('I was inspired to use circles vs squares')) errors.push(`Origins missing 2018 text at ${lv}`);
+    }
   }
 }
-console.log('ok: all 8 chapters render with linked terms at all 4 levels');
+console.log('ok: all chapters render at all 4 levels; Origins quotes the 2018 header');
 
 // chapter 7 at researcher level via deep link, run the leak test live
 await page.goto(base + '?layout=ppr&rows=50&density=76&level=pro#story/7');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY } from '../app/src/edu/glossary';
 import { findMentions } from '../app/src/edu/link';
-import { STORY, FATES } from '../app/src/edu/story';
+import { STORY, FATES, ORIGINS_HTML } from '../app/src/edu/story';
 import { CARD_TEXT, SURPRISE } from '../app/src/edu/verdicts';
 import { EXPLAIN_STEPS } from '../app/src/edu/explain';
 import { initialLevel, LEVELS, type Leveled } from '../app/src/edu/levels';
@@ -53,8 +53,10 @@ describe('findMentions', () => {
 });
 
 describe('story, explainer, verdicts', () => {
-  it('8 chapters with every level, a show action and a receipt', () => {
-    expect(STORY).toHaveLength(8);
+  it('9 chapters (Origins plus 8) with every level, a show action and a receipt', () => {
+    expect(STORY).toHaveLength(9);
+    expect(STORY[0].id).toBe('origins');
+    expect(STORY[0].verbatim).toBe(true);
     for (const c of STORY) {
       full(c.short, `${c.id}.short`); full(c.body, `${c.id}.body`);
       expect(c.receipt.length, c.id).toBeGreaterThan(0);
@@ -63,7 +65,18 @@ describe('story, explainer, verdicts', () => {
     }
   });
   it('every chapter body links at least one glossary term at every level', () => {
-    for (const c of STORY) for (const l of LV) expect(findMentions(c.body[l]).length, `${c.id} @ ${l}`).toBeGreaterThan(0);
+    for (const c of STORY.filter((c) => !c.verbatim)) for (const l of LV) expect(findMentions(c.body[l]).length, `${c.id} @ ${l}`).toBeGreaterThan(0);
+  });
+  it('Origins quotes the 2018 header verbatim, at every level, with the original links', () => {
+    const c = STORY[0];
+    for (const l of LV) {
+      expect(c.body[l], l).toBe(ORIGINS_HTML);
+      expect(c.short[l], l).toBe(c.short.teen);
+    }
+    expect(ORIGINS_HTML).toContain('http://www.gibney.de/parallax_primes');
+    expect(ORIGINS_HTML).toContain('http://www.novaspivack.com/science/we-have-discovered-a-new-pattern-in-the-prime-numbers-parallax-compression');
+    expect(ORIGINS_HTML).toContain('I was inspired to use circles vs squares, and have them stack nicely.');
+    expect(ORIGINS_HTML).toContain('This is still a work in progress.');
   });
   it('the Lab has plain text for every experiment card', () => {
     for (const id of ['predict', 'scan', 'spectrum', 'fractal', 'gaps', 'race', 'symmetry', 'ulam', 'budget', 'semiprimes']) {

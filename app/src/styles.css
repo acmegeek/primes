@@ -246,3 +246,12 @@ button.term:hover, button.term:focus-visible, button.term[aria-expanded="true"] 
   .story-sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 62vh; border-radius: 14px 14px 0 0; }
   .level-switch span { display: none; }
 }
+
+/* 2018 credits: one line under the top bar; the full text is in Story → Origins */
+.credits-bar { flex: 0 0 auto; margin: 0; padding: 4px 16px; font-size: 11.5px; line-height: 1.4; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credits-bar a, .credits-bar .linkish { color: var(--accent); }
+.origins-quote p { margin: 0 0 0.8em; }
+.origins-quote p:last-child { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .credits-bar { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}

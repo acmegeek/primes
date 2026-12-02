@@ -103,12 +103,12 @@ export function mountStory(host: HTMLElement, hooks: StoryHooks) {
     const c = STORY[i];
     const fate = FATES[c.fate];
     host.innerHTML = `
-      <nav class="story-dots" aria-label="Chapters">${STORY.map((s, k) => `<button type="button" class="dot${k === i ? ' on' : ''}" data-ch="${k}" aria-label="Chapter ${k + 1}: ${s.title}"${k === i ? ' aria-current="step"' : ''}>${k + 1}</button>`).join('')}</nav>
+      <nav class="story-dots" aria-label="Chapters">${STORY.map((s, k) => `<button type="button" class="dot${k === i ? ' on' : ''}" data-ch="${k}" aria-label="${s.id === 'origins' ? 'Origins' : `Chapter ${k}: ${s.title}`}"${k === i ? ' aria-current="step"' : ''}>${s.id === 'origins' ? '0' : k}</button>`).join('')}</nav>
       <article class="chapter" aria-labelledby="ch-title">
-        <p class="eyebrow">Chapter ${i + 1} of ${STORY.length}</p>
+        <p class="eyebrow">${c.id === 'origins' ? 'Prologue' : `Chapter ${i} of ${STORY.length - 1}`}</p>
         <h3 id="ch-title" tabindex="-1">${c.title}</h3>
         <aside class="tldr" aria-label="In short"><p><strong>In short.</strong> ${t(c.short)}</p></aside>
-        <p class="story-body">${t(c.body)}</p>
+        <div class="story-body${c.verbatim ? ' no-terms origins-quote' : ''}">${t(c.body)}</div>
         <div class="story-actions"><button type="button" class="btn primary small" data-show>${c.showLabel}</button>
           ${c.lab ? `<button type="button" class="btn small" data-lab="${c.lab}">${c.labLabel} ↗</button>` : ''}</div>
         <section class="receipt" aria-label="Receipt">
@@ -119,7 +119,7 @@ export function mountStory(host: HTMLElement, hooks: StoryHooks) {
       </article>
       <div class="story-nav"><button type="button" class="btn" data-prev ${i === 0 ? 'disabled' : ''}>← Previous</button>
         <button type="button" class="btn primary" data-next ${i === STORY.length - 1 ? 'disabled' : ''}>Next →</button></div>`;
-    linkTerms(host.querySelector('.chapter')!);
+    if (!c.verbatim) linkTerms(host.querySelector('.chapter')!);
     hooks.onChapter?.(i);
   };
   const go = (k: number, focus = true) => {

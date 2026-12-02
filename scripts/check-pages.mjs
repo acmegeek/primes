@@ -58,6 +58,15 @@ check((await page.title()).includes('Parallax Primes'), 'new app is at the site 
 const engine = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
 check(/Rust\/WASM|wasm/i.test(engine), `engine in use: ${engine.slice(0, 160)}`);
 check(await page.isVisible('#btn-story'), 'Story control is visible');
+check(await page.isVisible('#btn-about'), 'About is next to the 2018 version link');
+const credits = await page.$eval('.credits-bar', (e) => e.innerHTML);
+check(credits.includes('http://www.gibney.de/parallax_primes') && credits.includes('novaspivack.com'), 'credits bar has the original links');
+await page.click('#btn-about');
+await page.waitForSelector('#story:not([hidden]) .origins-quote');
+const origins = await page.innerHTML('#story .origins-quote');
+check(origins.includes('I was inspired to use circles vs squares, and have them stack nicely.') && origins.includes('http://www.gibney.de/parallax_primes'), 'About opens Origins with the 2018 header quoted verbatim');
+await page.click('#story-close');
+
 const level = await page.$eval('#level', (el) => el.value);
 check(!!level, `reading level is present (${level})`);
 

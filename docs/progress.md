@@ -262,3 +262,6 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   the WASM engine, the Lab, the 404 fallback, and legacy.
 - Going live is a one-time Settings → Pages → Source: GitHub Actions, then a push. This commit does
   not push and does not change any GitHub settings.
+- The 2018 header credits are quoted verbatim in Story chapter 0, **Origins** (the same wording at
+  every reading level, with the original Marek Gibney and Nova Spivack links). An **About** button
+  sits next to “2018 version”, and a credits line under the top bar stays visible.
