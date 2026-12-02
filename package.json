@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "screenshot": "node scripts/screenshot.mjs",
     "check:explainer": "node scripts/explainer.mjs",
+    "check:layout": "node scripts/layout-lock.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
     "bench": "tsx scripts/bench.mts",

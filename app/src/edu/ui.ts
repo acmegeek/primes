@@ -32,6 +32,7 @@ export function initTooltips(root: HTMLElement = document.body) {
     interactive: true,
     trigger: 'mouseenter focus click',
     appendTo: () => document.body,
+    popperOptions: { strategy: 'fixed' },
     theme: 'ppr',
     maxWidth: 340,
     delay: [80, 60],
@@ -88,7 +89,7 @@ export function mountGlossary(host: HTMLElement, open: () => void) {
     open();
     if (!id) return;
     const el = host.querySelector<HTMLElement>(`#glossary-${CSS.escape(id)}`);
-    if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
+    if (el) { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
   };
   return openGlossary;
 }
@@ -123,7 +124,7 @@ export function mountStory(host: HTMLElement, hooks: StoryHooks) {
   };
   const go = (k: number, focus = true) => {
     i = Math.max(0, Math.min(STORY.length - 1, k)); draw();
-    if (focus) host.querySelector<HTMLElement>('#ch-title')?.focus();
+    if (focus) host.querySelector<HTMLElement>('#ch-title')?.focus({ preventScroll: true });
   };
   host.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');

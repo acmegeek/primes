@@ -22,6 +22,7 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
+| `pnpm check:layout` | Headless check that the page never scrolls and Lab/Glossary headers stay pinned |
 | `pnpm check:explainer` | Headless checks of the story, levels, tooltips and glossary (needs `pnpm preview` on 5179) |
 | `pnpm cli <cmd>` | Native runner for big experiments: `pi`, `triangle`, `e8`, `e7`, `bench` (see below) |
 | `pnpm bench` | TypeScript sieve vs Rust/WASM on the same windows, checks they agree |

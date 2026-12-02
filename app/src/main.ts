@@ -420,7 +420,7 @@ function sheet(id: string, opener: string, closeBtn: string, hash: string, onOpe
     if (open) onOpen?.();
     el.hidden = !open; $(opener).setAttribute('aria-expanded', String(open));
     onToggle?.(open);
-    if (focus) (open ? $(closeBtn) : $(opener)).focus();
+    if (focus) (open ? $(closeBtn) : $(opener)).focus({ preventScroll: true });
     if (open) { if (!location.hash.startsWith('#' + hash)) history.replaceState(null, '', location.pathname + location.search + '#' + hash); }
     else if (location.hash.startsWith('#' + hash)) history.replaceState(null, '', location.pathname + location.search);
   };
@@ -489,7 +489,7 @@ $('explain-to-story').addEventListener('click', () => { setExplain(false, false)
   if (h === '#lab') setLab(true);
   else if (h === '#why') setExplain(true);
   else if (m) { story.go(Number(m[1] ?? 1) - 1); storySheet.set(true); }
-  else if (h.startsWith('#glossary')) { glossarySheet.set(true); const id = h.split('/')[1]; if (id) document.getElementById(`glossary-${id}`)?.scrollIntoView(); }
+  else if (h.startsWith('#glossary')) { glossarySheet.set(true); const id = h.split('/')[1]; const el = id ? document.getElementById(`glossary-${id}`) : null; el?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 
 let toastTimer = 0;
@@ -501,6 +501,12 @@ function setStatus(s: string) { $('status').textContent = s; }
 
 new ResizeObserver(() => requestDraw()).observe(stageEl);
 
+function lockPageScroll() {
+  const reset = () => { if (scrollY || scrollX) scrollTo(0, 0); };
+  reset();
+  addEventListener('scroll', reset, { passive: true });
+}
+lockPageScroll();
 buildControls();
 syncForm();
 load();

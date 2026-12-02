@@ -111,19 +111,27 @@
 
   <div class="drawer" id="explain" hidden>
     <div class="drawer-card" role="dialog" aria-modal="false" aria-labelledby="explain-title">
-      <button type="button" class="btn icon close" id="explain-close" aria-label="Close">×</button>
-      <h2 id="explain-title">Why does it look like this?</h2>
-      <ol class="steps" id="explain-steps"></ol>
-      <p class="hint">Want the whole argument, with the receipts? <button type="button" class="linkish" id="explain-to-story">Follow the story</button>.</p>
+      <header class="drawer-head">
+        <h2 id="explain-title">Why does it look like this?</h2>
+        <button type="button" class="btn icon close" id="explain-close" aria-label="Close">×</button>
+      </header>
+      <div class="drawer-body">
+        <ol class="steps" id="explain-steps"></ol>
+        <p class="hint">Want the whole argument, with the receipts? <button type="button" class="linkish" id="explain-to-story">Follow the story</button>.</p>
+      </div>
     </div>
   </div>
 
   <div class="drawer lab-drawer" id="lab" hidden>
     <div class="drawer-card lab-sheet" role="dialog" aria-modal="false" aria-labelledby="lab-title">
-      <button type="button" class="btn icon close" id="lab-close" aria-label="Close">×</button>
-      <h2 id="lab-title">Lab: is there more here than divisibility?</h2>
-      <p class="hint">Each experiment runs live in a background worker on the Rust/WebAssembly engine. Verdicts are computed from the numbers you get, so change the inputs and try to break them.</p>
-      <div id="lab-cards" class="lab-grid"></div>
+      <header class="drawer-head">
+        <h2 id="lab-title">Lab: is there more here than divisibility?</h2>
+        <p class="hint">Each experiment runs live in a background worker on the Rust/WebAssembly engine. Verdicts are computed from the numbers you get, so change the inputs and try to break them.</p>
+        <button type="button" class="btn icon close" id="lab-close" aria-label="Close">×</button>
+      </header>
+      <div class="drawer-body">
+        <div id="lab-cards" class="lab-grid"></div>
+      </div>
     </div>
   </div>
 
@@ -137,9 +145,11 @@
 
   <div class="drawer" id="glossary" hidden>
     <div class="drawer-card glossary-sheet" role="dialog" aria-modal="false" aria-labelledby="glossary-title">
-      <button type="button" class="btn icon close" id="glossary-close" aria-label="Close">×</button>
-      <h2 id="glossary-title">Glossary</h2>
-      <div id="glossary-body"></div>
+      <header class="drawer-head">
+        <h2 id="glossary-title">Glossary</h2>
+        <button type="button" class="btn icon close" id="glossary-close" aria-label="Close">×</button>
+      </header>
+      <div class="drawer-body" id="glossary-body"></div>
     </div>
   </div>
 

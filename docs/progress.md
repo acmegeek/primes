@@ -230,3 +230,22 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
     `aria-describedby`; Esc order; the level changes the text and persists across reloads; all 8 chapters
     × 4 levels render with terms; the `#story/7` deep link; Run it live with level-aware verdict folding;
     the glossary via "Full entry"; and the phone bottom sheet with tap-to-open.
+
+### 2026-12-02: viewport lock and sticky Lab header
+
+- **Cause of the page scroll.** The top bar grew past the old assumed 59px once Story, Glossary and the
+  reading-level switch were added (99px at 1280×800), while `.layout` was still `height: calc(100% - 59px)`.
+  That already overflowed the window. On top of that, the left sidebar's content (especially the colour list
+  and the 3-D "Marks" hints) was taller than the panel, and without containment that overflow was added to
+  `document.scrollingElement.scrollHeight` (~1488px in an 800px window). Focus/`scrollIntoView` could then
+  actually move the document, which is what Sam's screenshot shows: top bar off-screen, picture in the upper
+  half, empty dark space below, a page scrollbar, and the left sidebar scrolling too.
+- **Fix.** `html`/`body` are a 100dvh flex column with `overflow: hidden`. The top bar is `flex: 0 0 auto`;
+  `.layout` is `flex: 1; min-height: 0` (no more hard-coded 59px). Sidebars have `min-height: 0`,
+  `overflow: auto` and `contain: layout paint`. The 760px layout no longer sets `height: auto` on the page.
+  Focus uses `preventScroll`, and in-panel `scrollIntoView` uses `block: 'nearest'`.
+- **Sticky modal headers.** Lab, Glossary and "Why this shape?" now have a `.drawer-head` outside the scroll
+  container, so the title, subtitle and close button stay put. Story already worked this way.
+- **Check:** `pnpm check:layout` (`scripts/layout-lock.mjs`) — at 1280×800 and 390×844, after every layout,
+  Story, Lab, Glossary, a level change and a tooltip, `scrollHeight <= innerHeight` and `scrollY === 0`.
+  After scrolling Lab/Glossary/Explain to the bottom, the close button stays visible and clickable.

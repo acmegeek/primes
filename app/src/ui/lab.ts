@@ -397,8 +397,9 @@ export function mountLab(root: HTMLElement, engine: Engine) {
 export function runLabCard(root: HTMLElement, id: string) {
   const el = root.querySelector<HTMLElement>(`#lab-${id}`);
   if (!el) return;
-  el.scrollIntoView({ block: 'start' });
-  el.querySelector<HTMLElement>('h3')?.setAttribute('tabindex', '-1');
-  el.querySelector<HTMLElement>('h3')?.focus();
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const h = el.querySelector<HTMLElement>('h3');
+  h?.setAttribute('tabindex', '-1');
+  h?.focus({ preventScroll: true });
   el.querySelector<HTMLFormElement>('form')?.requestSubmit();
 }
