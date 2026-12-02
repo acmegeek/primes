@@ -6,6 +6,7 @@ import type { Scene, ViewParams } from './types';
 import { loadWasmEngine, type WasmEngine } from './math/wasm';
 import wasmUrl from './wasm/primes_engine.wasm?url';
 import * as lab from './analysis/lab';
+import * as lab2 from './analysis/lab2';
 import { SievePool } from './math/pool';
 import { LAYOUTS } from './types';
 import { windowLength, type PprCounts } from './layouts';
@@ -27,6 +28,11 @@ export type LabRequest =
   | { kind: 'symmetry'; rows: number; density: number; seeds: number }
   | { kind: 'gaps'; N: string; L: number }
   | { kind: 'race'; N: string; L: number; q: number }
+  | { kind: 'scan'; N: string; L: number; wMax: number }
+  | { kind: 'fractal'; rows: number; density: number }
+  | { kind: 'ulam'; K: number }
+  | { kind: 'budget'; N: string; L: number }
+  | { kind: 'semiprimes'; bits: number; count: number; m: number }
   | { kind: 'bench'; heavy: boolean };
 
 export type WorkerRequest =
@@ -100,6 +106,11 @@ ctx.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
         : r.kind === 'symmetry' ? lab.symmetry(r.rows, r.density, wasm, r.seeds)
         : r.kind === 'gaps' ? lab.gaps(BigInt(r.N), r.L, wasm)
         : r.kind === 'race' ? lab.race(BigInt(r.N), r.L, r.q, wasm)
+        : r.kind === 'scan' ? lab2.modulusScan(BigInt(r.N), r.L, r.wMax, wasm)
+        : r.kind === 'fractal' ? lab2.fractal(r.rows, r.density, wasm)
+        : r.kind === 'ulam' ? lab2.ulamLines(r.K, wasm)
+        : r.kind === 'budget' ? lab2.budget(BigInt(r.N), r.L, wasm)
+        : r.kind === 'semiprimes' ? lab2.semiprimes(r.bits, r.count, r.m, wasm)
         : lab.benchmark(wasm, r.heavy);
       ctx.postMessage({ type: 'lab', id: msg.id, result, engine: wasm ? 'wasm' : 'js' } satisfies WorkerResponse);
     }

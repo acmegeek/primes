@@ -86,14 +86,14 @@ console.log('explain step -> rays: ok');
 // Lab: run every card and check each produced a verdict
 await page.goto(base + '?layout=ppr&rows=50&density=76#lab');
 await page.waitForSelector('#lab:not([hidden]) .lab-card');
-for (const id of ['predict', 'spectrum', 'symmetry', 'gaps', 'race', 'bench']) {
+for (const id of ['predict', 'scan', 'spectrum', 'fractal', 'gaps', 'race', 'symmetry', 'ulam', 'budget', 'semiprimes', 'bench']) {
   await page.click(`#lab-${id} button[type=submit]`);
   await page.waitForFunction((id) => { const b = document.querySelector(`#lab-${id} button[type=submit]`); return b && !b.disabled; }, id, { timeout: 120000 });
   const verdict = await page.textContent(`#lab-${id} .out`);
   if (/error|Error/.test(await page.innerHTML(`#lab-${id} .out`)) && !(await page.$(`#lab-${id} .out table`))) errors.push(`lab ${id}: ${verdict}`);
   console.log(`lab ${id}:`, (await page.$eval(`#lab-${id} .out`, (e) => (e.querySelector('.verdict') ?? e).textContent)).replace(/\s+/g, ' ').slice(0, 260));
 }
-await page.setViewportSize({ width: 1600, height: 3400 });
+await page.setViewportSize({ width: 1600, height: 5200 });
 await page.$eval('.lab-sheet', (e) => { e.style.maxHeight = 'none'; });
 await page.waitForTimeout(200);
 await page.screenshot({ path: 'screenshots-local/14-lab.png', fullPage: true });

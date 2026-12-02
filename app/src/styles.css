@@ -165,3 +165,5 @@ td.good { color: var(--accent); } td.bad { color: var(--danger); }
 .verdict.yes { border-left-color: #f0b429; }
 @media (max-width: 640px) { .lab-grid { grid-template-columns: 1fr; } }
 .chart .zero { stroke: var(--line); stroke-dasharray: 3 3; }
+.chart .dot { fill: var(--accent); } .chart .dot.alt { fill: #f0b429; }
+.chart .line.hot { stroke: #7cc4ff; stroke-width: 1.4; } .sw.line { background: var(--accent); height: 3px !important; } .sw.line.hot { background: #7cc4ff; }

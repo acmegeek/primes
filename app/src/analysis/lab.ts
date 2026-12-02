@@ -14,13 +14,13 @@ import { DEFAULTS } from '../types';
 import { fft } from './fft';
 
 const SMALL_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
-function primesUpTo(n: number): number[] {
+export function primesUpTo(n: number): number[] {
   const s = new Uint8Array(n + 1); const out: number[] = [];
   for (let i = 2; i <= n; i++) if (!s[i]) { out.push(i); for (let j = i * i; j <= n; j += i) s[j] = 1; }
   return out;
 }
 
-const log2 = (x: number) => Math.log(x) / Math.LN2;
+export const log2 = (x: number) => Math.log(x) / Math.LN2;
 /** binary cross-entropy (bits) of predicting probability q when the truth is y */
 const bits = (q: number, y: number) => -log2(y ? Math.max(q, 1e-12) : Math.max(1 - q, 1e-12));
 
@@ -199,7 +199,7 @@ export function symmetryStats(counts: ArrayLike<number>, rows: number): SymStats
 }
 
 /** Deterministic PRNG (mulberry32) so lab results are reproducible. */
-function rng(seed: number) {
+export function rng(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 

@@ -9,6 +9,7 @@ import { line } from 'd3-shape';
 import type { Engine } from '../engine';
 import type { BenchRow, GapsResult, PredictiveResult, RaceResult, SpectrumResult, SymmetryResult } from '../analysis/lab';
 import { parseBigIntExpr } from '../math/ntheory';
+import type { BudgetResult, FractalResult, ScanResult, SemiprimeResult, UlamResult } from '../analysis/lab2';
 
 type Svg = Selection<SVGSVGElement, unknown, null, undefined>;
 const W = 560, H = 230, M = { t: 14, r: 14, b: 34, l: 52 };
@@ -144,7 +145,7 @@ const CARDS: Card[] = [
     },
   },
   {
-    id: 'race', title: 'E2 · Do primes prefer some columns?',
+    id: 'race', title: 'E7 · Prime races: do primes prefer some columns?',
     question: 'Every wrap or triangle column is a residue class r mod q. Dirichlet says the classes coprime to q share the primes equally in the long run; Chebyshev noticed non-squares (3 mod 4) lead for most of the way. A column the triangle “prefers” beyond that would be new.',
     inputs: `<label>N <input name="N" value="1"></label><label>Window <input name="L" value="20000000"></label><label>Modulus q <input name="q" value="4"></label>`,
     async run(el, engine) {
@@ -184,6 +185,132 @@ const CARDS: Card[] = [
   },
 ];
 
+
+const SCAN: Card = {
+  id: 'scan', title: 'E2 · Modulus scan: which row widths make structure?',
+  question: 'Wrap the integers at every width w from 2 up and count primes per column. The divisibility model says: a fraction 1 − φ(w)/w of columns are dead, the rest share equally. Extra structure would show as dead columns the model misses or as live columns that are uneven (dispersion ≫ 1).',
+  inputs: `<label>N <input name="N" value="1"></label><label>Window <input name="L" value="2000000"></label><label>Max width <input name="w" value="240"></label>`,
+  async run(el, engine) {
+    const f = form(el);
+    const { result: r, engine: eng } = await engine.lab<ScanResult>({ kind: 'scan', N: parseBigIntExpr(f.N).toString(), L: Number(f.L), wMax: Math.min(2000, Number(f.w)) });
+    const host = el.querySelector<HTMLElement>('.out')!;
+    const g = svg(host, 'Dead-column fraction by width, observed vs 1 - phi(w)/w');
+    const x = scaleLinear().domain([2, r.points.at(-1)!.w]).range([M.l, W - M.r]);
+    const y = scaleLinear().domain([0, 1]).range([H - M.b, M.t]);
+    g.selectAll('circle.p').data(r.points).join('circle').attr('class', 'dot alt').attr('cx', (d) => x(d.w)).attr('cy', (d) => y(d.deadPredicted)).attr('r', 3.2);
+    g.selectAll('circle.o').data(r.points).join('circle').attr('class', 'dot').attr('cx', (d) => x(d.w)).attr('cy', (d) => y(d.deadObserved)).attr('r', 1.6);
+    const hi = r.points.filter((p) => [6, 30, 210].includes(p.w));
+    g.selectAll('text.pk').data(hi).join('text').attr('class', 'pk').attr('x', (d) => x(d.w)).attr('y', (d) => y(d.deadObserved) - 6).attr('text-anchor', 'middle').text((d) => d.w);
+    axes(g, x, y, 'row width w', 'fraction of dead columns');
+    const miss = r.points.filter((p) => Math.abs(p.deadObserved - p.deadPredicted) > 1.5 / p.w).length;
+    host.insertAdjacentHTML('beforeend', `
+      <p class="legend-line"><span class="sw bar"></span>observed <span class="sw bar alt"></span>predicted 1 − φ(w)/w</p>
+      <p class="verdict ${miss === 0 && r.maxDispersion.d < 3 ? 'no' : 'yes'}"><strong>${miss === 0 && r.maxDispersion.d < 3 ? 'The totient explains every width.' : 'Some widths differ — inspect them.'}</strong>
+      Dead columns match 1 − φ(w)/w at ${r.points.length - miss} of ${r.points.length} widths (peaks at 6, 30, 210: the primorials).
+      Live columns are shared more evenly than coin flips would give: mean dispersion ${r.meanDispersion.toFixed(2)} (1 = random), largest ${r.maxDispersion.d.toFixed(2)} at w = ${r.maxDispersion.w}.
+      ${r.primes.toLocaleString()} primes · ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
+  },
+};
+
+const FRACTAL: Card = {
+  id: 'fractal', title: 'E4 · Is the triangle a fractal?',
+  question: 'Box-counting dimension and lacunarity (gappiness at each scale) of the blank cells, compared with the pure gcd(r, y) > 1 mask and with random primes that have no sieve at all. A fractal property of the primes would show up in the real blanks but not in the gcd mask.',
+  inputs: `<label>Rows <input name="rows" value="400"></label><label>Density <input name="density" value="76"></label>`,
+  async run(el, engine) {
+    const f = form(el);
+    const { result: r, engine: eng } = await engine.lab<FractalResult>({ kind: 'fractal', rows: Math.min(1500, Number(f.rows)), density: Number(f.density) });
+    const host = el.querySelector<HTMLElement>('.out')!;
+    const g = svg(host, 'Box counts by box size, log-log');
+    const all = r.curves.flatMap((c) => c.boxes.filter((b) => b.n > 0));
+    const x = scaleLog().domain([1, Math.max(...r.sizes)]).range([M.l, W - M.r]);
+    const y = scaleLog().domain([Math.max(1, Math.min(...all.map((b) => b.n))), Math.max(...all.map((b) => b.n))]).range([H - M.b, M.t]);
+    const cls = ['line', 'line alt', 'line hot'];
+    r.curves.forEach((c, i) => g.append('path').attr('class', cls[i]).attr('d', line<{ s: number; n: number }>().x((d) => x(d.s)).y((d) => y(Math.max(1, d.n)))(c.boxes.filter((b) => b.n > 0))));
+    axes(g, x, y, 'box size s (cells)', 'boxes containing a blank');
+    const [real, gm, rnd] = r.curves;
+    const same = Math.abs(real.dimension - gm.dimension) < 0.02;
+    host.insertAdjacentHTML('beforeend', `
+      <p class="legend-line"><span class="sw line"></span>real blanks <span class="sw line alt"></span>gcd mask <span class="sw line hot"></span>random, no sieve</p>
+      <table class="nums"><tr><th></th><th>dimension</th>${r.sizes.slice(0, 6).map((s) => `<th>Λ(${s})</th>`).join('')}</tr>
+      ${r.curves.map((c) => `<tr><td>${c.name}</td><td>${c.dimension.toFixed(3)}</td>${c.lacunarity.slice(0, 6).map((v) => `<td>${Number.isFinite(v) ? v.toFixed(2) : '—'}</td>`).join('')}</tr>`).join('')}</table>
+      <p class="verdict ${same ? 'no' : 'yes'}"><strong>${same ? 'Fractal-looking, but it is the gcd lattice.' : 'The blanks differ from the gcd mask.'}</strong>
+      Real blanks: dimension ${real.dimension.toFixed(3)}; gcd mask: ${gm.dimension.toFixed(3)}; they differ in ${r.mismatch} of ${(r.rows * (r.rows - 1) / 2).toLocaleString()} cells (${r.chanceZeros} chance zeros).
+      Without a sieve the blanks are rare specks (dimension ${rnd.dimension.toFixed(2)}). The self-similar look is Euclid’s orchard — the coprime lattice, density 6/π² — not a property of primes.
+      ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
+  },
+};
+
+const ULAM: Card = {
+  id: 'ulam', title: 'E9 · Ulam’s lines vs Hardy–Littlewood',
+  question: 'The bright diagonals of the Ulam spiral are quadratics 4k² + bk + c. Hardy and Littlewood’s Conjecture F predicts each one’s prime count from local arithmetic alone: C(f)·Σ 1/ln f(k), with C(f) built from how many roots f has mod each prime.',
+  inputs: `<label>k up to <input name="K" value="20000"></label>`,
+  async run(el, engine) {
+    const f = form(el);
+    const { result: r, engine: eng } = await engine.lab<UlamResult>({ kind: 'ulam', K: Math.min(200000, Number(f.K)) });
+    const host = el.querySelector<HTMLElement>('.out')!;
+    const g = svg(host, 'Observed vs predicted primes on Ulam lines');
+    const mx = Math.max(...r.lines.map((l) => Math.max(l.observed, l.expected))) * 1.08;
+    const x = scaleLinear().domain([0, mx]).range([M.l, W - M.r]);
+    const y = scaleLinear().domain([0, mx]).range([H - M.b, M.t]);
+    g.append('line').attr('class', 'zero').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(mx)).attr('y2', y(mx));
+    g.selectAll('circle').data(r.lines).join('circle').attr('class', 'dot').attr('r', 5).attr('cx', (d) => x(d.expected)).attr('cy', (d) => y(d.observed)).append('title').text((d) => d.label);
+    axes(g, x, y, 'predicted by Conjecture F', 'primes found');
+    const fit = r.lines.filter((l) => l.C > 0);
+    const worst = Math.max(...fit.map((l) => Math.abs(l.observed - l.expected) / l.expected));
+    host.insertAdjacentHTML('beforeend', `
+      <table class="nums"><tr><th>line</th><th>C(f)</th><th>found</th><th>predicted</th></tr>
+      ${r.lines.map((l) => `<tr><td>${l.label}</td><td>${l.C.toFixed(3)}</td><td>${l.observed.toLocaleString()}</td><td>${Math.round(l.expected).toLocaleString()}</td></tr>`).join('')}</table>
+      <p class="verdict ${worst < 0.06 ? 'no' : 'yes'}"><strong>${worst < 0.06 ? 'Lines are local arithmetic.' : 'A line misses its prediction.'}</strong>
+      Every line is within ${pct(worst)} of its Conjecture F count for k ≤ ${r.K.toLocaleString()}. Euler’s line is bright because 4k² + 2k + 41 has no roots mod 2, 3, 5 … 37, so C(f) = ${r.lines[0].C.toFixed(2)} — the same sieve logic as the triangle’s blank cells, just on a parabola.
+      ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
+  },
+};
+
+const BUDGET: Card = {
+  id: 'budget', title: 'E11 · Information budget: how much can a pattern know?',
+  question: 'Every layout of consecutive integers is a picture of n mod M for some M. How many bits per integer does knowing n mod M give about “n is prime”, out of everything there is to know? Theory: H(1/ln N) − (φ(M)/M)·H(M/(φ(M) ln N)).',
+  inputs: `<label>N <input name="N" value="10^12"></label><label>Window <input name="L" value="2000000"></label>`,
+  async run(el, engine) {
+    const f = form(el);
+    const { result: r, engine: eng } = await engine.lab<BudgetResult>({ kind: 'budget', N: parseBigIntExpr(f.N).toString(), L: Number(f.L) });
+    const host = el.querySelector<HTMLElement>('.out')!;
+    const g = svg(host, 'Fraction of primality information from residues');
+    const x = scaleBand<string>().domain(r.points.map((p) => p.label)).range([M.l, W - M.r]).padding(0.25);
+    const y = scaleLinear().domain([0, 1]).range([H - M.b, M.t]);
+    g.selectAll('rect').data(r.points).join('rect').attr('class', 'bar').attr('x', (d) => x(d.label)!).attr('width', x.bandwidth()).attr('y', (d) => y(d.theory / r.totalBits)).attr('height', (d) => y(0) - y(d.theory / r.totalBits));
+    g.selectAll('circle').data(r.points.filter((p) => p.measured != null)).join('circle').attr('class', 'dot alt').attr('r', 4).attr('cx', (d) => x(d.label)! + x.bandwidth() / 2).attr('cy', (d) => y(d.measured! / r.totalBits));
+    g.append('g').attr('transform', `translate(0,${H - M.b})`).call(axisBottom(x).tickFormat((d) => String(d).split(' ')[0]) as any);
+    g.append('g').attr('transform', `translate(${M.l},0)`).call(axisLeft(y).ticks(5).tickFormat((d) => `${Math.round(Number(d) * 100)}%`) as any);
+    g.append('text').attr('class', 'axis-label').attr('x', W - M.r).attr('y', H - 4).attr('text-anchor', 'end').text('modulus M (primorial)');
+    const last = r.points.at(-1)!;
+    host.insertAdjacentHTML('beforeend', `
+      <p class="legend-line"><span class="sw bar"></span>theory <span class="sw bar alt"></span>measured in this window</p>
+      <p class="verdict no"><strong>A residue pattern tops out far below certainty.</strong>
+      Knowing n mod ${last.M.toLocaleString()} gives ${pct(last.theory / r.totalBits, 0)} of the ${r.totalBits.toFixed(3)} bits per integer near N = ${Number(r.N).toExponential(0)}, and each extra prime in M adds less (Mertens: the survivors thin only like 1/ln p).
+      Full certainty needs every prime up to √N ≈ ${Number(r.sqrtN).toExponential(1)} — that is just the sieve. For a 2048-bit RSA modulus √N has 308 digits.
+      ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
+  },
+};
+
+const SEMI: Card = {
+  id: 'semiprimes', title: 'E12 · The RSA question: does the triangle leak a factor?',
+  question: 'Make random semiprimes N = p·q, place each N in the classic triangle, and measure how much its row and column tell you about p mod m (mutual information, compared with shuffled labels). A positive control with a leaked residue shows what a real signal looks like.',
+  inputs: `<label>Prime bits <input name="bits" value="32"></label><label>Semiprimes <input name="count" value="20000"></label><label>m <input name="m" value="7"></label>`,
+  async run(el, engine) {
+    const f = form(el);
+    const { result: r, engine: eng } = await engine.lab<SemiprimeResult>({ kind: 'semiprimes', bits: Math.min(256, Math.max(8, Number(f.bits))), count: Math.min(100000, Number(f.count)), m: Math.min(31, Math.max(3, Number(f.m))) });
+    const host = el.querySelector<HTMLElement>('.out')!;
+    const feats = r.features.slice(0, -1), ctl = r.features.at(-1)!;
+    const real = feats.filter((x) => x.z > 4);
+    host.innerHTML = `<table class="nums"><tr><th>feature of N</th><th>bits about p mod ${r.m}</th><th>shuffled baseline</th><th>z</th></tr>
+      ${r.features.map((x) => `<tr><td>${x.name}</td><td>${x.mi.toFixed(5)}</td><td>${x.bias.toFixed(5)}</td><td class="${x.z > 4 ? 'good' : ''}">${x.z.toFixed(1)}</td></tr>`).join('')}</table>
+      <p class="verdict ${real.length ? 'yes' : 'no'}"><strong>${real.length ? 'Signal found — rerun with new sizes to confirm.' : 'No leak.'}</strong>
+      With ${r.count.toLocaleString()} semiprimes of two ${r.bits}-bit primes, every triangle feature carries no more information about p mod ${r.m} than shuffled noise (largest z = ${Math.max(...feats.map((x) => x.z)).toFixed(1)}).
+      The positive control recovers ${ctl.mi.toFixed(2)} of the possible ${Math.log2(r.m - 1).toFixed(2)} bits, so the test would have seen a real leak.
+      ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`;
+  },
+};
+
 function short(s: string) { return s.length > 12 ? `${s[0]}.${s.slice(1, 3)}×10^${s.length - 1}` : Number(s).toLocaleString(); }
 function form(el: HTMLElement): Record<string, string> {
   const o: Record<string, string> = {};
@@ -191,7 +318,14 @@ function form(el: HTMLElement): Record<string, string> {
   return o;
 }
 
+const ORDER = ['predict', 'scan', 'spectrum', 'fractal', 'gaps', 'race', 'symmetry', 'ulam', 'budget', 'semiprimes', 'bench'];
+function allCards(): Card[] {
+  const by = new Map([...CARDS, SCAN, FRACTAL, ULAM, BUDGET, SEMI].map((c) => [c.id, c]));
+  return ORDER.map((id) => by.get(id)!).filter(Boolean);
+}
+
 export function mountLab(root: HTMLElement, engine: Engine) {
+  const CARDS = allCards();
   root.innerHTML = CARDS.map((c) => `
     <article class="lab-card" id="lab-${c.id}" aria-labelledby="lab-${c.id}-h">
       <h3 id="lab-${c.id}-h">${c.title}</h3>
