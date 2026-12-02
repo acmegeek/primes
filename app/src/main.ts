@@ -25,6 +25,7 @@ const PRESETS: Array<{ label: string; title: string; p: Partial<ViewParams> }> =
   { label: 'Wrap mod 210', title: '210 per row', p: { layout: 'wrap', modulus: 210, count: 210 * 140, start: '1', color: 'explain' } },
   { label: '3-D cone', title: 'The 300-row triangle rolled into a cone: row y is a ring, cell r sits at angle 2π·r/y', p: { layout: 'ppr-cone', rows: 300, density: 100, start: '1', color: 'explain' } },
   { label: '3-D cylinder mod 30', title: 'Wrap by 30 around a cylinder: the 8 coprime residue classes are vertical stripes', p: { layout: 'cylinder', modulus: 30, count: 30 * 60, start: '1', color: 'spf' } },
+  { label: '3-D torus mod 30', title: 'The mod-30 wrap bent into a ring: the 8 prime-allowed residues are 8 bright circles', p: { layout: 'torus', modulus: 30, count: 30 * 300, start: '1', color: 'spf' } },
   { label: 'Ulam spiral', title: 'Ulam spiral of the first 250,000 integers', p: { layout: 'ulam', modulus: 6, count: 250000, start: '1', color: 'density' } },
 ];
 

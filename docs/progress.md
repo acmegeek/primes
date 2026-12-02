@@ -12,8 +12,8 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | M2: engine (Rust → WASM) | Needs review | `engine/` (8 Rust tests), `tests/wasm-lab.test.ts` (WASM = TS bit for bit, 0 → 2⁶⁴), `pnpm bench`. Bit-packing not done yet |
 | M3: explore (more layouts and channels, a11y pass) | In progress | 6 layouts, 6 colour modes so far |
 | M4: explain (model overlays, compare modes, full tour) | In progress | gcd overlay, residual view, 5-step explainer |
-| M5: 3-D | In progress | Cone, cylinder and tetrahedral stack; orbit camera on the same WebGL renderer (no three.js needed yet). Torus and pyramid not done |
-| M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1/E11, E3, E5/E6, E8 and an engine benchmark. CLI and CUDA not started |
+| M5: 3-D | Needs review | Cone, cylinder, torus, square pyramid and tetrahedral stack; orbit camera on the same WebGL renderer (no three.js needed) |
+| M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1/E11, E2/E7, E3, E5/E6, E8 and an engine benchmark. CLI and CUDA not started |
 | M7: polish and ship | Not started | deployment only on Sam's go-ahead |
 
 ## UX packets (from 06-ux-plan.md)
@@ -102,6 +102,21 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   - E8 symmetry: fake primes (random survivors of a sieve by primes ≤ 331) keep the mirror
     (correlation 0.910 vs 0.915 for real primes).
   - E5/E6 gaps: twin, cousin, sexy and d = 30 pair counts within 0.9% of Hardy–Littlewood at 10¹².
+
+### 2026-12-02: sync to Sam's machine, torus/pyramid, E2
+
+- Synced commit 7fb1e9b to `Z:\workspace\primes` (fast-forward, not pushed). `pnpm build:wasm` built the
+  engine with Sam's Rust 1.100.1. 31/31 tests passed. The headless smoke test found no page errors,
+  and the WASM engine was in use.
+- `pnpm bench` on Sam's machine: 300 × 100 17 → 12 ms; 1000 × 100 144 → 78 ms; 10⁶ at 10¹²
+  21 → 6 ms; 10⁵ at 10¹⁵ 148 → 14 ms (10.9×); 10⁵ at 10¹⁸ 173 → 15 ms (11.7×).
+- Engine: the exact sieve now copies a precomputed pattern for 3, 5, 7, 11 and 13 instead of
+  crossing those primes off. Profiling the 50 M window shows ~60 ms of sieving plus ~40 ms of
+  allocating and copying the result out of WASM memory. Multi-threading or returning bit-packed
+  results is the next lever.
+- New 3-D layouts: torus (the mod-m cylinder with its ends joined) and a square pyramid.
+- Lab E2/E7, residue race: at 2·10⁷ the classes 1 and 3 mod 4 are within 0.02% of each other,
+  and 3 mod 4 leads at 100% of checkpoints (Chebyshev's bias).
 
 ### Next
 

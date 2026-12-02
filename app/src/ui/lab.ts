@@ -7,7 +7,7 @@ import { scaleLinear, scaleBand, scaleLog } from 'd3-scale';
 import { axisBottom, axisLeft } from 'd3-axis';
 import { line } from 'd3-shape';
 import type { Engine } from '../engine';
-import type { BenchRow, GapsResult, PredictiveResult, SpectrumResult, SymmetryResult } from '../analysis/lab';
+import type { BenchRow, GapsResult, PredictiveResult, RaceResult, SpectrumResult, SymmetryResult } from '../analysis/lab';
 import { parseBigIntExpr } from '../math/ntheory';
 
 type Svg = Selection<SVGSVGElement, unknown, null, undefined>;
@@ -141,6 +141,34 @@ const CARDS: Card[] = [
         <p class="verdict ${worst < 0.08 ? 'no' : 'yes'}"><strong>${worst < 0.08 ? 'Random-with-a-sieve fits.' : 'Check the window size.'}</strong>
         Gaps that are multiples of 6 beat the plain exponential (that is the sieve by 2 and 3; the champion gap here is ${r.champion}), and every pair count is within ${pct(worst)} of Hardy–Littlewood.
         Mean gap ${r.meanGap.toFixed(2)} ≈ ln N = ${r.lnN.toFixed(2)}, largest ${r.maxGap}. ${r.primes.toLocaleString()} primes · ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
+    },
+  },
+  {
+    id: 'race', title: 'E2 · Do primes prefer some columns?',
+    question: 'Every wrap or triangle column is a residue class r mod q. Dirichlet says the classes coprime to q share the primes equally in the long run; Chebyshev noticed non-squares (3 mod 4) lead for most of the way. A column the triangle “prefers” beyond that would be new.',
+    inputs: `<label>N <input name="N" value="1"></label><label>Window <input name="L" value="20000000"></label><label>Modulus q <input name="q" value="4"></label>`,
+    async run(el, engine) {
+      const f = form(el);
+      const { result: r, engine: eng } = await engine.lab<RaceResult>({ kind: 'race', N: parseBigIntExpr(f.N).toString(), L: Number(f.L), q: Number(f.q) });
+      const host = el.querySelector<HTMLElement>('.out')!;
+      const g = svg(host, 'Running lead of one residue class over another');
+      const x = scaleLinear().domain([0, r.L]).range([M.l, W - M.r]);
+      const ext = Math.max(5, ...r.lead.map((d) => Math.abs(d.lead)));
+      const y = scaleLinear().domain([-ext, ext]).range([H - M.b, M.t]);
+      g.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(0)).attr('y2', y(0)).attr('class', 'zero');
+      g.append('path').attr('class', 'line').attr('d', line<RaceResult['lead'][number]>().x((d) => x(d.at)).y((d) => y(d.lead))(r.lead));
+      axes(g, x, y, 'integers into the window', `primes ≡ ${r.a} minus primes ≡ ${r.b} (mod ${r.q})`);
+      const e = r.classes.reduce((a, c) => a + c.count, 0) / r.classes.length;
+      const maxDev = Math.max(...r.classes.map((c) => Math.abs(c.count - e) / e));
+      // chi-square p-value is not needed: compare to its mean (dof) and sd sqrt(2 dof)
+      const zc = (r.chi2 - r.dof) / Math.sqrt(2 * r.dof);
+      host.insertAdjacentHTML('beforeend', `
+        <table class="nums"><tr><th>r mod ${r.q}</th>${r.classes.slice(0, 12).map((c) => `<th>${c.r}</th>`).join('')}</tr>
+        <tr><td>primes</td>${r.classes.slice(0, 12).map((c) => `<td>${c.count.toLocaleString()}</td>`).join('')}</tr></table>
+        <p class="verdict ${maxDev < 0.01 || zc < 3 ? 'no' : 'yes'}"><strong>${maxDev < 0.01 || zc < 3 ? 'Shared equally.' : 'Uneven — but is it Chebyshev?'}</strong>
+        The ${r.classes.length} classes coprime to ${r.q} hold ${r.primes.toLocaleString()} primes, each within ${pct(maxDev, 2)} of an equal share (χ² = ${r.chi2.toFixed(1)} on ${r.dof} dof).
+        Class ${r.a} led class ${r.b} at ${pct(r.leadShare, 0)} of checkpoints: Chebyshev's bias, a lead of order √x/ln x that comes from squares, not from the triangle.
+        Classes sharing a factor with ${r.q} get no primes at all — those are the blank columns. ${(r.ms / 1000).toFixed(2)} s · ${eng}</p>`);
     },
   },
   {

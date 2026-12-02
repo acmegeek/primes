@@ -247,14 +247,17 @@ fn exact_window(start: u64, out: &mut [u8], root: u32) -> u32 {
             .collect();
         let mut seg = vec![0u8; SEGMENT];
         let mut count = 0u32;
+        // pre-sieve pattern for 3, 5, 7, 11, 13 over odd numbers (period 15015): copied, not crossed off
+        let pattern = presieve_pattern();
+        let skip = odd_primes.partition_point(|&p| p <= 13);
         out.fill(0);
         let end = start + len as u64;
         let mut lo = first_odd;
         while lo < end {
             let span = (((end - lo) + 1) / 2).min(SEGMENT as u64) as usize; // odd numbers in segment
             let hi = lo + 2 * span as u64; // exclusive
-            seg[..span].fill(1);
-            for (k, &p) in odd_primes.iter().enumerate() {
+            fill_pattern(&mut seg[..span], &pattern, (((lo - 1) / 2) % PERIOD as u64) as usize);
+            for (k, &p) in odd_primes.iter().enumerate().skip(skip) {
                 let p = p as u64;
                 if p * p >= hi {
                     break;
@@ -278,12 +281,35 @@ fn exact_window(start: u64, out: &mut [u8], root: u32) -> u32 {
             }
             lo = hi;
         }
-        if start <= 2 && end > 2 {
-            out[(2 - start) as usize] = 1;
-            count += 1;
+        // the pattern crossed off 3..13 themselves
+        for p in [2u64, 3, 5, 7, 11, 13] {
+            if start <= p && end > p && out[(p - start) as usize] == 0 {
+                out[(p - start) as usize] = 1;
+                count += 1;
+            }
         }
         count
     })
+}
+
+const PERIOD: usize = 3 * 5 * 7 * 11 * 13;
+
+/// pattern[i] = 1 iff the odd number 2i+1 has no factor in {3, 5, 7, 11, 13}
+fn presieve_pattern() -> Vec<u8> {
+    (0..PERIOD).map(|i| {
+        let v = 2 * i + 1;
+        u8::from([3, 5, 7, 11, 13].iter().all(|&p| v % p != 0))
+    }).collect()
+}
+
+fn fill_pattern(seg: &mut [u8], pattern: &[u8], mut phase: usize) {
+    let mut j = 0;
+    while j < seg.len() {
+        let n = (PERIOD - phase).min(seg.len() - j);
+        seg[j..j + n].copy_from_slice(&pattern[phase..phase + n]);
+        j += n;
+        phase = 0;
+    }
 }
 
 fn mr_window(start: u64, out: &mut [u8]) -> u32 {

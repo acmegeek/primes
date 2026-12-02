@@ -134,6 +134,17 @@ function buildNumbers(p: ViewParams, start: bigint, isPrime: Uint8Array, spf: Ui
       const j = i + startMod;
       const th = (2 * Math.PI * (j % m)) / m, rad = m / (2 * Math.PI);
       x = rad * Math.cos(th); sc.pz![i] = rad * Math.sin(th); y = Math.floor(j / m);
+    } else if (p.layout === 'pyramid') {
+      if (i === 0) { tk = 1; tj = 0; tq = 0; }
+      x = tq - (tk - 1) / 2; y = tk; sc.pz![i] = tj - (tk - 1) / 2;
+      tq++; if (tq >= tk) { tq = 0; tj++; if (tj >= tk) { tj = 0; tk++; } }
+    } else if (p.layout === 'torus') {
+      const j = i + startMod;
+      const turns = Math.max(1, Math.ceil((L + startMod) / m));
+      const a = (2 * Math.PI * (j % m)) / m, b = (2 * Math.PI * Math.floor(j / m)) / turns;
+      const rt = m / (2 * Math.PI), Rt = Math.max(turns / (2 * Math.PI), rt * 2.2);
+      const ring = Rt + rt * Math.cos(a);
+      x = ring * Math.cos(b); sc.pz![i] = ring * Math.sin(b); y = rt * Math.sin(a);
     } else if (p.layout === 'tetra') {
       // advance (layer k, row j, pos q) incrementally
       if (i === 0) { tk = 1; tj = 0; tq = 0; }

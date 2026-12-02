@@ -164,3 +164,4 @@ td.good { color: var(--accent); } td.bad { color: var(--danger); }
 .verdict { font-size: 13px; border-left: 3px solid var(--accent); padding: 6px 10px; background: #0003; border-radius: 0 6px 6px 0; }
 .verdict.yes { border-left-color: #f0b429; }
 @media (max-width: 640px) { .lab-grid { grid-template-columns: 1fr; } }
+.chart .zero { stroke: var(--line); stroke-dasharray: 3 3; }

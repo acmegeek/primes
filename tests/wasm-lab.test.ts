@@ -77,4 +77,18 @@ describe('lab', () => {
     const sexy = r.pairs.find((p) => p.d === 6)!;
     expect(sexy.observed / tw.observed).toBeGreaterThan(1.7);
   });
+  it('race: classes share primes, 3 mod 4 leads (Chebyshev)', () => {
+    const r = lab.race(1n, 2_000_000, 4, wasm);
+    expect(r.a).toBe(3);
+    expect(r.leadShare).toBeGreaterThan(0.9);
+    const [c1, c3] = r.classes.map((c) => c.count);
+    expect(Math.abs(c1 - c3) / c1).toBeLessThan(0.01);
+  });
+  it('pyramid and torus layouts place every mark', () => {
+    for (const layout of ['pyramid', 'torus'] as const) {
+      const s = buildScene({ ...DEFAULTS, layout, count: 3000, modulus: 30 }, undefined, wasm);
+      expect(s.pz).not.toBeNull();
+      expect(Array.from(s.px).every(Number.isFinite) && Array.from(s.pz!).every(Number.isFinite)).toBe(true);
+    }
+  });
 });

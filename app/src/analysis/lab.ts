@@ -312,3 +312,48 @@ export function benchmark(wasm: WasmEngine | null, heavy = true): BenchRow[] {
   }
   return rows;
 }
+
+// ---------------------------------------------------------------- E2 / E7 residue races (Dirichlet, Chebyshev)
+export interface RaceResult {
+  N: string; L: number; q: number; primes: number;
+  classes: Array<{ r: number; count: number }>;
+  chi2: number; dof: number;
+  /** running lead of class `a` over class `b`, sampled */
+  lead: Array<{ at: number; lead: number }>;
+  a: number; b: number; leadShare: number; ms: number;
+}
+
+export function race(N: bigint, L: number, q: number, wasm: WasmEngine | null): RaceResult {
+  const t0 = performance.now();
+  const win = primeWindow(N, L, { wasm });
+  const start = modSmall(N, q);
+  const counts = new Float64Array(q);
+  const coprime: number[] = [];
+  for (let r = 0; r < q; r++) if (gcd(r, q) === 1) coprime.push(r);
+  // the classic race: non-residues (mod q) vs residues; for q = 4 that is 3 vs 1, for q = 3 it is 2 vs 1
+  const isSquare = new Uint8Array(q);
+  for (let x = 1; x < q; x++) if (gcd(x, q) === 1) isSquare[(x * x) % q] = 1;
+  const a = coprime.find((r) => !isSquare[r]) ?? coprime[coprime.length - 1];
+  const b = 1;
+  const samples = 400, step = Math.max(1, Math.floor(L / samples));
+  const lead: RaceResult['lead'] = [];
+  let ahead = 0, primes = 0, total = 0;
+  for (let i = 0; i < L; i++) {
+    if (win.isPrime[i]) {
+      const r = (start + i) % q;
+      counts[r]++; primes++;
+    }
+    if ((i + 1) % step === 0) {
+      const d = counts[a] - counts[b];
+      lead.push({ at: i + 1, lead: d }); total++; if (d > 0) ahead++;
+    }
+  }
+  const live = coprime.map((r) => counts[r]);
+  const inClasses = live.reduce((x, y) => x + y, 0);
+  const e = inClasses / coprime.length;
+  const chi2 = live.reduce((acc, c) => acc + (c - e) ** 2 / e, 0);
+  return {
+    N: N.toString(), L, q, primes, classes: coprime.map((r) => ({ r, count: counts[r] })),
+    chi2, dof: coprime.length - 1, lead, a, b, leadShare: total ? ahead / total : 0, ms: performance.now() - t0,
+  };
+}

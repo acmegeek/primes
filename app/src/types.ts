@@ -1,4 +1,4 @@
-export type LayoutId = 'ppr' | 'ppr-inverted' | 'ppr-mirror' | 'ppr-rays' | 'ppr-cone' | 'wrap' | 'ulam' | 'cylinder' | 'tetra';
+export type LayoutId = 'ppr' | 'ppr-inverted' | 'ppr-mirror' | 'ppr-rays' | 'ppr-cone' | 'wrap' | 'ulam' | 'cylinder' | 'tetra' | 'pyramid' | 'torus';
 export type ColorModeId = 'classic' | 'density' | 'explain' | 'spf' | 'residue' | 'residual';
 export type ShapeId = 'circle' | 'square' | 'hex';
 
@@ -33,6 +33,8 @@ export const LAYOUTS: Record<LayoutId, { label: string; family: 'ppr' | 'numbers
   'wrap': { label: 'Wrap by modulus m', family: 'numbers', hint: 'One integer per mark, m per row, column = n mod m. Shows the wheel.' },
   'ulam': { label: 'Ulam spiral', family: 'numbers', hint: 'One integer per mark on a square spiral; diagonals are quadratic polynomials.' },
   'cylinder': { label: '3-D cylinder wrap (mod m)', family: 'numbers', dims: 3, hint: 'Wrap by modulus m around a cylinder: residue classes become vertical lines, the seam disappears.' },
+  'pyramid': { label: '3-D square pyramid', family: 'numbers', dims: 3, hint: 'Consecutive integers stacked in square layers: layer k is a k × k square (1, 4, 9, … integers), filled row by row.' },
+  'torus': { label: '3-D torus (mod m)', family: 'numbers', dims: 3, hint: 'The cylinder wrap bent into a ring so its ends meet: m integers around the tube, successive turns around the ring. Residue classes become circles.' },
   'tetra': { label: '3-D tetrahedral stack', family: 'numbers', dims: 3, hint: 'Consecutive integers packed into a tetrahedron, layer k a triangle of k rows (k(k+1)/2 integers).' },
 };
 

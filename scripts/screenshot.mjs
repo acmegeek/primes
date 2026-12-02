@@ -63,6 +63,8 @@ await shot('11-cone-rotated', '?layout=ppr-cone&rows=120&density=76&color=classi
   await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 160, box.y + box.height / 2 + 90, { steps: 8 }); await page.mouse.up();
 });
 await shot('12-cylinder-30', '?layout=cylinder&count=1800&modulus=30&color=spf');
+await shot('15-torus-30', '?layout=torus&count=9000&modulus=30&color=spf');
+await shot('16-pyramid-seethrough', '?layout=pyramid&count=40000&modulus=30&color=density', async () => { await page.check('#see-through'); });
 await shot('13-tetra', '?layout=tetra&count=60000&modulus=30&color=density');
 
 // interaction checks
@@ -77,14 +79,14 @@ console.log('explain step -> rays: ok');
 // Lab: run every card and check each produced a verdict
 await page.goto(base + '?layout=ppr&rows=50&density=76#lab');
 await page.waitForSelector('#lab:not([hidden]) .lab-card');
-for (const id of ['predict', 'spectrum', 'symmetry', 'gaps', 'bench']) {
+for (const id of ['predict', 'spectrum', 'symmetry', 'gaps', 'race', 'bench']) {
   await page.click(`#lab-${id} button[type=submit]`);
   await page.waitForFunction((id) => { const b = document.querySelector(`#lab-${id} button[type=submit]`); return b && !b.disabled; }, id, { timeout: 120000 });
   const verdict = await page.textContent(`#lab-${id} .out`);
   if (/error|Error/.test(await page.innerHTML(`#lab-${id} .out`)) && !(await page.$(`#lab-${id} .out table`))) errors.push(`lab ${id}: ${verdict}`);
   console.log(`lab ${id}:`, (await page.$eval(`#lab-${id} .out`, (e) => (e.querySelector('.verdict') ?? e).textContent)).replace(/\s+/g, ' ').slice(0, 260));
 }
-await page.setViewportSize({ width: 1600, height: 2600 });
+await page.setViewportSize({ width: 1600, height: 3400 });
 await page.$eval('.lab-sheet', (e) => { e.style.maxHeight = 'none'; });
 await page.waitForTimeout(200);
 await page.screenshot({ path: 'screenshots-local/14-lab.png', fullPage: true });
