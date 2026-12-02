@@ -6,7 +6,7 @@
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 
-const base = process.argv[2] ?? 'http://localhost:5179/';
+const base = process.argv[2] ?? 'http://localhost:5179/primes/';
 const candidates = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium',
   'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean);
 const executablePath = candidates.find((p) => existsSync(p));

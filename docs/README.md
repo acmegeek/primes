@@ -59,6 +59,8 @@ See [02](02-what-the-pattern-is.md) for the full argument and its limits.
 | [05-performance.md](05-performance.md) | Engine plan: segmented sieve in Rust→WASM workers, BigInt Miller–Rabin windows, native/CUDA CLI, GPU rendering, budgets |
 | [06-ux-plan.md](06-ux-plan.md) | UXcalibur-based UX design: jobs, mental model, target experience, flows, states, accessibility, packets |
 | [07-architecture-and-roadmap.md](07-architecture-and-roadmap.md) | Stack, repository layout, phased milestones, success criteria, risks, and open questions |
+| [08-explainer-spec.md](08-explainer-spec.md) | Educational explainer: grade levels, glossary tooltips, guided story |
+| [deploy.md](deploy.md) | GitHub Pages: local checks and the steps to go live |
 | [progress.md](progress.md) | Build log: milestone and UX packet status, measurements, next steps |
 
 ## Reproduce the verification

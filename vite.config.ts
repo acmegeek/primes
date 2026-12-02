@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, 'app');
@@ -34,13 +34,30 @@ function legacyApp(): Plugin {
   };
 }
 
-export default defineConfig({
+
+/** Writes the GitHub Pages helpers into dist/: .nojekyll (don't run Jekyll) and 404.html (same as
+ *  index.html, so an unknown path under /primes/ still loads the app). */
+function pagesExtras(): Plugin {
+  let outDir = '';
+  return {
+    name: 'pages-extras',
+    configResolved(cfg) { outDir = resolve(cfg.root, cfg.build.outDir); },
+    closeBundle() {
+      if (!outDir || !existsSync(join(outDir, 'index.html'))) return;
+      writeFileSync(join(outDir, '.nojekyll'), '');
+      copyFileSync(join(outDir, 'index.html'), join(outDir, '404.html'));
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
   root,
-  base: './',
-  plugins: [legacyApp()],
+  // GitHub Pages serves the site at /primes/. Dev and unit tests stay at the server root.
+  base: process.env.VITE_BASE ?? (command === 'build' || mode === 'production' ? '/primes/' : '/'),
+  plugins: [legacyApp(), pagesExtras()],
   worker: { format: 'es' },
   build: { outDir: resolve(import.meta.dirname, 'dist'), emptyOutDir: true, target: 'es2022' },
   server: { port: 5178 },
   preview: { port: 5179 },
   test: { root: import.meta.dirname, include: ['tests/**/*.test.ts'] },
-});
+}));

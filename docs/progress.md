@@ -249,3 +249,16 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - **Check:** `pnpm check:layout` (`scripts/layout-lock.mjs`) — at 1280×800 and 390×844, after every layout,
   Story, Lab, Glossary, a level change and a tooltip, `scrollHeight <= innerHeight` and `scrollY === 0`.
   After scrolling Lab/Glossary/Explain to the bottom, the close button stays visible and clickable.
+
+### 2026-12-02: GitHub Pages deploy (docs/deploy.md)
+
+- Production Vite `base` is `/primes/`; `pnpm dev` and unit tests stay at `/`. The new app is the
+  site root; the 2018 app is at `/primes/legacy/`. The build writes `.nojekyll` and a `404.html`
+  fallback (a copy of the app).
+- `.github/workflows/pages.yml` runs on push to `master` and on `workflow_dispatch`: pnpm, Node 22,
+  `pnpm test`, `pnpm build`, then the official `configure-pages` / `upload-pages-artifact` /
+  `deploy-pages` actions. CI uses the committed `.wasm`, so it does not need Rust.
+- Local check: `pnpm build && pnpm check:pages` serves `dist/` under `/primes/` and checks assets,
+  the WASM engine, the Lab, the 404 fallback, and legacy.
+- Going live is a one-time Settings → Pages → Source: GitHub Actions, then a push. This commit does
+  not push and does not change any GitHub settings.

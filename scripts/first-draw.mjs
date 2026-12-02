@@ -1,7 +1,7 @@
 /** Cold vs warm draw time of a view in fresh headless pages. Usage: node scripts/first-draw.mjs [baseUrl] [runs] */
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
-const base = process.argv[2] ?? 'http://localhost:5179/';
+const base = process.argv[2] ?? 'http://localhost:5179/primes/';
 const runs = Number(process.argv[3] ?? 5);
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

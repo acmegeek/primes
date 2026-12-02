@@ -7,6 +7,7 @@ explanatory colour modes and a number inspector with factorisation.
 
 - **Run it:** `pnpm install` then `pnpm dev`, and open <http://localhost:5178/>.
 - **The 2018 app:** still available, untouched, at <http://localhost:5178/legacy/> (also in `legacy/`).
+- **GitHub Pages:** [docs/deploy.md](docs/deploy.md). After a push to `master` the site is at <https://acmegeek.github.io/primes/>; the 2018 app stays at `/primes/legacy/`.
 - **What the pattern is:** [docs/02-what-the-pattern-is.md](docs/02-what-the-pattern-is.md). In
   short, every blank cell is a column whose numbers all share a factor with the row length, and
   the near-mirror is gcd(r, y) = gcd(y − r, y).
@@ -18,7 +19,9 @@ explanatory colour modes and a number inspector with factorisation.
 | --- | --- |
 | `pnpm dev` | dev server on port 5178 (new app at `/`, 2018 app at `/legacy/`) |
 | `pnpm build` | type-check, then build to `dist/` (includes `dist/legacy/`) |
-| `pnpm preview` | serve the build on port 5179 |
+| `pnpm preview` | serve the production build at http://localhost:5179/primes/ |
+| `pnpm check:pages` | production-build check: serve `dist/` under `/primes/` and smoke-test WASM, Lab, and legacy |
+| `pnpm serve:pages` | serve `dist/` at http://127.0.0.1:4173/primes/ (run `pnpm build` first) |
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
