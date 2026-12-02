@@ -2,12 +2,29 @@
 import { DEFAULTS, LAYOUTS, type ColorModeId, type LayoutId, type ShapeId, type ViewParams } from './types';
 import { COLOR_MODES } from './colors';
 
+
+/** Canonical mark shape. Older URLs and bookmarks that said hex-flat or hex-pointy become Hex. */
+const SHAPE_ALIASES: Record<string, ShapeId> = {
+  circle: 'circle',
+  square: 'square',
+  hex: 'hex',
+  'hex-flat': 'hex',
+  'hex-pointy': 'hex',
+  flat: 'hex',
+  pointy: 'hex',
+};
+
+export function parseShape(value: string | null | undefined): ShapeId | undefined {
+  if (!value) return undefined;
+  return SHAPE_ALIASES[value.trim().toLowerCase()];
+}
+
 export function readUrl(search = location.search): ViewParams {
   const q = new URLSearchParams(search);
   const p: ViewParams = { ...DEFAULTS };
   const lay = q.get('layout'); if (lay && lay in LAYOUTS) p.layout = lay as LayoutId;
   const col = q.get('color'); if (col && col in COLOR_MODES) p.color = col as ColorModeId;
-  const sh = q.get('shape'); if (sh === 'circle' || sh === 'square' || sh === 'hex' || sh === 'hex-flat') p.shape = sh as ShapeId;
+  const sh = parseShape(q.get('shape')); if (sh) p.shape = sh;
   const int = (k: keyof ViewParams) => { const v = q.get(k); if (v !== null && /^\d+$/.test(v)) (p[k] as number) = Number(v); };
   int('rows'); int('density'); int('modulus'); int('count');
   const st = q.get('start'); if (st && /^\d+$/.test(st)) p.start = st;

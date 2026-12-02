@@ -271,14 +271,11 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Sam's feedback: the Hexes option looked like spaced circles, not a tiling. The marks were
   regular-ish pointy hexes drawn inside a square of side `cell` with a 6% gap, while the triangle's
   row pitch stayed at the 2018 value of `0.89 × cell`. Neighbours therefore never shared an edge.
-- **Hex (pointy)** is now a true honeycomb on the triangle's half-offset rows: column pitch = hex
+- **Hex** is now a true pointy-top honeycomb on the triangle's half-offset rows: column pitch = hex
   width, row pitch = √3/2 × cell (replacing 0.89), and hexes sized so neighbours share an edge with
-  a 1% hairline for antialiasing. This is the compact, readable packing — pointy-top is the
-  orientation that tiles horizontal rows (neighbours in a row share a vertical edge).
-- **Hex (flat)** is the same centres with each hex rotated 90° (flat on top), so the triangle's
-  rows stay straight. It is offered for comparison; because the lattice is the pointy-top one, flats
-  nearly meet vertically and vertices nearly meet horizontally, with a small diagonal gap. It is
-  not as tight as pointy.
+  a 1% hairline for antialiasing. Pointy-top is the orientation that tiles those horizontal rows
+  (neighbours in a row share a vertical edge). A brief flat-top option was tried and dropped; the
+  control is just Hex, Circles and Squares. URLs that still say `hex-flat` or `hex-pointy` load as Hex.
 - Hover, hit-testing, zoom-to-fit and PNG export follow the new geometry. Switching into or out of
-  a hex mode repacks positions without re-sieving. Circles and squares are unchanged.
+  hex mode repacks positions without re-sieving. Circles and squares are unchanged.
 

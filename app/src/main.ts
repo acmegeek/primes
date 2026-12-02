@@ -16,7 +16,7 @@ import { mountLab, runLabCard } from './ui/lab';
 import { bootLevel } from './edu/levels';
 import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
 import type { Show } from './edu/story';
-import { HAIRLINE, hexCorners, hexOrient, hexTiles, isHex } from './render/hex';
+import { HAIRLINE, hexCorners, hexTiles, isHex } from './render/hex';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -116,7 +116,7 @@ function buildControls() {
     colors.append(l);
   }
   const shapes = $('shapes');
-  for (const [id, label, title] of [['circle', 'Circles', 'Round marks'], ['square', 'Squares', 'Square marks'], ['hex', 'Hex (pointy)', 'Edge-to-edge honeycomb, pointy top — the tightest packing of the triangle\u2019s rows'], ['hex-flat', 'Hex (flat)', 'Same centres, hexes rotated so a flat sits on top']] as const) {
+  for (const [id, label, title] of [['circle', 'Circles', 'Round marks'], ['hex', 'Hex', 'Edge-to-edge honeycomb on the triangle\u2019s half-offset rows'], ['square', 'Squares', 'Square marks']] as const) {
     const l = document.createElement('label');
     l.innerHTML = `<input type="radio" name="shape" value="${id}"> ${label}`;
     l.title = title;
@@ -294,7 +294,7 @@ function drawOverlay() {
     ctx.beginPath();
     if (isHex(params.shape) && !scene!.pz) {
       const cx = view!.x[i], cy = view!.y[i];
-      const corners = hexCorners(cx, cy, scene!.size[i], hexOrient(params.shape), hexTiles(params.layout, params.shape), HAIRLINE);
+      const corners = hexCorners(cx, cy, scene!.size[i], hexTiles(params.layout, params.shape), HAIRLINE);
       for (let k = 0; k < 6; k++) {
         const vx = corners[k][0] - cx, vy = corners[k][1] - cy;
         const m = 1 + 2 / Math.max(1e-6, Math.hypot(vx, vy) * t.k); // 2 css px just outside the mark

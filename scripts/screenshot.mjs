@@ -43,8 +43,7 @@ await shot('03-rays-residue', '?layout=ppr-rays&rows=200&density=100&color=resid
 await shot('04-wrap-spf', '?layout=wrap&count=1440&modulus=30&color=spf');
 await shot('05-ulam', '?layout=ulam&count=250000&modulus=6&color=density');
 await shot('06-mirror-hex', '?layout=ppr-mirror&rows=80&density=76&color=classic&shape=hex&axis=1');
-await shot('06b-hex-pointy-50x76', '?layout=ppr&rows=50&density=76&color=classic&shape=hex');
-await shot('06c-hex-flat-50x76', '?layout=ppr&rows=50&density=76&color=classic&shape=hex-flat');
+await shot('06b-hex-50x76', '?layout=ppr&rows=50&density=76&color=classic&shape=hex');
 await shot('07-classic-at-1e12', '?layout=ppr&rows=50&density=76&start=1000000000000&color=classic', async () => {
   await page.evaluate(() => {
     const s = window.__ppr.scene; const y = 20, base = y * (y - 1) / 2;

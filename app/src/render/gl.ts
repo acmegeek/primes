@@ -35,7 +35,7 @@ precision highp float;
 in vec2 v_uv;
 in vec4 v_color;
 in float v_px;
-uniform int u_shape;   // 0 circle, 1 square, 2 pointy hex, 3 flat hex
+uniform int u_shape;   // 0 circle, 1 square, 2 hexagon (pointy-top)
 uniform bool u_solid;  // depth-tested 3-D: no soft edges (they would punch halos into the depth buffer)
 out vec4 outColor;
 void main() {
@@ -44,12 +44,9 @@ void main() {
   if (u_shape == 0) d = length(v_uv);
   else if (u_shape == 1) d = max(abs(v_uv.x), abs(v_uv.y));
   else {
+    // Regular pointy-top hex in a square whose side is the vertex-to-vertex diameter.
     vec2 q = abs(v_uv);
-    // Regular hex in a square whose side is the vertex-to-vertex diameter.
-    // Pointy: vertices at (0, ±1); flat: vertices at (±1, 0).
-    d = u_shape == 2
-      ? max(q.x * 1.1547005, q.x * 0.5773503 + q.y)
-      : max(q.y * 1.1547005, q.y * 0.5773503 + q.x);
+    d = max(q.x * 1.1547005, q.x * 0.5773503 + q.y);
   }
   float a = v_px < 3.0 ? 1.0 : 1.0 - smoothstep(1.0 - aa, 1.0, d);
   if (u_solid) { if (d > 1.0 || v_color.a < 0.01) discard; a = 1.0; }
@@ -75,7 +72,7 @@ export class MarkRenderer {
   private depth = false;
   private u: Record<string, WebGLUniformLocation | null> = {};
   shape: ShapeId = 'circle';
-  /** When true, pointy hexes are sized to tile the triangle's half-offset rows. */
+  /** When true, hexes are sized to tile the triangle's half-offset rows. */
   tileHex = false;
   background: [number, number, number] = [1, 1, 1];
 
@@ -153,7 +150,7 @@ export class MarkRenderer {
     gl.uniform2f(this.u.u_scale, t.k, t.k);
     gl.uniform2f(this.u.u_trans, t.x, t.y);
     gl.uniform2f(this.u.u_view, w, h);
-    const shapeId = this.shape === 'circle' ? 0 : this.shape === 'square' ? 1 : this.shape === 'hex-flat' ? 3 : 2;
+    const shapeId = this.shape === 'circle' ? 0 : this.shape === 'square' ? 1 : 2;
     gl.uniform1i(this.u.u_shape, shapeId);
     gl.uniform1f(this.u.u_gap, this.shape === 'circle' ? 0.0 : this.shape === 'square' ? 0.06 : HAIRLINE);
     const [qx, qy] = isHex(this.shape) ? hexQuadScale(this.shape, this.tileHex) : [1, 1];

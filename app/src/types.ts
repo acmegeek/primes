@@ -1,6 +1,6 @@
 export type LayoutId = 'ppr' | 'ppr-inverted' | 'ppr-mirror' | 'ppr-rays' | 'ppr-cone' | 'wrap' | 'ulam' | 'cylinder' | 'tetra' | 'pyramid' | 'torus';
 export type ColorModeId = 'classic' | 'density' | 'explain' | 'spf' | 'residue' | 'residual';
-export type ShapeId = 'circle' | 'square' | 'hex' | 'hex-flat';
+export type ShapeId = 'circle' | 'square' | 'hex';
 
 export interface ViewParams {
   layout: LayoutId;
