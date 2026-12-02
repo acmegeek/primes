@@ -7,6 +7,7 @@ interface Exports {
   pe_prime_window(start: bigint, len: number, out: number): number;
   pe_spf_window(start: bigint, len: number, limit: number, out: number): void;
   pe_is_prime(n: bigint): number;
+  pe_ppr_counts(start: bigint, density: number, y0: number, y1: number, out: number): bigint;
 }
 
 export const U64_MAX = (1n << 64n) - 1n;
@@ -17,7 +18,12 @@ export interface WasmEngine {
   /** Smallest prime factor <= limit, 0 if none. */
   spfWindow(start: bigint, len: number, limit: number): Uint32Array;
   isPrime(n: bigint): boolean;
+  /** Classic-triangle cell counts for rows y0..y1, aggregated inside WASM (one u32 per cell). */
+  pprCounts(start: bigint, density: number, y0: number, y1: number): { counts: Uint32Array; primes: number };
 }
+
+/** Cells in rows y0..y1 of the triangle (row y has y cells). */
+export const pprCells = (y0: number, y1: number) => (y1 * (y1 - 1)) / 2 - (y0 * (y0 - 1)) / 2;
 
 export async function loadWasmEngine(source: BufferSource | Response | Promise<Response>): Promise<WasmEngine> {
   let instance: WebAssembly.Instance;
@@ -53,5 +59,18 @@ export async function loadWasmEngine(source: BufferSource | Response | Promise<R
       } finally { ex.pe_free(raw, bytes); }
     },
     isPrime(n) { return ex.pe_is_prime(n) === 1; },
+    pprCounts(start, density, y0, y1) {
+      const n = pprCells(y0, y1);
+      const bytes = n * 4 + 4;
+      const raw = ex.pe_alloc(bytes);
+      const ptr = (raw + 3) & ~3;
+      try {
+        const total = BigInt.asUintN(64, ex.pe_ppr_counts(start, density, y0, y1, ptr));
+        if (total === (1n << 64n) - 1n) throw new Error('window out of range');
+        const counts = new Uint32Array(n);
+        counts.set(new Uint32Array(ex.memory.buffer, ptr, n));
+        return { counts, primes: Number(total) };
+      } finally { ex.pe_free(raw, bytes); }
+    },
   };
 }

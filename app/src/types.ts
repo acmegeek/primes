@@ -70,5 +70,5 @@ export interface Scene {
   spf: Uint32Array;
   /** expected primes under the gcd/wheel + prime-number-theorem model */
   expected: Float32Array;
-  stats: { integers: number; primes: number; sieveMs: number; layoutMs: number; method: string; engine: 'wasm' | 'js'; certain: boolean; maxNumber: string };
+  stats: { integers: number; primes: number; sieveMs: number; layoutMs: number; method: string; engine: 'wasm' | 'js'; certain: boolean; maxNumber: string; workers?: number };
 }

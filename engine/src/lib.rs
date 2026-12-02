@@ -361,6 +361,48 @@ pub fn spf_window(start: u64, limit: u32, out: &mut [u32]) {
     });
 }
 
+/// Classic-triangle aggregation done next to the sieve, so the browser receives one u32 per cell
+/// instead of one byte per integer. Rows y0..y1 (row y = `density * y` integers starting at offset
+/// `density * y * (y - 1) / 2`, cell x = column x). `out` holds y1(y1-1)/2 - y0(y0-1)/2 cells.
+/// Returns the number of primes, or None if the window passes 2^64.
+pub fn ppr_counts(start: u64, density: u32, y0: u32, y1: u32, out: &mut [u32]) -> Option<u64> {
+    const BATCH: u64 = 1 << 21; // integers sieved per pass (2 MB of scratch)
+    let d = density as u64;
+    let row_off = |y: u64| d * y * (y.saturating_sub(1)) / 2;
+    let mut buf: Vec<u8> = Vec::new();
+    let mut total = 0u64;
+    let mut cell = 0usize;
+    let mut y = y0.max(1) as u64;
+    let y1 = y1 as u64;
+    out.fill(0);
+    while y < y1 {
+        // take whole rows until the batch is full (at least one row)
+        let mut yb = y + 1;
+        while yb < y1 && row_off(yb + 1) - row_off(y) <= BATCH {
+            yb += 1;
+        }
+        let off = row_off(y);
+        let len = (row_off(yb) - off) as usize;
+        buf.resize(len, 0);
+        let s = start.checked_add(off)?;
+        total += prime_window(s, &mut buf)? as u64;
+        for yy in y..yb {
+            let ro = (row_off(yy) - off) as usize;
+            let w = yy as usize;
+            let cells = &mut out[cell..cell + w];
+            for k in 0..density as usize {
+                let row = &buf[ro + k * w..ro + (k + 1) * w];
+                for (c, &b) in cells.iter_mut().zip(row) {
+                    *c += b as u32;
+                }
+            }
+            cell += w;
+        }
+        y = yb;
+    }
+    Some(total)
+}
+
 // ------------------------------------------------------------------------ C ABI
 
 #[no_mangle]
@@ -392,6 +434,17 @@ pub unsafe extern "C" fn pe_prime_window(start: u64, len: u32, out: *mut u8) -> 
 pub unsafe extern "C" fn pe_spf_window(start: u64, len: u32, limit: u32, out: *mut u32) {
     let s = std::slice::from_raw_parts_mut(out, len as usize);
     spf_window(start, limit, s);
+}
+
+/// # Safety
+/// `out` must point to the right number of writable, 4-byte aligned u32 cells (see `ppr_counts`).
+/// Returns the prime count, or u64::MAX on error.
+#[no_mangle]
+pub unsafe extern "C" fn pe_ppr_counts(start: u64, density: u32, y0: u32, y1: u32, out: *mut u32) -> u64 {
+    let (a, b) = (y0.max(1) as usize, y1.max(1) as usize);
+    let n = b * (b - 1) / 2 - a * (a - 1) / 2;
+    let s = std::slice::from_raw_parts_mut(out, n);
+    ppr_counts(start, density, y0, y1, s).unwrap_or(u64::MAX)
 }
 
 #[no_mangle]
@@ -440,6 +493,39 @@ mod tests {
         }
         assert!(is_prime_u64((1u64 << 61) - 1));
         assert!(!is_prime_u64(3825123056546413051));
+    }
+
+    #[test]
+    fn ppr_counts_match_direct() {
+        let (d, r) = (7u32, 60u32);
+        let total_len = (d as u64 * r as u64 * (r as u64 - 1) / 2) as usize;
+        for start in [1u64, 1_000_000_007, 500_000_000_000_000] {
+            let mut win = vec![0u8; total_len];
+            prime_window(start, &mut win).unwrap();
+            let n = (r * (r - 1) / 2) as usize;
+            let mut want = vec![0u32; n];
+            let mut idx = 0;
+            for y in 1..r as usize {
+                let off = d as usize * y * (y - 1) / 2;
+                for k in 0..d as usize {
+                    for x in 0..y {
+                        want[idx + x] += win[off + k * y + x] as u32;
+                    }
+                }
+                idx += y;
+            }
+            // whole triangle, and split into two row ranges
+            let mut got = vec![0u32; n];
+            ppr_counts(start, d, 1, r, &mut got).unwrap();
+            assert_eq!(got, want);
+            let split = 37u32;
+            let na = (split * (split - 1) / 2) as usize;
+            let (mut a, mut b) = (vec![0u32; na], vec![0u32; n - na]);
+            ppr_counts(start, d, 1, split, &mut a).unwrap();
+            ppr_counts(start, d, split, r, &mut b).unwrap();
+            a.extend(b);
+            assert_eq!(a, want);
+        }
     }
 
     #[test]

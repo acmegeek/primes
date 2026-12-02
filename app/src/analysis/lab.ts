@@ -297,6 +297,19 @@ export function benchmark(wasm: WasmEngine | null, heavy = true): BenchRow[] {
     ['10⁵ at 10¹⁸ (Miller–Rabin)', 10n ** 18n, 100_000],
   ];
   const rows: BenchRow[] = [];
+  // the classic triangle end to end: JS sieve + JS aggregation vs WASM sieve + aggregation in WASM
+  for (const [label, R] of (heavy ? [['triangle 300 × 100, cell counts', 300], ['triangle 1000 × 100, cell counts', 1000]] : [['triangle 300 × 100, cell counts', 300]]) as Array<[string, number]>) {
+    const p = { ...DEFAULTS, rows: R, density: 100 };
+    let t = performance.now();
+    const js = buildScene(p, undefined, null); const jsMs = performance.now() - t;
+    let wasmMs: number | null = null, agree: boolean | null = null;
+    if (wasm) {
+      t = performance.now();
+      const w = wasm.pprCounts(1n, 100, 1, R); wasmMs = performance.now() - t;
+      agree = w.counts.every((v, i) => v === js.primes[i]);
+    }
+    rows.push({ label, start: '1', length: (100 * R * (R - 1)) / 2, jsMs, wasmMs, primes: js.stats.primes, agree });
+  }
   for (const [label, start, len] of heavy ? cases : cases.filter((c) => c[2] <= 4_485_000)) {
     const time = (f: () => Uint8Array) => { const t = performance.now(); const r = f(); return { ms: performance.now() - t, r }; };
     const js = time(() => primeWindow(start, len, {}).isPrime);

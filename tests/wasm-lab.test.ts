@@ -6,6 +6,8 @@ import { buildScene } from '../app/src/layouts';
 import { DEFAULTS } from '../app/src/types';
 import * as lab from '../app/src/analysis/lab';
 import { fft } from '../app/src/analysis/fft';
+import { splitRows } from '../app/src/math/pool';
+import { pprCells } from '../app/src/math/wasm';
 
 let wasm: WasmEngine;
 beforeAll(async () => { wasm = await loadWasmEngine(readFileSync('app/src/wasm/primes_engine.wasm')); });
@@ -33,6 +35,26 @@ describe('Rust/WASM engine agrees with the TypeScript sieve', () => {
     const js = primeWindow(10n ** 9n, 50_000, { spf: true });
     const w = primeWindow(10n ** 9n, 50_000, { wasm, spf: true });
     expect(Array.from(w.spf!)).toEqual(Array.from(js.spf!));
+  });
+  it.each([['1', 150, 60], ['1000000000000', 90, 40], ['500000000000000', 40, 20], ['18446744073709000000', 30, 10]])('triangle counts aggregated in WASM match JS (start %s)', (start, rows, density) => {
+    const p = { ...DEFAULTS, rows, density, start };
+    const js = buildScene(p, undefined, null);
+    const w = buildScene(p, undefined, wasm);
+    expect(Array.from(w.primes)).toEqual(Array.from(js.primes));
+    expect(w.stats.primes).toBe(js.stats.primes);
+    // banded, as the worker pool does it
+    const bands = splitRows(rows, 5);
+    const out = new Uint32Array(pprCells(1, rows));
+    let total = 0;
+    for (let i = 0; i + 1 < bands.length; i++) { const r = wasm.pprCounts(BigInt(start), density, bands[i], bands[i + 1]); out.set(r.counts, pprCells(1, bands[i])); total += r.primes; }
+    expect(Array.from(out)).toEqual(Array.from(js.primes));
+    expect(total).toBe(js.stats.primes);
+  });
+  it('splitRows balances integers', () => {
+    const b = splitRows(1000, 4);
+    expect(b[0]).toBe(1); expect(b.at(-1)).toBe(1000);
+    const sizes = b.slice(1).map((y, i) => y * (y - 1) - b[i] * (b[i] - 1));
+    expect(Math.max(...sizes) / Math.min(...sizes)).toBeLessThan(1.05);
   });
   it('scenes are identical with and without WASM', () => {
     const p = { ...DEFAULTS, rows: 120, density: 50 };

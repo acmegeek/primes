@@ -6,6 +6,14 @@ import type { Scene, ViewParams } from './types';
 import { loadWasmEngine, type WasmEngine } from './math/wasm';
 import wasmUrl from './wasm/primes_engine.wasm?url';
 import * as lab from './analysis/lab';
+import { SievePool } from './math/pool';
+import { LAYOUTS } from './types';
+import { windowLength, type PprCounts } from './layouts';
+
+/** Parallel sieve helpers for big triangles (nested workers, each with its own WASM instance). */
+const POOL_SIZE = Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+const PARALLEL_MIN = 20_000_000;   // smaller windows are faster on one thread
+let pool: SievePool | null = null;
 
 /** Rust engine; scenes fall back to the TypeScript sieve if it fails to load. */
 let wasm: WasmEngine | null = null;
@@ -45,6 +53,8 @@ export type WorkerResponse =
   | { type: 'error'; id: number; message: string };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
+// warm the helpers in the background so the first big triangle doesn't pay for worker start-up
+wasmReady.then(() => setTimeout(() => { if (wasm && typeof Worker !== 'undefined') { pool ??= new SievePool(POOL_SIZE); pool.warm(); } }, 300));
 
 ctx.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   const msg = ev.data;
@@ -52,10 +62,20 @@ ctx.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   try {
     if (msg.type === 'scene') {
       let last = 0;
-      const scene = buildScene(msg.params, (f) => {
+      const progress = (f: number) => {
         const now = performance.now();
         if (now - last > 80) { last = now; ctx.postMessage({ type: 'progress', id: msg.id, fraction: f } satisfies WorkerResponse); }
-      }, wasm);
+      };
+      const p = msg.params;
+      let pre: PprCounts | undefined;
+      const L = windowLength(p);
+      if (wasm && typeof Worker !== 'undefined' && LAYOUTS[p.layout]?.family === 'ppr' && L >= PARALLEL_MIN && BigInt(p.start) + BigInt(L) < 1n << 64n) {
+        try {
+          pool ??= new SievePool(POOL_SIZE);
+          pre = await pool.pprCounts(BigInt(p.start), p.density, p.rows, progress);
+        } catch (e) { console.warn('parallel sieve failed, using one thread:', e); pool = null; }
+      }
+      const scene = buildScene(p, progress, wasm, pre);
       const transfer = [scene.px, scene.py, scene.size, scene.primes, scene.offset, scene.stride, scene.row, scene.col,
         scene.residue, scene.modulus, scene.g, scene.spf, scene.expected, ...(scene.pz ? [scene.pz] : [])].map((a) => a.buffer as ArrayBuffer);
       ctx.postMessage({ type: 'scene', id: msg.id, scene } satisfies WorkerResponse, transfer);

@@ -27,12 +27,30 @@ export function windowLength(p: ViewParams): number {
   return LAYOUTS[p.layout].family === 'ppr' ? pprRowStart(p.rows, p.density) : p.count;
 }
 
-export function buildScene(p: ViewParams, onProgress?: (f: number) => void, wasm: WasmEngine | null = null): Scene {
+/** Triangle cell counts computed elsewhere (WASM, possibly split across workers). */
+export interface PprCounts { counts: Uint32Array; primes: number; ms: number; engine: 'wasm' | 'js'; method: string; workers: number }
+
+export function buildScene(p: ViewParams, onProgress?: (f: number) => void, wasm: WasmEngine | null = null, pre?: PprCounts): Scene {
   const err = validate(p);
   if (err) throw new Error(err);
   const start = BigInt(p.start);
   const L = windowLength(p);
   const isNumbers = LAYOUTS[p.layout].family === 'numbers';
+  if (!isNumbers && !pre && wasm && start + BigInt(L) < (1n << 64n)) {
+    // single-thread fast path: aggregate inside WASM, skip the per-integer byte array
+    const t = performance.now();
+    const r = wasm.pprCounts(start, p.density, 1, p.rows);
+    pre = { counts: r.counts, primes: r.primes, ms: performance.now() - t, engine: 'wasm', method: start + BigInt(L) <= 4n * 10n ** 14n ? 'exact' : 'presieve+miller-rabin', workers: 1 };
+  }
+  if (pre && !isNumbers) {
+    const t1 = performance.now();
+    const scene = buildPpr(p, start, null, pre.counts);
+    scene.stats = {
+      integers: L, primes: pre.primes, sieveMs: pre.ms, layoutMs: performance.now() - t1,
+      method: pre.method, engine: pre.engine, certain: true, maxNumber: (start + BigInt(L) - 1n).toString(), workers: pre.workers,
+    };
+    return scene;
+  }
   const win = primeWindow(start, L, { onProgress, wasm, spf: isNumbers });
   const t1 = performance.now();
   const scene = LAYOUTS[p.layout].family === 'ppr' ? buildPpr(p, start, win.isPrime) : buildNumbers(p, start, win.isPrime, win.spf);
@@ -57,7 +75,7 @@ function alloc(p: ViewParams, family: 'ppr' | 'numbers', n: number, perCell: num
 }
 
 /** The 2018 algorithm, generalised to any start: row y = block of D*y integers, cell x = column x. */
-function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array): Scene {
+function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, counts?: Uint32Array): Scene {
   const R = p.rows, D = p.density;
   const n = R * (R - 1) / 2;
   const sc = alloc(p, 'ppr', n, D);
@@ -67,9 +85,10 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array): Scene {
     const off = pprRowStart(y, D);
     const base = idx;
     // count primes per column: block is D rows of y integers
-    for (let k = 0; k < D; k++) {
+    if (counts) sc.primes.set(counts.subarray(base, base + y), base);
+    else for (let k = 0; k < D; k++) {
       const o = off + k * y;
-      for (let x = 0; x < y; x++) if (isPrime[o + x]) sc.primes[base + x]++;
+      for (let x = 0; x < y; x++) if (isPrime![o + x]) sc.primes[base + x]++;
     }
     const rowStartMod = modSmall(start + BigInt(off), y);
     const phiRatio = y / eulerPhi(y);

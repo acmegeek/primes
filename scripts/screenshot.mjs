@@ -53,6 +53,13 @@ await shot('07-classic-at-1e12', '?layout=ppr&rows=50&density=76&start=100000000
   await page.waitForSelector('#numcard .big', { timeout: 10000 });
 });
 await shot('08-big-1000x100', '?layout=ppr&rows=1000&density=100&color=density');
+// warm repeat: switch away and back with the preset chips
+await page.click('button.chip:text-is("300 × 100")');
+await page.waitForFunction(() => window.__ppr.scene?.params.rows === 300);
+await page.click('button.chip:text-is("1000 × 100")');
+await page.waitForFunction(() => window.__ppr.scene?.params.rows === 1000);
+await page.waitForTimeout(300);
+console.log('08b-big-1000x100 (warm):', await page.textContent('#status'));
 const engineUsed = await page.evaluate(() => window.__ppr.scene.stats.engine);
 console.log('engine:', engineUsed);
 if (engineUsed !== 'wasm') errors.push('Rust/WASM engine did not load (engine = ' + engineUsed + ')');

@@ -164,7 +164,7 @@ async function load() {
     recolor(false);
     fit();
     const st = s.stats;
-    setStatus(`${st.integers.toLocaleString()} integers (to ${shortNum(st.maxNumber)}) · ${st.primes.toLocaleString()} primes · sieve ${st.sieveMs.toFixed(0)} ms${st.method === 'exact' ? '' : ' (Miller–Rabin)'} · layout ${st.layoutMs.toFixed(0)} ms · ${s.cells.toLocaleString()} marks · total ${total.toFixed(0)} ms`);
+    setStatus(`${st.integers.toLocaleString()} integers (to ${shortNum(st.maxNumber)}) · ${st.primes.toLocaleString()} primes · ${st.engine === 'wasm' ? 'Rust/WASM' : 'JS'}${st.workers && st.workers > 1 ? ` × ${st.workers} workers` : ''} sieve ${st.sieveMs.toFixed(0)} ms${st.method === 'exact' ? '' : ' (Miller–Rabin)'} · layout ${st.layoutMs.toFixed(0)} ms · ${s.cells.toLocaleString()} marks · total ${total.toFixed(0)} ms`);
     showInspector();
   } catch (e) {
     if ((e as Error).message === 'cancelled') return;
