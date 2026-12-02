@@ -1,0 +1,308 @@
+{
+  "rows=50,D=76": {
+    "mechanism": {
+      "cells": 1225,
+      "max_number": 93100,
+      "blank_cells": 471,
+      "blank_and_gcd_gt1": 471,
+      "gcd_gt1_but_has_prime": 0,
+      "blank_but_coprime": 0,
+      "start_residue_always_1_for_y_ge_2": true,
+      "start_residue_rule_holds": true,
+      "right_edge_cells_blank": true
+    },
+    "models": {
+      "flat (1/ln n, no sieve)": {
+        "R2": 0.015878166988800846,
+        "pearson_r": 0.12678956836434405,
+        "blank_cells": 471,
+        "blank_explained": 0,
+        "blank_recall": 0.0,
+        "dead_precision": 0.0,
+        "dispersion": 7.044510141756127
+      },
+      "sieve p<=7 (wheel 210)": {
+        "R2": 0.9085351918005643,
+        "pearson_r": 0.9531830567631661,
+        "blank_cells": 471,
+        "blank_explained": 449,
+        "blank_recall": 0.9532908704883227,
+        "dead_precision": 1.0,
+        "dispersion": 0.7006052613683702
+      },
+      "sieve p<=31": {
+        "R2": 0.9563327080243796,
+        "pearson_r": 0.9779301553581878,
+        "blank_cells": 471,
+        "blank_explained": 467,
+        "blank_recall": 0.9915074309978769,
+        "dead_precision": 1.0,
+        "dispersion": 0.3471146185424065
+      },
+      "gcd(column, row length y) only": {
+        "R2": 0.947693387250822,
+        "pearson_r": 0.9735167718852848,
+        "blank_cells": 471,
+        "blank_explained": 471,
+        "blank_recall": 1.0,
+        "dead_precision": 1.0,
+        "dispersion": 0.4032037899164623
+      },
+      "sieve p<=31 + gcd(column,y)": {
+        "R2": 0.9589386203403605,
+        "pearson_r": 0.9792567359174967,
+        "blank_cells": 471,
+        "blank_explained": 471,
+        "blank_recall": 1.0,
+        "dead_precision": 1.0,
+        "dispersion": 0.31457816806759503
+      }
+    },
+    "symmetry": {
+      "residue_mirror": {
+        "blank_agree": 1175,
+        "pairs": 1175,
+        "count_corr": 0.9448401719260812,
+        "blank_agree_frac": 1.0,
+        "mean_abs_diff_live": 2.348404255319149
+      },
+      "geometric_mirror": {
+        "blank_agree": 542,
+        "pairs": 1222,
+        "count_corr": -0.537036159445947,
+        "blank_agree_frac": 0.44353518821603927,
+        "mean_abs_diff_live": 1.8786407766990292
+      }
+    }
+  },
+  "rows=300,D=100": {
+    "mechanism": {
+      "cells": 44850,
+      "max_number": 4485000,
+      "blank_cells": 17534,
+      "blank_and_gcd_gt1": 17532,
+      "gcd_gt1_but_has_prime": 0,
+      "blank_but_coprime": 2,
+      "start_residue_always_1_for_y_ge_2": true,
+      "start_residue_rule_holds": true,
+      "right_edge_cells_blank": true
+    },
+    "models": {
+      "flat (1/ln n, no sieve)": {
+        "R2": 0.0070974823278813215,
+        "pearson_r": 0.08426383189385488,
+        "blank_cells": 17534,
+        "blank_explained": 0,
+        "blank_recall": 0.0,
+        "dead_precision": 0.0,
+        "dispersion": 7.063745280533989
+      },
+      "sieve p<=7 (wheel 210)": {
+        "R2": 0.8688110470728521,
+        "pearson_r": 0.9321042647768153,
+        "blank_cells": 17534,
+        "blank_explained": 16661,
+        "blank_recall": 0.9502110185924489,
+        "dead_precision": 1.0,
+        "dispersion": 0.9072386500842093
+      },
+      "sieve p<=31": {
+        "R2": 0.9237504247386077,
+        "pearson_r": 0.9611225526736696,
+        "blank_cells": 17534,
+        "blank_explained": 17361,
+        "blank_recall": 0.990133455001711,
+        "dead_precision": 1.0,
+        "dispersion": 0.5556007615586124
+      },
+      "gcd(column, row length y) only": {
+        "R2": 0.9259954454819909,
+        "pearson_r": 0.9622903688825083,
+        "blank_cells": 17534,
+        "blank_explained": 17532,
+        "blank_recall": 0.9998859358959735,
+        "dead_precision": 1.0,
+        "dispersion": 0.5460052485428023
+      },
+      "sieve p<=31 + gcd(column,y)": {
+        "R2": 0.9330568167571502,
+        "pearson_r": 0.9659636263853048,
+        "blank_cells": 17534,
+        "blank_explained": 17532,
+        "blank_recall": 0.9998859358959735,
+        "dead_precision": 1.0,
+        "dispersion": 0.49354426813620894
+      }
+    },
+    "symmetry": {
+      "residue_mirror": {
+        "blank_agree": 44546,
+        "pairs": 44550,
+        "count_corr": 0.9248167044291833,
+        "blank_agree_frac": 0.9999102132435466,
+        "mean_abs_diff_live": 2.7446543643819568
+      },
+      "geometric_mirror": {
+        "blank_agree": 19265,
+        "pairs": 44847,
+        "count_corr": -0.5337978966489425,
+        "blank_agree_frac": 0.42957165473721765,
+        "mean_abs_diff_live": 2.382703298216622
+      }
+    }
+  },
+  "rows=1000,D=100": {
+    "mechanism": {
+      "cells": 499500,
+      "max_number": 49950000,
+      "blank_cells": 195766,
+      "blank_and_gcd_gt1": 195708,
+      "gcd_gt1_but_has_prime": 0,
+      "blank_but_coprime": 58,
+      "start_residue_always_1_for_y_ge_2": true,
+      "start_residue_rule_holds": true,
+      "right_edge_cells_blank": true
+    },
+    "models": {
+      "flat (1/ln n, no sieve)": {
+        "R2": 0.004704539408826203,
+        "pearson_r": 0.06859088754593949,
+        "blank_cells": 195766,
+        "blank_explained": 0,
+        "blank_recall": 0.0,
+        "dead_precision": 0.0,
+        "dispersion": 6.247783129696758
+      },
+      "sieve p<=7 (wheel 210)": {
+        "R2": 0.8480157094177647,
+        "pearson_r": 0.920877703589148,
+        "blank_cells": 195766,
+        "blank_explained": 186279,
+        "blank_recall": 0.9515390823738545,
+        "dead_precision": 1.0,
+        "dispersion": 0.9142298199088474
+      },
+      "sieve p<=31": {
+        "R2": 0.9022495230785509,
+        "pearson_r": 0.9498681737674202,
+        "blank_cells": 195766,
+        "blank_explained": 193811,
+        "blank_recall": 0.9900135876505624,
+        "dead_precision": 1.0,
+        "dispersion": 0.6167728626686516
+      },
+      "gcd(column, row length y) only": {
+        "R2": 0.9059217175331862,
+        "pearson_r": 0.9517992248464798,
+        "blank_cells": 195766,
+        "blank_explained": 195708,
+        "blank_recall": 0.9997037279200678,
+        "dead_precision": 1.0,
+        "dispersion": 0.6059278809292192
+      },
+      "sieve p<=31 + gcd(column,y)": {
+        "R2": 0.9129233391352186,
+        "pearson_r": 0.9555014177976776,
+        "blank_cells": 195766,
+        "blank_explained": 195708,
+        "blank_recall": 0.9997037279200678,
+        "dead_precision": 1.0,
+        "dispersion": 0.5604641752042789
+      }
+    },
+    "symmetry": {
+      "residue_mirror": {
+        "blank_agree": 498384,
+        "pairs": 498500,
+        "count_corr": 0.9057819512979666,
+        "blank_agree_frac": 0.9997673019057172,
+        "mean_abs_diff_live": 2.665964158933593
+      },
+      "geometric_mirror": {
+        "blank_agree": 214395,
+        "pairs": 499497,
+        "count_corr": -0.5216168374682553,
+        "blank_agree_frac": 0.4292217971279107,
+        "mean_abs_diff_live": 2.3030506077019
+      }
+    }
+  },
+  "rows=301,D=101": {
+    "mechanism": {
+      "cells": 45150,
+      "max_number": 4560150,
+      "blank_cells": 17754,
+      "blank_and_gcd_gt1": 17752,
+      "gcd_gt1_but_has_prime": 0,
+      "blank_but_coprime": 2,
+      "start_residue_always_1_for_y_ge_2": false,
+      "start_residue_rule_holds": true,
+      "right_edge_cells_blank": false
+    },
+    "models": {
+      "flat (1/ln n, no sieve)": {
+        "R2": 0.007014455582518675,
+        "pearson_r": 0.0837674805848046,
+        "blank_cells": 17754,
+        "blank_explained": 0,
+        "blank_recall": 0.0,
+        "dead_precision": 0.0,
+        "dispersion": 7.220814964062986
+      },
+      "sieve p<=7 (wheel 210)": {
+        "R2": 0.8733571778451451,
+        "pearson_r": 0.9345360215431079,
+        "blank_cells": 17754,
+        "blank_explained": 16881,
+        "blank_recall": 0.9508279824264955,
+        "dead_precision": 1.0,
+        "dispersion": 0.8961093823511601
+      },
+      "sieve p<=31": {
+        "R2": 0.9271946234828432,
+        "pearson_r": 0.9629096385905023,
+        "blank_cells": 17754,
+        "blank_explained": 17581,
+        "blank_recall": 0.9902557170215163,
+        "dead_precision": 1.0,
+        "dispersion": 0.5439715281775267
+      },
+      "gcd(column, row length y) only": {
+        "R2": 0.9294172002826742,
+        "pearson_r": 0.9640630904498545,
+        "blank_cells": 17754,
+        "blank_explained": 17752,
+        "blank_recall": 0.9998873493297286,
+        "dead_precision": 1.0,
+        "dispersion": 0.5343004822109719
+      },
+      "sieve p<=31 + gcd(column,y)": {
+        "R2": 0.9363029006753958,
+        "pearson_r": 0.9676473971462468,
+        "blank_cells": 17754,
+        "blank_explained": 17752,
+        "blank_recall": 0.9998873493297286,
+        "dead_precision": 1.0,
+        "dispersion": 0.48140683893756525
+      }
+    },
+    "symmetry": {
+      "residue_mirror": {
+        "blank_agree": 44845,
+        "pairs": 44849,
+        "count_corr": 0.928221736995504,
+        "blank_agree_frac": 0.9999108118352694,
+        "mean_abs_diff_live": 2.7263434579439254
+      },
+      "geometric_mirror": {
+        "blank_agree": 19405,
+        "pairs": 45147,
+        "count_corr": -0.5315830907364292,
+        "blank_agree_frac": 0.42981814960019493,
+        "mean_abs_diff_live": 2.370584589960752
+      }
+    }
+  },
+  "row_brightness_corr_with_y_over_phi": 0.8901407855877902,
+  "elapsed_s": 12.8
+}
