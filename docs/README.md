@@ -60,7 +60,8 @@ See [02](02-what-the-pattern-is.md) for the full argument and its limits.
 | [06-ux-plan.md](06-ux-plan.md) | UXcalibur-based UX design: jobs, mental model, target experience, flows, states, accessibility, packets |
 | [07-architecture-and-roadmap.md](07-architecture-and-roadmap.md) | Stack, repository layout, phased milestones, success criteria, risks, and open questions |
 | [08-explainer-spec.md](08-explainer-spec.md) | Educational explainer: grade levels, glossary tooltips, guided story |
-| [deploy.md](deploy.md) | GitHub Pages: local checks and the steps to go live |
+| [09-factoring-lab-spec.md](09-factoring-lab-spec.md) | Factoring Lab (factoringlab.dev): the graveyard of factoring ideas, methods that work and how they scale, weak toy keys, IA, ethics, Wrangler deploy, milestones |
+| [deploy.md](deploy.md) | GitHub Pages for the primes app, and Wrangler/Cloudflare for Factoring Lab: local checks and the steps to go live |
 | [progress.md](progress.md) | Build log: milestone and UX packet status, measurements, next steps |
 
 ## Reproduce the verification

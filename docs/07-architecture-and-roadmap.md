@@ -54,6 +54,22 @@ The HTML5-Boilerplate leftovers (`doc/`, `.htaccess`, unused jQuery/Modernizr) m
    CI and reproducible manifest; E1 answers the prediction question at 10¹⁸ and a 256-bit window.
 5. **Expansive:** ≥ 8 layouts (incl. 3-D), ≥ 8 channels, model overlays and compare modes.
 
+## 4b. Next phase: Factoring Lab (FL-1 … FL-5)
+
+The primes explainer is finished as a product and stays on GitHub Pages. The next phase grows it
+into **Factoring Lab** at factoringlab.dev, a second build target in this repo that contains the
+primes explainer as a chapter plus a graveyard of factoring ideas, the methods that do work with
+scaling charts, and weak-key attacks on toy keys. Full spec, information architecture, deploy plan
+and milestones: [09-factoring-lab-spec.md](09-factoring-lab-spec.md).
+
+| Milestone | Scope |
+| --- | --- |
+| FL-1 | Shell + navigation, primes chapter at `/primes/`, cross-links, Wrangler config with COOP/COEP, trial division and Pollard's rho (Rust/WASM) |
+| FL-2 | Digit patterns, Fermat / close primes, Pollard p − 1 / smooth p − 1, smooth-number density |
+| FL-3 | ML p mod k harness, prime gaps vs Cramér/Hardy–Littlewood, batch GCD |
+| FL-4 | Toy quadratic sieve, ECM, the big scaling picture, >64-bit arithmetic |
+| FL-5 | WASM threads (cross-origin isolated), polish, CI deploy |
+
 ## 5. Risks
 
 - *Expectation risk:* the honest answer to "can it predict primes / help with RSA" is very likely
@@ -63,7 +79,8 @@ The HTML5-Boilerplate leftovers (`doc/`, `.htaccess`, unused jQuery/Modernizr) m
   before 3-D and Lab.
 - *Toolchain:* Rust not installed on Sam's machine; WASM build adds CI complexity. Mitigation: M1
   ships a TypeScript sieve so the app works before M2.
-- *GitHub Pages limits:* no COOP/COEP headers → no SharedArrayBuffer by default (doc 05).
+- *GitHub Pages limits:* no COOP/COEP headers → no SharedArrayBuffer by default (doc 05). Factoring
+  Lab on Cloudflare sets them (doc 09), so threads land there first; the Pages app keeps workers.
 
 ## Open questions
 
