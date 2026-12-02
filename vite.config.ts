@@ -56,7 +56,8 @@ export default defineConfig(({ command, mode }) => ({
   base: process.env.VITE_BASE ?? (command === 'build' || mode === 'production' ? '/primes/' : '/'),
   plugins: [legacyApp(), pagesExtras()],
   worker: { format: 'es' },
-  build: { outDir: resolve(import.meta.dirname, 'dist'), emptyOutDir: true, target: 'es2022' },
+  // VITE_OUT_DIR lets the Factoring Lab build (scripts/build-lab.mjs) put this same app at dist-lab/primes/.
+  build: { outDir: resolve(import.meta.dirname, process.env.VITE_OUT_DIR ?? 'dist'), emptyOutDir: true, target: 'es2022' },
   server: { port: 5178 },
   preview: { port: 5179 },
   test: { root: import.meta.dirname, include: ['tests/**/*.test.ts'] },

@@ -13,6 +13,8 @@
 use std::cell::RefCell;
 
 /// sqrt(end) up to this bound uses the exact sieve (2e7 -> end <= 4e14), matching the TS engine.
+pub mod factor;
+
 pub const EXACT_SQRT_MAX: u64 = 20_000_000;
 const PRESIEVE_MAX: u32 = 1 << 17;
 const SEGMENT: usize = 1 << 16; // bytes per segment = odd numbers per segment
@@ -480,6 +482,56 @@ pub extern "C" fn pe_is_prime(n: u64) -> u32 {
 #[no_mangle]
 pub extern "C" fn pe_exact_sqrt_max() -> u64 {
     EXACT_SQRT_MAX
+}
+
+
+// ------------------------------------------------------------------------ factoring C ABI (Factoring Lab)
+
+/// Trial division. Writes [smallest factor or 0, divisions] to `out`.
+/// # Safety
+/// `out` must point to 2 writable, 8-byte aligned u64 slots.
+#[no_mangle]
+pub unsafe extern "C" fn pe_trial(n: u64, out: *mut u64) {
+    let r = factor::trial_division(n);
+    let s = std::slice::from_raw_parts_mut(out, 2);
+    s[0] = r.factor;
+    s[1] = r.steps;
+}
+
+/// Pollard's rho (Floyd). Writes [factor or 0, tortoise steps, gcds] to `out`.
+/// # Safety
+/// `out` must point to 3 writable, 8-byte aligned u64 slots.
+#[no_mangle]
+pub unsafe extern "C" fn pe_rho(n: u64, c: u64, x0: u64, max_steps: u64, out: *mut u64) {
+    let r = factor::pollard_rho(n, c, x0, max_steps);
+    let s = std::slice::from_raw_parts_mut(out, 3);
+    s[0] = r.factor;
+    s[1] = r.steps;
+    s[2] = r.gcds;
+}
+
+/// First `len` terms of x ↦ x² + c (mod n).
+/// # Safety
+/// `out` must point to `len` writable, 8-byte aligned u64 slots.
+#[no_mangle]
+pub unsafe extern "C" fn pe_rho_trace(n: u64, c: u64, x0: u64, len: u32, out: *mut u64) {
+    factor::rho_trace(n, c, x0, std::slice::from_raw_parts_mut(out, len as usize));
+}
+
+/// Full factorization. Writes up to 64 factors, then the rho work in slot 64. Returns the count.
+/// # Safety
+/// `out` must point to 65 writable, 8-byte aligned u64 slots.
+#[no_mangle]
+pub unsafe extern "C" fn pe_factorize(n: u64, out: *mut u64) -> u32 {
+    let s = std::slice::from_raw_parts_mut(out, 65);
+    let mut v = Vec::new();
+    let mut work = 0;
+    factor::factorize(n, &mut v, &mut work);
+    for (i, &p) in v.iter().take(64).enumerate() {
+        s[i] = p;
+    }
+    s[64] = work;
+    v.len() as u32
 }
 
 #[cfg(test)]

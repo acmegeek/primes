@@ -1,6 +1,8 @@
 # dependencies and build output
 node_modules/
 dist/
+dist-lab/
+.wrangler/
 .vite/
 coverage/
 test-results/

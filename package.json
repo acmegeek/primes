@@ -14,8 +14,14 @@
     "screenshot": "node scripts/screenshot.mjs",
     "check:explainer": "node scripts/explainer.mjs",
     "check:layout": "node scripts/layout-lock.mjs",
+    "check:topbar": "node scripts/check-topbar.mjs",
     "check:pages": "node scripts/check-pages.mjs",
     "serve:pages": "node scripts/serve-pages.mjs",
+    "dev:lab": "vite --config vite.lab.config.ts",
+    "build:lab": "node scripts/build-lab.mjs",
+    "preview:lab": "wrangler dev --port 8787",
+    "check:lab": "node scripts/check-lab.mjs",
+    "deploy:lab": "node scripts/build-lab.mjs && wrangler deploy",
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
     "bench": "tsx scripts/bench.mts",
@@ -50,6 +56,13 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
   }
 }

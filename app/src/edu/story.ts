@@ -25,6 +25,8 @@ export interface Chapter {
   lab?: string; labLabel?: string;
   /** Quoted source text: the same wording at every reading level, not auto-linked. */
   verbatim?: boolean;
+  /** A "see all that and more" pointer to Factoring Lab (factoringlab.dev). */
+  more?: Leveled;
 }
 
 const same = (text: string): Leveled => ({ kid: text, teen: text, uni: text, pro: text });
@@ -172,6 +174,12 @@ export const STORY: Chapter[] = [
     },
     receipt: [{ label: 'Learned triangle beats gcd rule at 10¹⁵', value: '0 of 6 rows' }, { label: 'Information from n mod 223,092,870', value: '44% of 0.225 bits' }, { label: 'Semiprime leak (largest z)', value: '1.4 (control: 2.58 of 2.58 bits)' }],
     lab: 'semiprimes', labLabel: 'Run the leak test (E12)',
+    more: {
+      kid: 'Want to see the tricks that really can find secret primes, and the ones that only look like they could? Factoring Lab has all that and more.',
+      teen: 'See all that and more in Factoring Lab: the factoring ideas that don’t work (with receipts), the methods that do, like Pollard’s rho, and how fast each one gets slow.',
+      uni: 'See all that and more in Factoring Lab: a graveyard of factoring ideas with fixed tests, trial division and Pollard’s rho with scaling charts, and weak toy keys.',
+      pro: 'Factoring Lab extends these nulls: ML on p mod k, digit patterns, Fermat near √N, plus measured scaling for trial division and rho, and weak-key attacks on toy moduli.',
+    },
   },
   {
     id: 'what-it-is', title: 'So what is it?', fate: 'divisibility',
@@ -189,5 +197,11 @@ export const STORY: Chapter[] = [
       pro: 'Open directions are pedagogical or statistical (variance of primes in residue classes, Lemke Oliver–Soundararajan biases, decay of low-N residuals), not cryptographic: nothing here bears on RSA.',
     },
     receipt: [{ label: 'Experiments run', value: '11 in the Lab + 4 native' }, { label: 'Survived as predictors', value: '0' }],
+    more: {
+      kid: 'This triangle is one chapter of a bigger story. Factoring Lab looks at lots more ideas for finding secret primes, and which ones really work.',
+      teen: 'This explainer is one chapter of Factoring Lab, which tests many more “patterns” the same honest way and shows the methods that really factor numbers.',
+      uni: 'This explainer is chapter A1 of Factoring Lab: the graveyard of factoring ideas, the methods that work and how they scale, and weak toy keys.',
+      pro: 'Continued in Factoring Lab: pre-registered nulls for further pattern claims, measured scaling of real methods, and weak-key attacks on toy moduli.',
+    },
   },
 ];

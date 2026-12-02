@@ -322,6 +322,46 @@ export const GLOSSARY: GlossaryTerm[] = [
     links: [W('Standard_score')],
   },
   {
+    id: 'trial-division', term: 'Trial division', aliases: ['trial division', 'trial-division'],
+    def: {
+      kid: 'The simplest way to split a number into primes: try dividing by 2, then 3, then 5, and so on, until one fits.',
+      teen: 'Divide N by 2, 3, 5, 7, … up to √N. The first divisor that leaves no remainder is the smallest prime factor. Work grows like the size of that factor.',
+      uni: 'Test divisors d ≤ √N (a wheel skips multiples of 2 and 3). Finding a factor p costs about p/3 divisions, so balanced semiprimes cost ~√N: exponential in the number of digits.',
+      pro: 'O(p) divisions for smallest factor p (O(√N) worst case); still the right first step for tiny factors before rho, ECM or a sieve method.',
+    },
+    links: [W('Trial_division')],
+  },
+  {
+    id: 'pollard-rho', term: 'Pollard’s rho', aliases: ['pollard’s rho', "pollard's rho", 'pollard rho', 'rho method'],
+    def: {
+      kid: 'A clever trick for finding a factor: follow a number that keeps jumping around until it starts going in a loop. The loop gives the factor away.',
+      teen: 'Repeat x → x² + c (mod N). Secretly, the same sequence taken mod the hidden prime p must loop after about √p steps. When two values collide mod p, gcd(difference, N) reveals p.',
+      uni: 'Iterate f(x) = x² + c mod N; mod p the orbit is eventually periodic with tail + cycle ≈ √(πp/2) (birthday paradox). Floyd’s cycle detection finds a collision, gcd(x − y, N) = p. Expected work ~ √p.',
+      pro: 'Pollard (1975), Brent’s variant (1980). Heuristic O(p^{1/2}) modular multiplications for smallest factor p, assuming x² + c behaves like a random map mod p.',
+    },
+    links: [W('Pollard%27s_rho_algorithm'), { label: 'Pollard (1975), BIT', url: 'https://doi.org/10.1007/BF01933667' }],
+  },
+  {
+    id: 'birthday', term: 'Birthday paradox', aliases: ['birthday paradox', 'birthday bound', 'birthday problem'],
+    def: {
+      kid: 'In a class of just 23 kids, there’s a better-than-even chance two share a birthday. Repeats show up much sooner than you’d guess.',
+      teen: 'With m possible values, a repeat is likely after only about √m random picks, not m. That’s why Pollard’s rho finds a factor p in about √p steps.',
+      uni: 'For uniform draws from m values, the expected first collision is at √(πm/2). Rho’s tail + cycle length mod p follows the same law.',
+      pro: 'E[first collision] = √(πm/2) + O(1); for a random map the expected rho length ρ = μ + λ ~ √(πm/2), with μ, λ each ~ √(πm/8).',
+    },
+    links: [W('Birthday_problem')],
+  },
+  {
+    id: 'floyd', term: 'Floyd’s cycle detection', aliases: ['floyd’s cycle detection', "floyd's cycle detection", 'tortoise and hare', 'cycle detection'],
+    def: {
+      kid: 'A tortoise walks one step at a time and a hare walks two. If the path loops, the hare is sure to catch up with the tortoise.',
+      teen: 'Move one pointer one step and another two steps. If the sequence loops they meet, and they meet within one lap of the loop, using almost no memory.',
+      uni: 'Compare xᵢ with x₂ᵢ; they coincide first at some i ≤ μ + λ. Rho checks gcd(xᵢ − x₂ᵢ, N) at each step, so it notices the collision mod p without knowing p.',
+      pro: 'O(μ + λ) steps, O(1) memory; Brent’s power-of-two variant saves about a third of the work and batches gcds.',
+    },
+    links: [W('Cycle_detection')],
+  },
+  {
     id: 'correlation', term: 'Correlation', aliases: ['correlation', 'correlate'],
     def: {
       kid: 'Whether two things go up and down together. 1 means always together, 0 means no connection.',

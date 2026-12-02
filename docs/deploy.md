@@ -75,3 +75,41 @@ On each run it checks out `master`, sets up pnpm and Node 22, runs `pnpm install
 `pnpm test`, and `pnpm build`, then uploads `dist/` with `actions/upload-pages-artifact` and
 publishes it with `actions/deploy-pages`. A `.nojekyll` file in `dist/` stops Jekyll from hiding
 anything; `404.html` is a copy of the app so an unknown path under `/primes/` still loads it.
+
+---
+
+# Factoring Lab on Cloudflare (factoringlab.dev)
+
+The primes explainer **stays on GitHub Pages** exactly as described above (`pages.yml` is unchanged,
+`pnpm build` still writes `dist/` with base `/primes/`). Factoring Lab is a second build target of the
+same repo: a static-assets-only Cloudflare Worker named `factoringlab` that contains the lab shell at `/`,
+the same primes explainer at `/primes/` (built with `VITE_SITE=lab`, so its Factoring Lab link points
+back to `/`), and the untouched 2018 page at `/primes/legacy/`. See `docs/09-factoring-lab-spec.md`.
+
+## Check it locally (no Cloudflare login needed)
+
+```bash
+pnpm install
+pnpm build:lab          # writes dist-lab/ (typechecks first)
+pnpm check:lab          # starts `wrangler dev` itself and drives a headless browser through it
+pnpm preview:lab        # or just serve it by hand at http://127.0.0.1:8787
+```
+
+`wrangler dev` runs the Workers asset server locally, so the `_headers` rules (COOP/COEP on everything
+except `/primes/legacy/`, which loads jQuery from a CDN) and the 404 page behave as they will on Cloudflare.
+
+## Go live (you run these; nothing here deploys by itself)
+
+1. `pnpm install` (this pulls in `wrangler`).
+2. `npx wrangler login` and approve in the browser.
+3. In the Cloudflare dashboard, make sure the **factoringlab.dev** zone is in the same account you just
+   logged into, and that the apex has no existing A, AAAA or CNAME record (a Custom Domain creates its own).
+4. `pnpm deploy:lab`. This builds `dist-lab/` and runs `wrangler deploy`, which uploads the assets,
+   creates the `factoringlab` Worker, and attaches `factoringlab.dev` as a Custom Domain (DNS record and
+   certificate included; allow a few minutes).
+5. Open https://factoringlab.dev/ and https://factoringlab.dev/primes/ and check the lab, a method page,
+   and the 2018 page at `/primes/legacy/`. `https://factoringlab.<your-subdomain>.workers.dev` also works
+   immediately (`workers_dev` is on) if DNS is slow.
+
+Later deploys are just `pnpm deploy:lab`. To add `www`, add a second `routes` entry in `wrangler.jsonc`
+or a redirect rule in the dashboard.

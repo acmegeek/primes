@@ -16,6 +16,7 @@ import { mountLab, runLabCard } from './ui/lab';
 import { bootLevel } from './edu/levels';
 import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
 import type { Show } from './edu/story';
+import { LAB_HOME, SITE } from './site';
 import { HAIRLINE, hexCorners, hexTiles, isHex } from './render/hex';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -444,6 +445,11 @@ $('btn-png').addEventListener('click', () => {
   a.href = canvas.toDataURL('image/png'); a.click();
 });
 
+// Factoring Lab link: out to factoringlab.dev on GitHub Pages, back to the chapter list on factoringlab.dev
+if (SITE === 'lab') {
+  const a = $<HTMLAnchorElement>('lab-link');
+  a.href = LAB_HOME; a.removeAttribute('target'); a.textContent = '← Factoring Lab'; a.title = 'All Factoring Lab chapters';
+}
 bootLevel();
 initTooltips();
 mountLevelSwitch($<HTMLSelectElement>('level'), (msg) => { $('announce').textContent = msg; });
@@ -519,6 +525,21 @@ const story = mountStory($('story-body'), {
 $('explain-to-story').addEventListener('click', () => { setExplain(false, false); storySheet.set(true); });
 const openOrigins = () => { story.go(0); storySheet.set(true); };
 $('btn-about').addEventListener('click', openOrigins);
+
+// "More" overflow menu in the top bar: closes on outside click, Escape, or after choosing an item
+{
+  const btn = $('btn-more'), items = $('more-items');
+  const setMore = (open: boolean, focusBtn = false) => { items.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (!open && focusBtn) btn.focus(); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setMore(!!items.hidden); if (!items.hidden) items.querySelector<HTMLElement>('.menu-item')?.focus(); });
+  items.addEventListener('click', () => setMore(false));
+  document.addEventListener('click', (e) => { if (!items.hidden && !items.contains(e.target as Node)) setMore(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !items.hidden) { e.stopImmediatePropagation(); setMore(false, true); } }, true);
+  items.addEventListener('keydown', (e) => {
+    const list = [...items.querySelectorAll<HTMLElement>('.menu-item')], i = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+  });
+}
 $('credits-more').addEventListener('click', openOrigins);
 
 // deep links: #lab, #why, #story/3, #glossary/chebyshev

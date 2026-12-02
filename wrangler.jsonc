@@ -1,0 +1,20 @@
+// Factoring Lab (factoringlab.dev): a static-assets-only Cloudflare Worker.
+// Build first with `pnpm build:lab` (writes dist-lab/), then `pnpm preview:lab` or `pnpm deploy:lab`.
+// The primes explainer on GitHub Pages is unaffected (.github/workflows/pages.yml).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "factoringlab",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist-lab",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // `wrangler deploy` attaches the apex domain as a Custom Domain (DNS record + certificate)
+  // in the factoringlab.dev zone of the same Cloudflare account.
+  "routes": [
+    { "pattern": "factoringlab.dev", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}

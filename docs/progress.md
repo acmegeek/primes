@@ -279,3 +279,29 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Hover, hit-testing, zoom-to-fit and PNG export follow the new geometry. Switching into or out of
   hex mode repacks positions without re-sieving. Circles and squares are unchanged.
 
+
+### 2026-12-02: Factoring Lab FL-1 (docs/09-factoring-lab-spec.md)
+
+- **Structure:** one repo, two build targets. GitHub Pages keeps the primes app as is; `build:lab`
+  builds a new shell (`lab/`, `vite.lab.config.ts`) at `/` plus the same primes app at `/primes/`
+  (`VITE_SITE=lab`) into `dist-lab/`, served by a static-assets Cloudflare Worker (`wrangler.jsonc`).
+  COOP/COEP via `lab/public/_headers`, removed under `/primes/legacy/`. Not deployed; deploy steps in
+  `docs/deploy.md`.
+- **Engine:** `engine/src/factor.rs` adds trial division (6k ± 1 wheel), Pollard's rho (Floyd), a rho trace
+  and a full factorizer, behind a C ABI (`pe_trial`, `pe_rho`, `pe_rho_trace`, `pe_factorize`).
+  14 Rust tests. The `.wasm` is rebuilt (42.5 kB).
+- **Chapters:** B1 trial division and B2 Pollard's rho are live, each with a live-measured log-log scaling
+  race (seed 2026, 10 samples per size): trial slope 1.00 (divisions ≈ p/3, measured 0.335), rho slope 0.49.
+  A1 is the primes explainer itself. The other 12 chapters are planned pages with their milestone.
+  Four new glossary terms (trial division, Pollard rho, birthday paradox, Floyd).
+- **Links from the primes app:** gold "Factoring Lab ↗" button in the top bar, a callout in the RSA and final
+  Story chapters. In the lab build the button reads "← Factoring Lab" and stays in the tab.
+- **Top bar:** one row at every width from 761px up. The primary actions (Story, Why this shape?, Lab,
+  Glossary, reading level, Factoring Lab) stay visible; Copy link, Save PNG, 2018 version and About moved into a
+  **More** menu (Esc closes it, arrows move). The tagline hides under 1240px, the brand text under 1000px, and
+  "Why this shape?" shortens to "Why?". `pnpm check:topbar` checks 13 widths, with and without the Story
+  sheet open, that the Factoring Lab link is never covered, and the menu.
+- **Tests:** 89 (17 new in `tests/factoring.test.ts`). Browser checks: `check:pages`, `check:layout`,
+  `check:topbar`, `check:lab`. `check:explainer` is stale since the Origins chapter was added (it assumes
+  chapter 1 is first) and was not touched.
+- **Next (FL-2):** Pollard p − 1 and the smooth-number weak keys.

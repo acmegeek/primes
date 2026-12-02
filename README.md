@@ -11,6 +11,10 @@ explanatory colour modes and a number inspector with factorisation.
 - **What the pattern is:** [docs/02-what-the-pattern-is.md](docs/02-what-the-pattern-is.md). In
   short, every blank cell is a column whose numbers all share a factor with the row length, and
   the near-mirror is gcd(r, y) = gcd(y − r, y).
+- **Factoring Lab:** a second site built from this repo for <https://factoringlab.dev>: the primes
+  explainer as a chapter, plus a graveyard of factoring ideas, the methods that work, and weak toy
+  keys. Spec: [docs/09-factoring-lab-spec.md](docs/09-factoring-lab-spec.md). Hosted on Cloudflare
+  with Wrangler; the primes app stays on GitHub Pages.
 - **Plans and specs:** [docs/](docs/README.md). Build progress is in [docs/progress.md](docs/progress.md).
 
 ## Commands
@@ -22,6 +26,11 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm preview` | serve the production build at http://localhost:5179/primes/ |
 | `pnpm check:pages` | production-build check: serve `dist/` under `/primes/` and smoke-test WASM, Lab, and legacy |
 | `pnpm serve:pages` | serve `dist/` at http://127.0.0.1:4173/primes/ (run `pnpm build` first) |
+| `pnpm dev:lab` | Factoring Lab shell dev server on port 5180 (the primes chapter runs from `pnpm dev`) |
+| `pnpm build:lab` | build Factoring Lab into `dist-lab/` (shell + the primes app at `/primes/`) |
+| `pnpm preview:lab` | `wrangler dev` on `dist-lab/` with the real Cloudflare headers, http://localhost:8787/ |
+| `pnpm check:lab` | headless check of the Factoring Lab build under `wrangler dev` (headers, routes, rho, primes chapter) |
+| `pnpm deploy:lab` | build, then `wrangler deploy` to factoringlab.dev (needs `wrangler login`; see docs/deploy.md) |
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
@@ -38,7 +47,8 @@ Requires Node 20+ and pnpm. The screenshot script needs an installed Chrome or E
 ## Layout of the repo
 
 ```
-app/        the new app (Vite + TypeScript, WebGL2, D3 zoom/colour scales)
+app/        the primes explainer (Vite + TypeScript, WebGL2, D3 zoom/colour scales)
+lab/        Factoring Lab shell (chapters, rho visualization, scaling charts); shares app/src/edu and the engine
   src/math/   sieve (prime windows, any start N), Miller–Rabin, Pollard rho, number theory
   src/render/ instanced WebGL mark renderer, spatial picking index
   src/ui/     inspector

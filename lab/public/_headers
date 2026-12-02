@@ -1,0 +1,20 @@
+# Cloudflare static-asset headers for factoringlab.dev (Workers static assets / Pages format).
+# Cross-origin isolation (COOP + COEP) makes SharedArrayBuffer and real WASM threads possible.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# The untouched 2018 page loads jQuery from code.jquery.com, which sends no CORP header,
+# so it must not be cross-origin isolated.
+/primes/legacy/*
+  ! Cross-Origin-Embedder-Policy
+  ! Cross-Origin-Opener-Policy
+
+# Hashed build output never changes under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/primes/assets/*
+  Cache-Control: public, max-age=31536000, immutable

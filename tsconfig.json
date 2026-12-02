@@ -13,5 +13,5 @@
     "types": ["vite/client", "node"],
     "noEmit": true
   },
-  "include": ["app/src", "tests", "vite.config.ts"]
+  "include": ["app/src", "lab/src", "tests", "vite.config.ts", "vite.lab.config.ts"]
 }

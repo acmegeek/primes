@@ -6,6 +6,7 @@ import { LEVELS, level, onLevel, setLevel, t, isLevel } from './levels';
 import { linkTerms } from './link';
 import { EXPLAIN_STEPS } from './explain';
 import { FATES, STORY, type Show } from './story';
+import { LAB_HOME, SITE } from '../site';
 
 const ext = (label: string, url: string) =>
   `<a class="external" href="${url}" target="_blank" rel="noopener noreferrer">${label}<span class="ext-hint"> (external)</span></a>`;
@@ -111,6 +112,8 @@ export function mountStory(host: HTMLElement, hooks: StoryHooks) {
         <div class="story-body${c.verbatim ? ' no-terms origins-quote' : ''}">${t(c.body)}</div>
         <div class="story-actions"><button type="button" class="btn primary small" data-show>${c.showLabel}</button>
           ${c.lab ? `<button type="button" class="btn small" data-lab="${c.lab}">${c.labLabel} ↗</button>` : ''}</div>
+        ${c.more ? `<aside class="lab-callout" aria-label="Factoring Lab"><p>${t(c.more)}</p>
+          <a class="btn primary small" href="${LAB_HOME}"${SITE === 'lab' ? '' : ' target="_blank" rel="noopener"'}>${SITE === 'lab' ? 'All Factoring Lab chapters' : 'Open Factoring Lab ↗'}</a></aside>` : ''}
         <section class="receipt" aria-label="Receipt">
           <p class="receipt-head"><span class="fate fate-${c.fate}">${fate.label}</span><span class="hint">${fate.blurb}</span></p>
           <dl>${c.receipt.map((r) => `<div><dt>${r.label}</dt><dd>${r.value}</dd></div>`).join('')}</dl>

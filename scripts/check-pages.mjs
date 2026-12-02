@@ -58,7 +58,8 @@ check((await page.title()).includes('Parallax Primes'), 'new app is at the site 
 const engine = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
 check(/Rust\/WASM|wasm/i.test(engine), `engine in use: ${engine.slice(0, 160)}`);
 check(await page.isVisible('#btn-story'), 'Story control is visible');
-check(await page.isVisible('#btn-about'), 'About is next to the 2018 version link');
+await page.click('#btn-more');
+check(await page.isVisible('#btn-about') && await page.isVisible('#more-items a[href*="legacy"]'), 'About and the 2018 version link are in the More menu');
 const credits = await page.$eval('.credits-bar', (e) => e.innerHTML);
 check(credits.includes('http://www.gibney.de/parallax_primes') && credits.includes('novaspivack.com'), 'credits bar has the original links');
 await page.click('#btn-about');
