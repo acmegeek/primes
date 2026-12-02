@@ -14,7 +14,8 @@
     "screenshot": "node scripts/screenshot.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
-    "bench": "tsx scripts/bench.mts"
+    "bench": "tsx scripts/bench.mts",
+    "cli": "node scripts/cli.mjs"
   },
   "dependencies": {
     "d3-array": "^3.2.5",

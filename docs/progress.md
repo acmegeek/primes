@@ -74,8 +74,8 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   WASM.
 - **Rust toolchain on Sam's machine:** rustc/cargo 1.100.1, stable-x86_64-pc-windows-msvc. Added the
   `wasm32-unknown-unknown` target. wasm-pack and wasm-bindgen are not needed (plain C ABI). The MSVC
-  linker (`link.exe`) is not on PATH, which only affects native builds (`pnpm test:engine`). WASM
-  builds use rust-lld.
+  linker (`link.exe`) is installed (VS Build Tools, MSVC 14.34) but not on PATH. *Correction (M5):* native
+  builds work; `pnpm cli` finds vcvars64.bat via vswhere when `link.exe` is missing. WASM builds use rust-lld.
 - Benchmark (`pnpm bench`, Node 24 on the box; both engines produce identical output):
 
   | case | TypeScript | Rust/WASM | speed-up |
@@ -149,3 +149,34 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
    model and fake primes).
 3. More layouts: Sacks, hex spiral, modulus scan, 3-D pyramid and cylinder (three.js).
 4. UX-0 baseline screenshots of the live 2018 page. Colour-blind simulation check. Touch pass.
+
+### 2026-12-02: M5 parallel first draw, pooled Lab windows, native `ppr` runner
+
+- **Faster first draw.** The scene worker compiles the WASM once and hands the compiled
+  `WebAssembly.Module` to its helper workers (no second fetch or compile per helper). Jobs go through
+  a work queue that only dispatches to helpers that have reported ready, and the scene worker sieves
+  bands itself while helpers start. So a cold start never waits on a slow helper. Cell counts are
+  aggregated inside WASM (`pe_ppr_counts`); window requests come back bit-packed (`pe_prime_bits`, 8×
+  less to copy).
+- **Helpers everywhere.** Triangle-family layouts use pooled cell counts. Number layouts (Ulam,
+  cylinder, torus, pyramid, tetra) and the Lab's big windows prefetch their window through the pool,
+  then run unchanged on the cached result (`PrefetchedEngine`).
+- 1000 × 100 (50 M integers) in headless Chrome, `node scripts/first-draw.mjs`, median of fresh pages:
+  see the table in the M5 report below (box and Sam's machine).
+- **Native runner `ppr`** (`engine/src/bin/ppr.rs`, std only, all cores): `pnpm cli <command>`.
+  - `pi <start> <len>`: π over a window. π(10⁹) = 50,847,534 in 0.24 s on 8 threads (box).
+  - `triangle --rows R --density D [--start N]`: cells, primes, blank cells split into gcd vs chance.
+  - `e8 --rows R --density D [--start N]`: the mirror-symmetry test at 10⁸ cells, in about 1 s.
+  - `e7 --to X [--mod m]`: last-digit transitions of consecutive primes (Lemke Oliver–Soundararajan).
+    To 10⁹: a repeated last digit happens in 17.9% of pairs, against 25% if independent.
+  - `bench`. Every command takes `--threads` and `--json`.
+- **E8 at 10⁸ cells (box):** 14,142 rows × density 10, about 10⁹ integers, 30.4 M coprime mirror pairs.
+  - The raw partner correlation (0.16 from 1) is the shared expectation.
+  - From N = 1, after subtracting the gcd + PNT model, the residual is −0.012 (z ≈ −67). It shrinks as
+    density grows: −0.008 at D = 12, −0.006 at D = 30, −0.003 at D = 60 and D = 210.
+  - At N = 10¹² it is noise at every density: |z| ≤ 2 (−0.0004 at D = 10, +0.0005 at D = 210).
+  - Reading: a small-n, finite-density effect (each cell holds only D integers, so small primes split
+    unevenly between partners). It fades with N, so it is no handle on prime blocks at large N.
+  - Open: scan the start N to measure how fast it decays, and fit it with a second-order model.
+- CUDA: nvcc 13.0 is on Sam's machine, but the CPU runner already sieves 10⁹ in a quarter second, and the
+  experiments are bound by memory and branches more than arithmetic. Left for later.

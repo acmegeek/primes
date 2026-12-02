@@ -22,6 +22,7 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
+| `pnpm cli <cmd>` | Native runner for big experiments: `pi`, `triangle`, `e8`, `e7`, `bench` (see below) |
 | `pnpm bench` | TypeScript sieve vs Rust/WASM on the same windows, checks they agree |
 | `pnpm screenshot` | with `pnpm preview` running: headless Chrome/Edge smoke test that saves screenshots to `screenshots-local/` |
 | `python analysis/verify_pattern.py` | research scripts (see `analysis/` and `docs/README.md`) |
@@ -48,3 +49,18 @@ app is deployed.
 
 Credits: the original Parallax Primes by Marek Gibney, and the parallax idea by Shaun Gilchrist and
 Nova Spivack.
+
+## Native runner (`pnpm cli`)
+
+For experiments too big for a browser tab. Uses all cores, no dependencies beyond Rust.
+
+```
+pnpm cli pi 1e12 1e9                               # primes in [10^12, 10^12 + 10^9)
+pnpm cli triangle --rows 1000 --density 100        # the classic picture, summarised
+pnpm cli e8 --rows 14142 --density 10 --start 1e12 # mirror-symmetry residual at 10^8 cells
+pnpm cli e7 --to 1e10                              # last-digit transitions of consecutive primes
+pnpm cli bench
+```
+
+Add `--json` for machine-readable output and `--threads T` to cap cores. On Windows the script finds the
+MSVC linker through vswhere if `link.exe` is not on PATH.
