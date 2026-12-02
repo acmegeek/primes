@@ -7,7 +7,7 @@ import { DEFAULTS } from '../app/src/types';
 import * as lab from '../app/src/analysis/lab';
 import { fft } from '../app/src/analysis/fft';
 import { splitRows } from '../app/src/math/pool';
-import { pprCells } from '../app/src/math/wasm';
+import { pprCells, unpackBits } from '../app/src/math/wasm';
 
 let wasm: WasmEngine;
 beforeAll(async () => { wasm = await loadWasmEngine(readFileSync('app/src/wasm/primes_engine.wasm')); });
@@ -49,6 +49,17 @@ describe('Rust/WASM engine agrees with the TypeScript sieve', () => {
     for (let i = 0; i + 1 < bands.length; i++) { const r = wasm.pprCounts(BigInt(start), density, bands[i], bands[i + 1]); out.set(r.counts, pprCells(1, bands[i])); total += r.primes; }
     expect(Array.from(out)).toEqual(Array.from(js.primes));
     expect(total).toBe(js.stats.primes);
+  });
+  it.each([[0n, 100_003], [10n ** 12n, 250_000], [10n ** 15n + 3n, 40_001]])('bit-packed windows unpack to the byte window (start %s)', (start, len) => {
+    const b = wasm.primeBits(start, len);
+    const bytes = wasm.primeWindow(start, len);
+    expect(b.count).toBe(bytes.count);
+    expect(b.bits.length).toBe(Math.ceil(len / 8));
+    expect(same(unpackBits(b.bits, len), bytes.isPrime)).toBe(true);
+    // chunked at byte boundaries, as the pool does it
+    const out = new Uint8Array(len); const step = 8 * 1001;
+    for (let at = 0; at < len; at += step) { const n = Math.min(step, len - at); unpackBits(wasm.primeBits(start + BigInt(at), n).bits, n, out, at); }
+    expect(same(out, bytes.isPrime)).toBe(true);
   });
   it('splitRows balances integers', () => {
     const b = splitRows(1000, 4);

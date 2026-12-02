@@ -447,6 +447,31 @@ pub unsafe extern "C" fn pe_ppr_counts(start: u64, density: u32, y0: u32, y1: u3
     ppr_counts(start, density, y0, y1, s).unwrap_or(u64::MAX)
 }
 
+/// Bit-packed primality: bit i (LSB first) of `out[i / 8]` is set iff start+i is prime.
+/// `out` must hold ceil(len / 8) bytes. Returns the prime count, or u32::MAX on error.
+pub fn prime_bits(start: u64, len: usize, out: &mut [u8]) -> Option<u32> {
+    let mut buf = vec![0u8; len];
+    let c = prime_window(start, &mut buf)?;
+    out.fill(0);
+    for (i, chunk) in buf.chunks(8).enumerate() {
+        let mut b = 0u8;
+        for (j, &v) in chunk.iter().enumerate() {
+            b |= v << j;
+        }
+        out[i] = b;
+    }
+    Some(c)
+}
+
+/// # Safety
+/// `out` must point to ceil(len / 8) writable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pe_prime_bits(start: u64, len: u32, out: *mut u8) -> u32 {
+    let n = (len as usize).div_ceil(8);
+    let s = std::slice::from_raw_parts_mut(out, n);
+    prime_bits(start, len as usize, s).unwrap_or(u32::MAX)
+}
+
 #[no_mangle]
 pub extern "C" fn pe_is_prime(n: u64) -> u32 {
     is_prime_u64(n) as u32
@@ -525,6 +550,20 @@ mod tests {
             ppr_counts(start, d, split, r, &mut b).unwrap();
             a.extend(b);
             assert_eq!(a, want);
+        }
+    }
+
+    #[test]
+    fn bits_match_bytes() {
+        for (start, len) in [(0u64, 1000usize), (1_000_003, 12_345), (500_000_000_000_000, 777)] {
+            let mut bytes = vec![0u8; len];
+            let c1 = prime_window(start, &mut bytes).unwrap();
+            let mut bits = vec![0u8; len.div_ceil(8)];
+            let c2 = prime_bits(start, len, &mut bits).unwrap();
+            assert_eq!(c1, c2);
+            for i in 0..len {
+                assert_eq!((bits[i / 8] >> (i % 8)) & 1, bytes[i]);
+            }
         }
     }
 

@@ -28,7 +28,7 @@ export function windowLength(p: ViewParams): number {
 }
 
 /** Triangle cell counts computed elsewhere (WASM, possibly split across workers). */
-export interface PprCounts { counts: Uint32Array; primes: number; ms: number; engine: 'wasm' | 'js'; method: string; workers: number }
+export interface PprCounts { counts: Uint32Array; primes: number; ms: number; engine: 'wasm' | 'js'; method: string; workers: number; remoteShare?: number }
 
 export function buildScene(p: ViewParams, onProgress?: (f: number) => void, wasm: WasmEngine | null = null, pre?: PprCounts): Scene {
   const err = validate(p);

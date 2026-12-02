@@ -180,7 +180,7 @@ const CARDS: Card[] = [
       const heavy = (el.querySelector('input[name=heavy]') as HTMLInputElement).checked;
       const { result: rows } = await engine.lab<BenchRow[]>({ kind: 'bench', heavy });
       el.querySelector<HTMLElement>('.out')!.innerHTML = `<table class="nums"><tr><th>case</th><th>TypeScript</th><th>Rust/WASM</th><th>speed-up</th><th>agree</th></tr>
-        ${rows.map((r) => `<tr><td>${r.label}</td><td>${r.jsMs?.toFixed(0)} ms</td><td>${r.wasmMs == null ? 'n/a' : r.wasmMs.toFixed(0) + ' ms'}</td><td>${r.wasmMs ? (r.jsMs! / r.wasmMs).toFixed(1) + '×' : ''}</td><td class="${r.agree === false ? 'bad' : 'good'}">${r.agree == null ? '' : r.agree ? 'yes' : 'NO'}</td></tr>`).join('')}</table>`;
+        ${rows.map((r) => `<tr><td>${r.label}</td><td>${r.jsMs == null ? '—' : r.jsMs.toFixed(0) + ' ms'}</td><td>${r.wasmMs == null ? 'n/a' : r.wasmMs.toFixed(0) + ' ms'}</td><td>${r.wasmMs && r.jsMs ? (r.jsMs / r.wasmMs).toFixed(1) + '×' : ''}</td><td class="${r.agree === false ? 'bad' : 'good'}">${r.agree == null ? '' : r.agree ? 'yes' : 'NO'}</td></tr>`).join('')}</table>`;
     },
   },
 ];

@@ -2,11 +2,11 @@
 import type { Scene, ViewParams } from './types';
 import type { LabRequest, NumberInfo, WorkerRequest, WorkerResponse } from './worker';
 
-const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+const spawn = (name: 'scene' | 'inspect' | 'lab') => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name });
 
 export class Engine {
-  private sceneWorker = spawn();
-  private inspectWorker = spawn();
+  private sceneWorker = spawn('scene');
+  private inspectWorker = spawn('inspect');
   private labWorker: Worker | null = null;
   private busy = false;
   private seq = 0;
@@ -32,7 +32,7 @@ export class Engine {
       // cancel: drop the in-flight job and start a fresh worker
       this.sceneWorker.terminate();
       for (const [id, p] of this.pending) if ((p as { kind?: string }).kind === 'scene') { p.reject(new Error('cancelled')); this.pending.delete(id); }
-      this.sceneWorker = spawn(); this.wire(this.sceneWorker);
+      this.sceneWorker = spawn('scene'); this.wire(this.sceneWorker);
     }
     const id = ++this.seq;
     this.busy = true;
@@ -55,7 +55,7 @@ export class Engine {
 
   /** Lab experiments run on their own lazily-created worker so they never block the picture. */
   lab<T>(req: LabRequest): Promise<{ result: T; engine: 'wasm' | 'js' }> {
-    if (!this.labWorker) { this.labWorker = spawn(); this.wire(this.labWorker); }
+    if (!this.labWorker) { this.labWorker = spawn('lab'); this.wire(this.labWorker); }
     const id = ++this.seq;
     const msg: WorkerRequest = { type: 'lab', id, req };
     return new Promise((resolve, reject) => {
