@@ -64,7 +64,7 @@ describe('design tokens: the two themes define the same names', () => {
     const l = names(block(':root {')), d = names(block(':root[data-theme="dark"] {'));
     for (const k of d) expect(l, `--${k} missing from the light theme`).toContain(k);
     // the light block also carries the theme-independent type, space, shape and motion tokens
-    for (const k of l) if (!/^(sans|display|serif|mono|t-|lh-|w-|s\d|r$|r-|quick|calm|ease)/.test(k)) expect(d, `--${k} missing from the dark theme`).toContain(k);
+    for (const k of l) if (!/^(sans|display|serif|mono|t-|lh-|w-|s\d|r$|r-|quick|calm|ease|letter-)/.test(k)) expect(d, `--${k} missing from the dark theme`).toContain(k);
   });
 });
 
@@ -74,7 +74,10 @@ describe('design tokens are shared and bundled', () => {
     expect(readFileSync('lab/src/main.ts', 'utf8')).toContain("import '../../app/src/styles.css';");
   });
   it('fonts come from the bundled OFL packages, never a font CDN (COEP-safe)', () => {
-    expect(css).toMatch(/@fontsource-variable\/inter/);
+    expect(css).toMatch(/@fontsource-variable\/fraunces/);
+    expect(css).toMatch(/@fontsource-variable\/instrument-sans/);
+    expect(css).toMatch(/@fontsource-variable\/cormorant-garamond/);
+    expect(css).toMatch(/@fontsource-variable\/source-serif-4/);
     expect(css + readFileSync('app/index.html', 'utf8') + readFileSync('lab/index.html', 'utf8')).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
   });
 });

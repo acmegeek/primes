@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 
 const outRoot = process.argv[2] ?? 'screenshots-local/design';
-const which = process.argv[3] ?? 'both';
+const which = process.argv[3] ?? 'both'; // light|dark|both|type-preview
 const dpr = Number(process.env.SHOT_DPR ?? 1);
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].filter(Boolean).find((p) => existsSync(p));
 const port = 8890 + Math.floor(Math.random() * 90);
@@ -41,6 +41,21 @@ async function shoot(width, height, tag, theme, out) {
   await ctx.close();
 }
 try {
+  if (which === 'type-preview') {
+    for (const typ of ['fraunces', 'cormorant', 'source']) {
+      const out = join(outRoot, typ);
+      mkdirSync(out, { recursive: true });
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
+      await ctx.addInitScript((t) => { try { localStorage.setItem('fl-theme', 'light'); localStorage.setItem('fl-type', t); } catch {} }, typ);
+      const page = await ctx.newPage();
+      const s = async (n) => { await page.waitForTimeout(550); await page.screenshot({ path: join(out, `${n}.png`) }); };
+      await page.goto('about:blank'); await page.goto(base); await page.waitForSelector('#page h2, #page h1'); await page.waitForTimeout(400); await s('desk-lab-home');
+      await page.goto('about:blank'); await page.goto(base + '#/methods/rho'); await page.waitForSelector('#rho-svg circle');
+      await page.waitForSelector('#rho-receipt dl', { timeout: 120000 }); await page.waitForTimeout(300); await s('desk-lab-rho');
+      await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#story/3'); await page.waitForSelector('#story:not([hidden]) .chapter'); await page.waitForTimeout(500); await s('desk-primes-story');
+      await ctx.close();
+    }
+  } else {
   for (const theme of which === 'both' ? ['light', 'dark'] : [which]) {
     const out = which === 'both' || process.argv[3] ? join(outRoot, theme) : outRoot;
     mkdirSync(out, { recursive: true });
@@ -60,6 +75,7 @@ try {
     }
     await ctx.close();
   }
+}
 }
 finally { await browser.close(); child.kill(); }
 console.log('saved to', outRoot);

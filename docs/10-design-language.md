@@ -133,15 +133,15 @@ The classic 2018 mode stays on white paper in both themes (and in dark its legen
 
 | Token | Light | Role |
 |---|---|---|
-| `--floor` / `--surface-1` / `--surface-2` / `--surface-3` / `--surface-4` | `#f1f3f6` / `#fff` / `#f6f7f9` / `#eceff3` / `#dfe3e9` | frame / panels and cards / wells / hover / strong lines |
-| `--overlay`, `--stage` | `#fff`, `#f5f6f8` | menus, tooltips, sheets; behind the canvas (same value as `PALETTE.light.bg`) |
-| `--ink-1/2/3` | `#12151a` / `#424955` / `#596170` | 16.5 / 8.2 / 5.6 : 1 on the floor |
+| `--floor` / `--surface-1` / `--surface-2` / `--surface-3` / `--surface-4` | `#f7f1e6` / `#fcf8f0` / `#f3ece0` / `#ece3d3` / `#e0d5c4` | parchment floor / cards a shade lighter / wells / hover / strong lines |
+| `--overlay`, `--stage` | `#fcf8f0`, `#f4eee3` | menus, tooltips, sheets; behind the canvas (same value as `PALETTE.light.bg`) |
+| `--ink-1/2/3` | `#2a2118` / `#574c40` / `#6f6356` | warm inks, AA on every surface |
 | `--teal`, `--teal-ink`, `--teal-on` | `#0c7f77`, `#08665f`, `#fff` | primes fill, text, text on fill |
-| `--gold`, `--gold-line`, `--gold-ink`, `--gold-on` | `#f0c030`, `#a37a00`, `#7a5a00`, `#1b1503` | Lab fill; line/border (≥ 3 : 1); text; text on fill |
+| `--gold`, `--gold-line`, `--gold-ink`, `--gold-on` | `#e4b44a`, `#8f6a00`, `#7a5a00`, `#1b1503` | Lab fill; line/border (≥ 3 : 1); text; text on fill |
 | `--focus`, `--danger` | `#1f5fd6`, `#c4271f` | one ring everywhere |
 | `--v-*` verdicts | deeper hues, each ≥ 4.5 : 1 on surface-1/2/overlay | |
 | `--trial`, `--tort`, `--amber`, `--sky` | `#c2500a`, `#1d63c9`, `#a86500`, `#1d63c9` | chart series, ≥ 3 : 1 |
-| `--field-line` | `#838b98` (dark `#667080`) | input borders ≥ 3 : 1 (WCAG 1.4.11) |
+| `--field-line` | `#7a6e60` (dark `#8a7e6e`) | input borders ≥ 3 : 1 (WCAG 1.4.11) |
 
 The accent is now four tokens (`--accent`, `--accent-ink`, `--accent-text`, `--accent-line`, plus `--accent-tint`)
 that `body.lab` swaps to gold, so a gold fill never has to double as gold text (it cannot on white).
@@ -189,3 +189,32 @@ phone drawer; both themes). They also cover: light on first visit with a dark OS
 menu, WebGL background following the theme, classic stays white, first paint with JavaScript blocked, System
 following the OS live, cross-page sync, hi-DPI canvas sizes, ≥ 32px touch targets, and the 2px `--focus` ring.
 Screenshots: `node scripts/design-shots.mjs <dir> [light|dark|both]` (`SHOT_DPR=2` for hi-DPI).
+
+## 7. Type preview and parchment (temporary)
+
+Sam's feedback on the light pass: "much better, but we should use some nicer fonts. 2 fonts, a sans and a
+serif, both more upscale and fancier but still readable. And maybe a touch of warmth/parchment, with some
+light shadows." He asked to try all three pairings live.
+
+**Three OFL-licensed pairings**, self-hosted via `@fontsource-variable` (plus JetBrains Mono for tabular
+numerals). The serif is used for headings, Story prose, the Lab lede and display text; the sans is used for
+UI, labels and controls. A temporary **Type** menu (the "Aa" button next to the theme toggle) sets
+`<html data-type>` and stores the choice in `localStorage['fl-type']`, shared live on the same origin, and
+applied before first paint by the same inline `<head>` script as the theme. Default: Fraunces + Instrument Sans.
+
+| `data-type` | Serif (headings, prose, display) | Sans (UI) | Size notes |
+|---|---|---|---|
+| `fraunces` (default) | Fraunces Variable (opsz, a little SOFT/WONK) | Instrument Sans | Display opsz 48–72, prose opsz 18, read 16px |
+| `cormorant` | Cormorant Garamond Variable | Manrope | Cormorant is set larger: read 18px, h2 34, hero 52 |
+| `source` | Source Serif 4 Variable (opsz) | Plus Jakarta Sans | Read 16px, display opsz 48 |
+
+To remove the preview once a pairing is picked: delete `app/src/design/type-preview.ts`, the `#type-slot` in
+both HTML pages, the `fl-type` lines in the `<head>` script, the "TYPE PREVIEW" block in `tokens.css`, and the
+`bootType` / `mountTypeMenu` calls.
+
+**Parchment.** Light floor `#f7f1e6`, cards `#fcf8f0`, warm brown inks, gold-brown accents, shadows tinted
+`rgba(90, 55, 20, …)` instead of cool grey, and a very faint paper grain on the floor (an SVG fractal-noise
+tile at ~4% opacity; cards and the canvas stay clean). Dark is slightly warmed (`#110f0c` floor, cream inks).
+The WebGL stage, charts and tooltips follow; classic 2018 colours stay on white.
+
+Screenshots for the comparison: `SHOT_DPR=2 node scripts/design-shots.mjs <dir> type-preview`.

@@ -43,8 +43,8 @@ function killerColor(p: number, theme: Theme): string {
 
 /** Per-theme inks for the non-classic modes. `bg` must equal --stage in tokens.css (tests/design.test.ts checks). */
 export const PALETTE: Record<Theme, { bg: string; dead: string; lit0: string; lit1: string; comp: string; anomaly: string; unknown: string; prime: string; coprimeKey: string }> = {
-  dark: { bg: '#0f1115', dead: '#252932', lit0: '#c9ced6', lit1: '#ffffff', comp: '#3a3f4a', anomaly: '#ff3b3b', unknown: '#6b6f78', prime: '#ffffff', coprimeKey: '#e6e9ee' },
-  light: { bg: '#f5f6f8', dead: '#e0e4ea', lit0: '#8a919e', lit1: '#12151a', comp: '#d2d6de', anomaly: '#d92d2d', unknown: '#a9afba', prime: '#12151a', coprimeKey: '#2a2f38' },
+  dark: { bg: '#141210', dead: '#2a2620', lit0: '#d4cbbf', lit1: '#f3ece3', comp: '#3d3830', anomaly: '#ff3b3b', unknown: '#7a7368', prime: '#f3ece3', coprimeKey: '#e8dfd3' },
+  light: { bg: '#f4eee3', dead: '#e6dccf', lit0: '#8a7d6e', lit1: '#2a2118', comp: '#d9d0c3', anomaly: '#d92d2d', unknown: '#b5a898', prime: '#2a2118', coprimeKey: '#3a3228' },
 };
 /** Density ramp: light-theme marks get darker with density (ink on paper), dark-theme marks get brighter. */
 const densityT = (f: number, theme: Theme) => (theme === 'light' ? 0.8 * (1 - f) : 0.15 + 0.85 * f);

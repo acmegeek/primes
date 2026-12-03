@@ -330,3 +330,13 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - UXCalibur findings 15-23 in docs/10 §6, including the `.ext-hint` opacity contrast fix found by the new
   on-screen contrast scan (`scripts/lib/contrast-scan.mjs`, used by `check:layout` and `check:lab` in both themes).
 - Tests 248 (both themes' contrast and colour-blind checks, `tests/theme.test.ts`).
+
+### 2026-12-02: parchment + type preview (docs/10 §7)
+
+- Temporary Type switcher (Aa, next to the theme toggle) to compare three self-hosted OFL pairings live:
+  Fraunces + Instrument Sans (default), Cormorant Garamond + Manrope, Source Serif 4 + Plus Jakarta Sans.
+  Stored in `localStorage['fl-type']`, applied before first paint, shared on the same origin. Easy to remove
+  once a pairing is picked (`type-preview.ts` is marked TEMPORARY).
+- Parchment light theme (floor `#f7f1e6`, lighter cards, warm inks, gold-brown accents, warm-tinted shadows,
+  a whisper of paper grain). Dark theme slightly warmed. Canvas, charts and tooltips follow; classic 2018
+  stays on white.

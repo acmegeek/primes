@@ -32,7 +32,7 @@ function apply(p: ThemePref) {
   const t = resolveTheme(p, !!mq()?.matches);
   const el = document.documentElement, changed = el.dataset.theme !== t || el.dataset.themePref !== p;
   el.dataset.theme = t; el.dataset.themePref = p; el.style.colorScheme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b0c0f' : '#f1f3f6');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#110f0c' : '#f7f1e6');
   if (changed) listeners.forEach((fn) => fn(t, p));
 }
 

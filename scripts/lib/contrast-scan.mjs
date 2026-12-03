@@ -21,8 +21,9 @@ export async function scanContrast(page) {
       const layers = [];
       for (let e = el; e; e = e.parentElement) {
         const cs = getComputedStyle(e);
-        if (cs.backgroundImage !== 'none') return null;
         const c = parse(cs.backgroundColor);
+        // a faint paper grain (background-image) on an opaque fill is still that fill for contrast
+        if (cs.backgroundImage !== 'none' && !(c && c[3] >= 0.999)) return null;
         if (c && c[3] > 0) { layers.push(c); if (c[3] >= 0.999) break; }
       }
       let base = [255, 255, 255];

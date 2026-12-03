@@ -44,6 +44,23 @@ for (const width of [761, 800, 900, 1000, 1100, 1101, 1180, 1239, 1240, 1280, 13
   check(await page.isHidden('#more-items'), `${width}px: Escape closes the menu`);
   await page.close();
 }
+// the Type preview button is 34px more in the bar; Cormorant headings are the tallest
+for (const typ of ['cormorant', 'source']) {
+  for (const width of [761, 1280]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+    await ctx.addInitScript((t) => { try { localStorage.setItem('fl-type', t); } catch {} }, typ);
+    const page = await ctx.newPage();
+    await page.goto(base + '?layout=ppr&rows=50&density=76', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#btn-story');
+    const m = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar').getBoundingClientRect();
+      const kids = [...document.querySelectorAll('.top-actions > *')].filter((e) => getComputedStyle(e).display !== 'none' && e.offsetParent).map((e) => e.getBoundingClientRect());
+      return { barH: bar.height, rows: Math.max(...kids.map((k) => k.top + k.height / 2)) - Math.min(...kids.map((k) => k.top + k.height / 2)) < 8 ? 1 : 2, type: !!document.getElementById('btn-type') };
+    });
+    check(m.type && m.rows === 1 && m.barH < 70, `type ${typ} @ ${width}px: one row (bar ${Math.round(m.barH)}px)`);
+    await ctx.close();
+  }
+}
 await browser.close();
 if (errors.length) { console.error('\nFAILED:\n - ' + errors.join('\n - ')); process.exit(1); }
 console.log('\nTop bar checks passed.');

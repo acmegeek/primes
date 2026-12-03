@@ -170,6 +170,7 @@ const contrastAt = async (pg, label) => {
   await fresh.goto(base); await fresh.waitForSelector('#page .hero');
   check(await fresh.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.themePref === 'light'), 'theme: a first visit to the lab is light, even on a dark OS');
   check(await fresh.isVisible('#btn-theme') && await fresh.$eval('#btn-theme', (b) => b.getBoundingClientRect().width >= 32), 'theme: the lab top bar has the theme button');
+  check(await fresh.isVisible('#btn-type') && await fresh.evaluate(() => document.documentElement.dataset.type === 'fraunces'), 'type: first visit defaults to Fraunces + Instrument Sans');
   await fresh.context().close();
 }
 const seen = {};
@@ -191,7 +192,7 @@ for (const theme of ['light', 'dark']) {
   await pg.waitForSelector('#rho-receipt dl', { timeout: 120000 });
   await contrastAt(pg, `${L} rho chapter (figure, table, chart, receipt)`);
   const bg = await pg.$eval('.rho-svg', (e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
-  check(theme === 'light' ? bg.every((v) => v > 230) : bg.every((v) => v < 60), `${L}: the rho figure sits on a ${theme} plate (${bg})`);
+  check(theme === 'light' ? bg.every((v) => v > 210) : bg.every((v) => v < 60), `${L}: the rho figure sits on a ${theme} plate (${bg})`);
   const dot = await pg.$eval('#rho-chart svg circle', (c) => getComputedStyle(c).fill);
   check(dot === await resolveVar(pg, '--trial') || dot === await resolveVar(pg, '--teal'), `${L}: chart marks use the theme's series colours (${dot})`);
   seen[theme].dot = dot;
@@ -216,7 +217,7 @@ for (const theme of ['light', 'dark']) {
   await ph.goto(base + '#/methods/rho'); await ph.waitForSelector('#page h2');
   await ph.tap('#rail-toggle'); await ph.waitForTimeout(500);
   await contrastAt(ph, `${L} phone chapter drawer`);
-  const small = await ph.$$eval('.topbar .btn, .topbar select, #rail-toggle, #btn-theme', (els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 32 || r.width < 32).length);
+  const small = await ph.$$eval('.topbar .btn, .topbar select, #rail-toggle, #btn-theme, #btn-type', (els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 32 || r.width < 32).length);
   check(small === 0, `${L}: phone top bar targets (with the theme button) are at least 32px`);
   await ph.context().close();
 }
@@ -231,11 +232,39 @@ check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.d
   await a.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 });
   check(true, 'theme: choosing Dark in /primes/ updates the open lab home live (shared localStorage)');
   await a.reload(); await a.waitForSelector('#page .hero');
-  check(await a.evaluate(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(11, 12, 15)'), 'theme: the lab opens dark on the next visit');
+  check(await a.evaluate(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(17, 15, 12)'), 'theme: the lab opens dark on the next visit');
   await a.click('#btn-theme'); await a.click('[data-theme-pref="light"]');
   await b.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 5000 });
   check(await b.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.themePref === 'light'), 'theme: choosing Light in the lab updates the primes chapter live');
   await ctx.close();
+}
+
+
+// 6d. type preview: each pairing, both themes, AA contrast on the home and rho pages; the phone bar still fits
+{
+  for (const typ of ['fraunces', 'cormorant', 'source']) {
+    for (const theme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      await ctx.addInitScript(({ typ, theme }) => { try { localStorage.setItem('fl-type', typ); localStorage.setItem('fl-theme', theme); } catch { /* */ } }, { typ, theme });
+      const pg = await ctx.newPage();
+      await pg.goto(base); await pg.waitForSelector('#page .hero');
+      check(await pg.evaluate(({ typ, theme }) => document.documentElement.dataset.type === typ && document.documentElement.dataset.theme === theme, { typ, theme }), `type ${typ}/${theme}: opens with the stored pairing and theme`);
+      const face = await pg.evaluate(() => getComputedStyle(document.querySelector('.hero h2')).fontFamily);
+      const expectFace = typ === 'fraunces' ? 'Fraunces' : typ === 'cormorant' ? 'Cormorant' : 'Source Serif';
+      check(face.includes(expectFace), `type ${typ}/${theme}: hero is in ${expectFace} (${face})`);
+      await contrastAt(pg, `type ${typ}/${theme} lab home`);
+      await pg.goto(base + '#/methods/rho'); await pg.waitForSelector('#rho-svg circle');
+      await contrastAt(pg, `type ${typ}/${theme} rho`);
+      await ctx.close();
+    }
+    const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await ph.addInitScript((typ) => { try { localStorage.setItem('fl-type', typ); localStorage.setItem('fl-theme', 'light'); } catch { /* */ } }, typ);
+    const pg = await ph.newPage();
+    await pg.goto(base + '#/methods/rho'); await pg.waitForSelector('#page h2');
+    const bar = await pg.$eval('.topbar', (e) => e.getBoundingClientRect().height);
+    check(bar < 64, `type ${typ}: phone lab top bar is one row (${Math.round(bar)}px)`);
+    await ph.close();
+  }
 }
 
 // 7. the primes explainer as a chapter

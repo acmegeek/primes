@@ -15,6 +15,7 @@ import { renderInspector, type InspectorTarget } from './ui/inspector';
 import { mountLab, runLabCard } from './ui/lab';
 import { bootLevel } from './edu/levels';
 import { bootTheme, mountThemeMenu, onTheme, theme } from './design/theme';
+import { bootType, mountTypeMenu } from './design/type-preview';
 import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
 import type { Show } from './edu/story';
 import { LAB_HOME, SITE } from './site';
@@ -456,6 +457,8 @@ if (SITE === 'lab') {
 }
 bootLevel();
 bootTheme();
+bootType();
+mountTypeMenu($('type-slot'));
 mountThemeMenu($('theme-slot'));
 initTooltips();
 mountLevelSwitch($<HTMLSelectElement>('level'), (msg) => { $('announce').textContent = msg; });
