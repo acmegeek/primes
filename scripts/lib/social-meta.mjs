@@ -1,5 +1,5 @@
 /** Shared Open Graph / Twitter / canonical values for Factoring Lab and the primes chapter.
- *  Used by vite.lab.config.ts when it copies index.html to /chapters/primes/. */
+ *  Used by vite.lab.config.ts when it writes the prerendered pages. */
 export const LAB_ORIGIN = 'https://factoringlab.dev';
 
 export const LAB_HOME = {
@@ -16,7 +16,7 @@ export const LAB_HOME = {
 export const LAB_PRIMES = {
   title: 'Prime spirals and “new patterns” · Factoring Lab',
   description: 'An interactive explainer: why prime numbers look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA. Pick your reading level.',
-  url: `${LAB_ORIGIN}/chapters/primes/`,
+  url: `${LAB_ORIGIN}/graveyard/primes/`,
   ogTitle: 'Prime spirals and “new patterns”',
   ogDescription: 'Why primes look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA.',
   image: `${LAB_ORIGIN}/og-primes.png`,

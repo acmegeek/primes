@@ -174,17 +174,19 @@ a.ch-card.live:hover { border-color: var(--gold-line); }
 }
 
 /* ── the primes explainer mounted as chapter A1: it fills the chapter area, never scrolls the page ─────────────── */
-.chapter-actions { display: contents; }
+.section-links { display: contents; }
+/* A1's own tools and credits: a bar at the top of the chapter area, so the top bar stays identical on every page */
+.chapter-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--hair); background: var(--bar); position: relative; z-index: 20; }
+.chapter-bar[hidden] { display: none; }
+.chapter-bar .ch-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
+.chapter-bar .credits-bar { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; text-align: right; }
 body.chapter-app .lab-main { overflow: hidden; display: flex; flex-direction: column; }
 body.chapter-app #page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 body.lab .ppr-root { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
 body.lab .ppr-root > .layout { flex: 1 1 auto; min-height: 0; }
-body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
-@media (max-width: 1180px) { body.lab.chapter-app .tagline { display: none; } }
 @media (max-width: 860px) {
-  body.lab.chapter-app .topbar { flex-wrap: wrap; }
-  body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-start; }
-  body.lab.chapter-app #about-link { display: none; }
+  .chapter-bar { flex-wrap: wrap; padding: 6px 12px; }
+  .chapter-bar .credits-bar { flex: 1 1 100%; text-align: left; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 
 /* ── chapter pages: a compact head, idea + side note in a grid when the body is wide, Watch it higher ── */

@@ -1,4 +1,5 @@
-/** C1–C4, weak keys: shared primes (batch GCD), p and q too close (Fermat), smooth p − 1, and smooth numbers. */
+/** C1–C3, weak keys: shared primes (batch GCD), p and q too close (Fermat), and smooth p − 1. (Smooth numbers, the idea
+ *  p − 1 and the sieves rely on, is B3 in methods-b.ts.) */
 import { getEngine } from '../engine';
 import { rng, randomPrime, logSlope, median, type FactorEngine } from '../factoring';
 import { batchGcd, dickman, factorSmall, gcd, largestPrimeFactor, safePrime, smoothPrime, weakKeys } from '../methods';
@@ -7,6 +8,10 @@ import { alive, chapterPage, fmt, receipt, setProgress, tick, xyChart } from './
 
 const pg = (id: string) => document.getElementById(id)!;
 const rho = dickman(12);
+const rhoBig = dickman(27);
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** 6.0e-41 → “6 × 10⁻⁴¹” */
+const rhoBigText = (u: number) => { const [m, e] = rhoBig(u).toExponential(0).split('e'); return `${m} × 10${e.startsWith('-') ? '⁻' : ''}${[...e.replace(/^[-+]/, '')].map((d) => SUP[+d]).join('')}`; };
 const fac = (n: number) => factorSmall(n).reduce<string[]>((acc, p, i, a) => { if (a[i - 1] !== p) { const e = a.filter((x) => x === p).length; acc.push(e > 1 ? `${p}^${e}` : String(p)); } return acc; }, []).join(' · ');
 
 /** A population of toy keys: most from a good generator, some from one that drew primes out of a tiny pool. */
@@ -121,7 +126,7 @@ export const closePage = () => chapterPage({
     uni: 'Fermat succeeds at a = (p + q)/2 after ≈ (q − p)²/(8√N) increments; if |p − q| < 2N^{1/4}, the first try works. FIPS 186-5 (Appendix A.1.3) therefore rejects q when |p − q| ≤ 2^{nlen/2 − 100}; independent random primes trip that with probability about 2⁻⁹⁷.',
     pro: 'Böck (2023) found Fermat-breakable keys in the wild (Rambus SafeZone library, CVE-2022-26320): q chosen by searching upward from p. The fix is independent generation of p and q.',
   },
-  side: { h: 'One step', body: 'Chapter A4 shows why Fermat’s method is hopeless on proper keys. This chapter is the other half: on a key maker that puts q right after p, the same method takes a single step.' },
+  side: { h: 'One step', body: '<a href="/graveyard/sqrt/">Chapter A4, searching near √N</a>, shows why Fermat’s method is hopeless on proper keys. This chapter is the other half: on a key maker that puts q right after p, the same method takes a single step.' },
   watch: `<div class="controls-row">
       <label>How q is picked <select id="close-gen">${Object.entries(GENS).map(([k, v]) => `<option value="${k}"${k === cl.gen ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn" type="button" id="close-new">New toy key</button></div>
@@ -191,10 +196,10 @@ export const smoothPm1Page = () => chapterPage({
   idea: {
     kid: 'Pollard’s p − 1 trick only works on primes whose “one less” is made of small pieces. A key maker that builds primes that way hands the attacker the key.',
     teen: 'Chapter B3 showed p − 1 finds p whenever p − 1 is B-smooth. Here we compare three key makers: one that (badly) builds p − 1 out of small primes, one that picks random primes, and one that uses “safe” primes p = 2r + 1 with r prime, whose p − 1 has a giant prime factor.',
-    uni: 'Success of stage-1 p − 1 at B ∈ {10³, 10⁴, 10⁵} for 32-bit primes of each kind. For random primes the rate is about ρ(u), which collapses as p grows: at 1024 bits even B = 10¹² leaves u ≈ 26.',
+    uni: 'Success of stage-1 p − 1 at B ∈ {10³, 10⁴, 10⁵} for 32-bit primes of each kind. For random primes the rate is about ρ(u), which collapses as p grows: at 1024 bits even B = 10¹² leaves u ≈ 26, and ρ(26) is about 10⁻⁴⁰.',
     pro: 'Rivest and Silverman (1999) argue strong primes are unnecessary for large random primes because ρ(u) is negligible and ECM covers any group anyway; FIPS 186-5 permits either. The real fault is a generator with structure.',
   },
-  side: { h: 'Why big random primes are fine', body: 'A 1024-bit random p has a smooth p − 1 with chance about ρ(26), roughly 10⁻³⁶ by the rough u^−u estimate. The danger is only a key maker that builds p − 1 on purpose.' },
+  side: { h: 'Why big random primes are fine', body: 'A 1024-bit random p has a smooth p − 1 (all prime factors at most 10¹²) with chance ρ(25.7), about 6 × 10⁻⁴¹. Smoothness is a matter of u = ln p / ln B, and u is huge. The danger is only a key maker that builds p − 1 on purpose.' },
   watch: `<div class="controls-row">
       <label>Key maker <select id="smooth-pm1-gen">${Object.entries(SGENS).map(([k, v]) => `<option value="${k}"${k === sm.gen ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <button class="btn" type="button" id="smooth-pm1-new">New toy key</button></div>
@@ -244,77 +249,8 @@ export async function mountSmoothPm1() {
     ['Random primes', `${row('random')} (ρ predicts ${predR.map((v) => `${(v * 100).toFixed(0)}%`).join(' · ')})`],
     ['Safe primes', row('safe')],
     ['Smallest “largest prime of p − 1” among safe keys', `${fmt(share.safeMax[0])}`],
-    ['Random 1024-bit p, B = 10¹²: chance p − 1 is smooth', '~10⁻³⁶ (theory, u^−u)'],
+    ['Random 1024-bit p, B = 10¹²: chance p − 1 is smooth (theory)', `${rhoBigText(1024 * Math.LN2 / Math.log(1e12))} = ρ(${(1024 * Math.LN2 / Math.log(1e12)).toFixed(1)})`],
     ['Toy keys · seeds', '300 · 3100–3102'],
   ], 'The smooth key maker’s 1% miss is a key where stage 1 returned no proper factor at any bound. Toy 32-bit random primes are small enough that p − 1 often succeeds on them too; at real sizes the random row drops to essentially zero, while the smooth key maker stays broken at any size.');
   link(pg('smooth-pm1-page'));
-}
-
-// ───────────────────────────────────────────────────────────── C4 · smooth numbers
-const sn = { x: 12, B: 1000 };
-export const smoothPage = () => chapterPage({
-  id: 'smooth', pageId: 'smooth-page',
-  idea: {
-    kid: 'Numbers made only of small primes get rarer and rarer as numbers grow, and they thin out along one smooth curve. Every fast factoring method is a hunt for these numbers, so this curve sets how fast factoring can go.',
-    teen: 'A number is B-smooth when all its prime factors are at most B. Near x, the share of B-smooth numbers is close to ρ(u) with u = ln x / ln B, Dickman’s function: ρ(2) ≈ 31%, ρ(3) ≈ 4.9%, ρ(5) ≈ 0.035%. p − 1 and ECM need a smooth group order; the quadratic sieve needs smooth values of x² − N.',
-    uni: 'Ψ(x, y) ≈ x·ρ(u), u = ln x / ln y (Dickman 1930). Balancing ρ(u)’s fall against the size of the factor base gives the L[1/2] cost of QS and ECM; NFS gets L[1/3] by making the numbers it needs smooth much smaller.',
-    pro: 'Hildebrand: Ψ(x, y) = xρ(u)(1 + O(log(u + 1)/log y)) for y ≥ exp((log log x)^{5/3 + ε}); at toy sizes that error term is visible as ratios a little away from 1.',
-  },
-  side: { h: 'Not a pattern in the primes', body: 'This is the one “pattern” the lab found that matters, and it is about all numbers, not about where the primes sit. It is the reason factoring is sub-exponential, and also why it is still hard.' },
-  watch: `<div class="controls-row">
-      <label>Near x = 10^<output id="smooth-x-v">${sn.x}</output> <input id="smooth-x" type="range" min="4" max="18" value="${sn.x}"></label>
-      <label>Bound B <select id="smooth-b">${[10, 100, 1000, 10000, 100000].map((b) => `<option value="${b}"${b === sn.B ? ' selected' : ''}>${fmt(b)}</option>`).join('')}</select></label></div>
-    <div class="facts" id="smooth-facts"></div>`,
-  test: {
-    kid: 'We counted smooth numbers in windows of 100,000 numbers at many sizes and bounds, and put every count on the same curve.',
-    teen: 'Windows of 100,000 consecutive numbers just above x = 10⁶ … 10¹⁸ and bounds B = 10 … 100,000: the measured share of B-smooth numbers against u = ln x / ln B, next to Dickman’s ρ(u). Windows with fewer than 5 smooth numbers are left out as noise.',
-    uni: 'Sieve counts of Ψ in windows of 10⁵ for 35 (x, B) pairs, plotted against u with ρ(u) from the delay-differential equation.',
-    pro: 'Exact sieve over primes ≤ B; ρ by trapezoid integration of uρ′(u) = −ρ(u − 1); ratios measured/ρ reported.',
-  },
-  fig: 'Share of B-smooth numbers near x against u = ln x / ln B, with Dickman’s ρ(u)',
-});
-
-export async function mountSmooth() {
-  const eng = await getEngine();
-  if (!alive('smooth-page')) return;
-  const W = 100_000;
-  const draw = () => {
-    const x = 10n ** BigInt(sn.x), c = eng.smoothCount(x + 1n, W, sn.B), u = (sn.x * Math.log(10)) / Math.log(sn.B);
-    pg('smooth-x-v').textContent = String(sn.x);
-    pg('smooth-facts').innerHTML = `<span><b>window</b> 10^${sn.x} … +100,000</span><span><b>B-smooth</b> ${fmt(c)} (${(c / W * 100).toPrecision(3)}%)</span><span><b>u</b> ${u.toFixed(2)}</span><span><b>ρ(u)</b> ${(rho(u) * 100).toPrecision(3)}%</span>`;
-  };
-  draw();
-  pg('smooth-x').addEventListener('input', (e) => { sn.x = Number((e.target as HTMLInputElement).value); draw(); });
-  pg('smooth-b').addEventListener('change', (e) => { sn.B = Number((e.target as HTMLSelectElement).value); draw(); });
-
-  const xs = [6, 9, 12, 15, 18], Bs = [10, 100, 1000, 10000, 100000];
-  const meas: Array<{ x: number; y: number }> = [], ratios: Array<{ u: number; r: number; e: number; B: number }> = [];
-  let at18 = 0;
-  for (const [i, e] of xs.entries()) {
-    for (const B of Bs) {
-      const u = (e * Math.log(10)) / Math.log(B); if (u > 10) continue;
-      // Start one past the power of ten (10^e itself is smooth) and keep counts of at least 5, above the Poisson noise floor.
-      const c = eng.smoothCount(10n ** BigInt(e) + 1n, W, B);
-      if (c < 5) continue;
-      meas.push({ x: u, y: c / W }); ratios.push({ u, r: c / W / rho(u), e, B });
-      if (e === 18 && B === 10000) at18 = c / W;
-    }
-    setProgress('smooth', (i + 1) / xs.length); await tick();
-    if (!alive('smooth-page')) return;
-  }
-  const uTop = Math.max(...meas.map((m) => m.x)) + 0.5;
-  const curve = Array.from({ length: Math.round((uTop - 1) * 10) + 1 }, (_, i) => { const u = 1 + i / 10; return { x: u, y: rho(u) }; });
-  xyChart(pg('smooth-chart'), [
-    { name: 'Dickman ρ(u)', color: 'var(--gold-line)', points: curve, kind: 'line' },
-    { name: 'measured share', color: 'var(--teal)', points: meas, kind: 'dots' },
-  ], { title: 'Smooth numbers thin out along ρ(u)', xLabel: 'u = ln x / ln B', yLabel: 'share smooth', yLog: true });
-  const big = ratios.filter((r) => r.B >= 1000), small = ratios.filter((r) => r.B <= 100);
-  receipt('smooth', 'known', [
-    ['(x, B) pairs measured', `${ratios.length}`],
-    ['Measured ÷ ρ(u), B ≥ 1,000 (median, range)', `${median(big.map((r) => r.r)).toFixed(2)} (${Math.min(...big.map((r) => r.r)).toFixed(2)} … ${Math.max(...big.map((r) => r.r)).toFixed(2)})`],
-    ['Measured ÷ ρ(u), B ≤ 100 (median)', median(small.map((r) => r.r)).toFixed(2)],
-    ['Just above 10¹⁸, 10,000-smooth', `${(at18 * 100).toPrecision(2)}% (ρ(4.5) = ${(rho(4.5) * 100).toPrecision(2)}%)`],
-    ['Window · ρ method', '100,000 numbers · uρ′(u) = −ρ(u − 1)'],
-  ], 'Dickman’s ρ is the limit as x grows; at these sizes the measured shares sit close to it (the ratios above are Hildebrand’s error term at work), while both fall by orders of magnitude, roughly like u^−u.');
-  link(pg('smooth-page'));
 }

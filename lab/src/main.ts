@@ -1,7 +1,7 @@
 /** Factoring Lab shell: History API router, chapter rail, a top bar whose middle belongs to the open chapter, reading
  *  levels and glossary tooltips (shared with the primes app in app/src/edu). Every page has a real path
  *  (/methods/rho/, /graveyard/, /glossary/…) that the build prerenders (scripts/prerender-lab.mjs); chapter A1, the
- *  primes explainer, lives at /chapters/primes/ so its own URL state (?layout=…, #story/3) works unchanged.
+ *  primes explainer, lives at /graveyard/primes/ so its own URL state (?layout=…, #story/3) works unchanged.
  *  Old /#/… links are mapped to the real paths. */
 import '../../app/src/styles.css';
 import './lab.css';
@@ -10,14 +10,14 @@ import { bootLevel } from '../../app/src/edu/levels';
 import { bootTheme, mountThemeMenu } from '../../app/src/design/theme';
 import { initTooltips, mountGlossary, mountLevelSwitch, setGlossaryFallback } from '../../app/src/edu/ui';
 import { CHAPTERS, HALVES, chapter, type Half } from './chapters';
-import { isLabPath, legacyHashToPath, normalizePath } from './routing';
+import { MOVED, isLabPath, legacyHashToPath, movedPath, normalizePath } from './routing';
 import { t } from '../../app/src/edu/levels';
 import { homePage, sectionPage } from './pages/home';
 import { plannedPage } from './pages/planned';
 import { aboutPage } from './pages/about';
 import { rhoPage, mountRho } from './pages/rho';
 import { trialPage, mountTrial } from './pages/trial';
-import { PRIMES_ROUTE, PRIMES_URL, hrefOf, routeOf } from './pages/common';
+import { PRIMES_ROUTE, hrefOf, routeOf } from './pages/common';
 import { esc } from './text';
 import { referencesHtml, wireChapter } from './pages/references';
 import { LIVE } from './pages/live';
@@ -50,15 +50,14 @@ setGlossaryFallback((id) => { go(`/glossary/${id ? `#${id}` : ''}`); });
 
 type Route = { html: () => string; staticHtml?: () => string; mount?: () => Promise<void> | void; title: string; app?: boolean; known?: boolean };
 let current: { unmount(): void } | null = null;
-const slot = $('chapter-actions');
-const DEFAULT_ACTIONS = slot.innerHTML;
+const slot = $('chapter-bar');
 
-/** A1 is the primes explainer itself, mounted into the chapter area with its controls in the top bar. */
+/** A1 is the primes explainer itself, mounted into the chapter area with its tools in the chapter bar. */
 function primesRoute(): Route {
   return {
     title: chapter('patterns')!.title, app: true,
     html: () => `<div class="ppr-root" id="primes-root"></div>`,
-    // what the prerendered /chapters/primes/ holds until the explainer mounts (and for readers without JavaScript)
+    // what the prerendered /graveyard/primes/ holds until the explainer mounts (and for readers without JavaScript)
     staticHtml: () => {
       const ch = chapter('patterns')!;
       return `<div class="ppr-root" id="primes-root"><article class="lab-page"><p class="eyebrow">${ch.code} · ${HALVES[ch.half].title}</p>
@@ -70,7 +69,7 @@ function primesRoute(): Route {
       const seq = routeSeq;
       const { mountPrimes } = await import('../../app/src/primes/app');
       if (seq !== routeSeq) return;   // left before the module arrived
-      slot.innerHTML = '';
+      slot.hidden = false;
       current = mountPrimes({ root: $('primes-root'), actions: slot, hosted: true, legacyHref: '/primes/legacy/index.html', references: referencesHtml('patterns') });
     },
   };
@@ -114,8 +113,10 @@ function currentPath(): string {
   // an old shared /#/methods/rho link (the inline script in index.html normally got there first)
   const legacy = legacyHashToPath(location.hash);
   if (legacy) history.replaceState(null, '', legacy);
-  // an old /primes/… address that reached the 404 page: the explainer is chapter A1 now
-  if (/^\/primes(\/|$)/.test(location.pathname) && !location.pathname.startsWith('/primes/legacy')) history.replaceState(null, '', PRIMES_URL + location.search + location.hash);
+  // an address that moved (/primes/…, /chapters/primes/…, /weak-keys/smooth/): the real pages redirect before the app
+  // starts, so this only catches one that reached the 404 page
+  const moved = movedPath(location.pathname);
+  if (moved) history.replaceState(null, '', moved + location.search + location.hash);
   return normalizePath(location.pathname);
 }
 
@@ -128,9 +129,9 @@ function route(opts: { path?: string; mount?: boolean; force?: boolean } = {}) {
   lastPath = path;
   routeSeq++;
   hideAll({ duration: 0 });
-  // leave the previous chapter: release what it took, give the top bar back its section links
+  // leave the previous chapter: release what it took, and clear the chapter bar (the top bar never changes)
   current?.unmount(); current = null;
-  if (slot.innerHTML !== DEFAULT_ACTIONS) slot.innerHTML = DEFAULT_ACTIONS;
+  slot.hidden = true; slot.innerHTML = '';
   glossary?.dispose(); glossary = null;
   setRail(false);
   const isGlossary = path === '/glossary';
@@ -166,7 +167,7 @@ function openGlossaryFromHash() {
   if (id) glossary?.open(id);
 }
 
-/** Same-document navigation between the lab's pages, including in and out of /chapters/primes/. */
+/** Same-document navigation between the lab's pages, including in and out of /graveyard/primes/. */
 function go(href: string) {
   const u = new URL(href, location.href);
   if (u.href !== location.href) history.pushState(null, '', u.pathname + u.search + u.hash);
@@ -216,6 +217,7 @@ route();
 (window as unknown as { __lab: unknown }).__lab = {
   chapter, route, go, get mounted() { return !!current; },
   routes: routeKeys,
+  moved: MOVED,
   /** Render a route's static page without mounting its demo, and report what the prerender needs (scripts/prerender-lab.mjs) */
   snapshot(path: string) {
     route({ path, mount: false, force: true });

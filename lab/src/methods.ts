@@ -46,51 +46,100 @@ export function miBias(t: number[][]): number {
 export const units = (m: number) => Array.from({ length: m }, (_, i) => i).filter((r) => gcdN(r, m) === 1);
 const gcdN = (a: number, b: number): number => (b ? gcdN(b, a % b) : a);
 
-// ------------------------------------------------------------------ A3: a tiny model that tries to learn p mod 3 from N
+// ------------------------------------------------------------------ A3: a tiny model that tries to learn p mod m from N
 
+/** One key: the features of N and the class to predict (p mod m, shifted so the classes are 0 … m − 2) */
 export interface Sample { x: Float64Array; y: number }
+/** The moduli the model is tried on: p mod 3 (2 residues among primes: 1, 2), p mod 5 (4), p mod 7 (6). Baselines 1/2, 1/4, 1/6. */
+export const ML_MODS = [3, 5, 7] as const;
+export const mlClasses = (m: number) => m - 1;
+/** The residues of N that the features cover (one-hot each), plus the low bits of N and a bias. */
 const MODS = [3, 4, 5, 7, 8, 9, 11, 13];
-export const FEATURE_NAMES = [...MODS.flatMap((m) => Array.from({ length: m }, (_, r) => `N≡${r} (mod ${m})`)), ...Array.from({ length: 16 }, (_, i) => `bit ${i} of N`), 'bias'];
+const LOW_BITS = 16;
+/** 3+4+5+7+8+9+11+13 = 60 one-hot residues, 16 low bits, 1 bias = 77 features in all (76 + bias) */
+export const FEATURE_NAMES = [...MODS.flatMap((m) => Array.from({ length: m }, (_, r) => `N≡${r} (mod ${m})`)), ...Array.from({ length: LOW_BITS }, (_, i) => `bit ${i} of N`), 'bias'];
+export const ML_FEATURES = { residues: MODS.reduce((a, b) => a + b, 0), bits: LOW_BITS, total: FEATURE_NAMES.length };
 /** One-hot N mod small numbers (what “learning divisibility” needs), the low 16 bits of N, and a bias. */
 export function features(n: bigint): Float64Array {
   const x = new Float64Array(FEATURE_NAMES.length);
   let k = 0;
   for (const m of MODS) { x[k + Number(n % BigInt(m))] = 1; k += m; }
-  for (let i = 0; i < 16; i++) x[k++] = Number((n >> BigInt(i)) & 1n);
+  for (let i = 0; i < LOW_BITS; i++) x[k++] = Number((n >> BigInt(i)) & 1n);
   x[k] = 1;
   return x;
 }
-/** Toy keys labeled with p mod 3 (p the smaller prime, both ≥ 5, so the label is 1 or 2 → y = 0 or 1).
- *  `leaky` is a broken generator whose larger prime is always ≡ 1 (mod 3), so N mod 3 gives the smaller one away. */
-export function mlKeys(count: number, bits: number, rand: () => number, isPrime: (n: bigint) => boolean, leaky = false): Sample[] {
-  const out: Sample[] = [];
+/** Toy keys: s the smaller prime, l the larger, and the features of N = s·l. Labels are made from s by `mlSamples`. */
+export interface MlKey { s: bigint; l: bigint; x: Float64Array }
+/** A prime of `bits` bits that is ≡ 1 (mod m), for the broken generator below. */
+function primeIn1Class(bits: number, m: number, rand: () => number, isPrime: (n: bigint) => boolean): bigint {
+  const lo = 2 ** (bits - 1);
+  for (;;) {
+    let c = Math.floor(lo + rand() * lo); c = c - (c % m) + 1;
+    if (c % 2 === 0 || c >= lo * 2) continue;
+    if (isPrime(BigInt(c))) return BigInt(c);
+  }
+}
+/** Toy keys from two random `bits`-bit primes (both > 13, so every label below is a unit residue). With `leakMod` > 0 the
+ *  generator is broken on purpose: the larger prime is always ≡ 1 (mod leakMod), so N ≡ s (mod leakMod) gives the smaller one away. */
+export function mlPairs(count: number, bits: number, rand: () => number, isPrime: (n: bigint) => boolean, leakMod = 0): MlKey[] {
+  const out: MlKey[] = [];
   while (out.length < count) {
-    const p = randomPrime(bits, rand, isPrime), q = randomPrime(bits, rand, isPrime);
-    if (p === q || p < 5n || q < 5n) continue;
-    const s = p < q ? p : q, l = p < q ? q : p;
-    if (leaky && l % 3n !== 1n) continue;
-    out.push({ x: features(p * q), y: Number(s % 3n) === 1 ? 0 : 1 });
+    let s: bigint, l: bigint;
+    if (leakMod) {
+      s = randomPrime(bits, rand, isPrime); l = primeIn1Class(bits, leakMod, rand, isPrime);
+      if (l <= s) continue;
+    } else {
+      const p = randomPrime(bits, rand, isPrime), q = randomPrime(bits, rand, isPrime);
+      if (p === q) continue;
+      [s, l] = p < q ? [p, q] : [q, p];
+    }
+    if (s < 14n) continue;
+    out.push({ s, l, x: features(s * l) });
   }
   return out;
 }
-/** Logistic regression by plain gradient descent with a little L2. Returns the weights. */
-export function trainLogistic(data: Sample[], epochs = 200, lr = 2, l2 = 1e-4): Float64Array {
-  const d = data[0].x.length, w = new Float64Array(d);
+/** Label the keys with p mod m (p the smaller prime): class (p mod m) − 1, one of m − 1 unit residues for a prime m. */
+export const mlSamples = (keys: MlKey[], m: number): Sample[] => keys.map((k) => ({ x: k.x, y: Number(k.s % BigInt(m)) - 1 }));
+/** Toy keys labeled with p mod m (default 3). `leaky` is the broken generator (larger prime ≡ 1 mod m). */
+export function mlKeys(count: number, bits: number, rand: () => number, isPrime: (n: bigint) => boolean, leaky = false, m = 3): Sample[] {
+  return mlSamples(mlPairs(count, bits, rand, isPrime, leaky ? m : 0), m);
+}
+/** Softmax (multinomial logistic) regression by plain gradient descent with a little L2: m − 1 classes, K = 2 is ordinary
+ *  logistic regression. Weights are K blocks of `features` numbers. The features are one-hot, so the sums skip zeros. */
+export function trainLogistic(data: Sample[], epochs = 120, lr = 2, l2 = 1e-4, K = 2): Float64Array {
+  const d = data[0].x.length, n = data.length, w = new Float64Array(K * d), z = new Float64Array(K), g = new Float64Array(K * d);
+  // active (non-zero) feature indices per sample, flattened; the features are 0/1 so the value itself is not needed
+  const start = new Int32Array(n + 1), idx: number[] = [];
+  for (let j = 0; j < n; j++) { for (let i = 0; i < d; i++) if (data[j].x[i] !== 0) idx.push(i); start[j + 1] = idx.length; }
+  const act = Int32Array.from(idx);
   for (let e = 0; e < epochs; e++) {
-    const g = new Float64Array(d);
-    for (const s of data) {
-      let z = 0; for (let i = 0; i < d; i++) z += w[i] * s.x[i];
-      const err = 1 / (1 + Math.exp(-z)) - s.y;
-      for (let i = 0; i < d; i++) g[i] += err * s.x[i];
+    g.fill(0);
+    for (let j = 0; j < n; j++) {
+      const a0 = start[j], a1 = start[j + 1], y = data[j].y;
+      let top = -Infinity;
+      for (let k = 0; k < K; k++) { let v = 0; const o = k * d; for (let a = a0; a < a1; a++) v += w[o + act[a]]; z[k] = v; if (v > top) top = v; }
+      let sum = 0; for (let k = 0; k < K; k++) { z[k] = Math.exp(z[k] - top); sum += z[k]; }
+      for (let k = 0; k < K; k++) { const err = z[k] / sum - (y === k ? 1 : 0), o = k * d; for (let a = a0; a < a1; a++) g[o + act[a]] += err; }
     }
-    for (let i = 0; i < d; i++) w[i] -= lr * (g[i] / data.length + l2 * w[i]);
+    for (let i = 0; i < K * d; i++) w[i] -= lr * (g[i] / n + l2 * w[i]);
   }
   return w;
 }
 export function accuracy(w: Float64Array, data: Sample[]): number {
+  const d = data[0].x.length, K = w.length / d;
   let ok = 0;
-  for (const s of data) { let z = 0; for (let i = 0; i < w.length; i++) z += w[i] * s.x[i]; if ((z > 0 ? 1 : 0) === s.y) ok++; }
+  for (const s of data) {
+    let best = 0, top = -Infinity;
+    for (let k = 0; k < K; k++) { let v = 0; for (let i = 0; i < d; i++) v += w[k * d + i] * s.x[i]; if (v > top) { top = v; best = k; } }
+    if (best === s.y) ok++;
+  }
   return ok / data.length;
+}
+/** The features the model leans on most (largest weight magnitude over the classes), strongest first. */
+export function strongestFeatures(w: Float64Array, n = 3): string[] {
+  const d = FEATURE_NAMES.length - 1, K = w.length / FEATURE_NAMES.length;   // the bias (last feature) is left out
+  const mag = Array.from({ length: d }, (_, i) => { let m = 0; for (let k = 0; k < K; k++) m = Math.max(m, Math.abs(w[k * FEATURE_NAMES.length + i])); return [m, FEATURE_NAMES[i]] as const; });
+  return mag.sort((a, b) => b[0] - a[0]).slice(0, n).map(([, f]) => f);
 }
 /** Two-sided 95% band for the accuracy of a coin flip on n test items. */
 export const chanceBand = (n: number, p = 0.5) => 1.96 * Math.sqrt((p * (1 - p)) / n);
@@ -285,16 +334,21 @@ export function safePrime(bits: number, rand: () => number, isPrime: (n: bigint)
   for (;;) { const r = randomPrime(bits - 1, rand, isPrime); if (isPrime(2n * r + 1n)) return 2n * r + 1n; }
 }
 
-// ------------------------------------------------------------------ C4: Dickman's ρ
+// ------------------------------------------------------------------ B3: Dickman's ρ
 
-/** ρ(u) for 0 ≤ u ≤ uMax by integrating uρ′(u) = −ρ(u − 1) (trapezoid, step 1/steps). */
-export function dickman(uMax = 8, steps = 2000): (u: number) => number {
+/** ρ(u) for 0 ≤ u ≤ uMax from u·ρ(u) = ∫_{u−1}^{u} ρ(t) dt (the integral form of uρ′(u) = −ρ(u − 1)), trapezoid with
+ *  step 1/steps, solved for ρ(u) at each grid point. Every term is positive, so there is no cancellation: unlike
+ *  stepping ρ′ forward (which turns negative past u ≈ 8 in double precision) this stays accurate to about
+ *  10⁻⁴ relative at u = 25, where ρ is ~10⁻⁴⁰. Cost: uMax·steps² additions. */
+export function dickman(uMax = 8, steps = 500): (u: number) => number {
   const h = 1 / steps, N = Math.ceil(uMax * steps) + 1, r = new Float64Array(N);
   for (let i = 0; i < N; i++) {
     if (i <= steps) { r[i] = 1; continue; }
-    const u = i * h, u0 = u - h;
-    // ρ(u) = ρ(u−h) − ∫_{u−h}^{u} ρ(t−1)/t dt
-    r[i] = r[i - 1] - (h / 2) * (r[i - 1 - steps] / u0 + r[i - steps] / u);
+    const u = i * h;
+    let s = 0;
+    for (let j = i - steps + 1; j < i; j++) s += r[j];
+    // u·ρ(u) = h·(½ρ(u−1) + Σ interior + ½ρ(u))  ⇒  ρ(u) = h·(½ρ(u−1) + Σ interior) / (u − h/2)
+    r[i] = (h * (0.5 * r[i - steps] + s)) / (u - h / 2);
   }
   return (u: number) => { if (u <= 1) return 1; const x = u / h, i = Math.floor(x); if (i + 1 >= N) return r[N - 1]; return r[i] + (x - i) * (r[i + 1] - r[i]); };
 }

@@ -103,9 +103,10 @@ export async function mountTrial() {
       <div><dt>Measured exponent (divisions ∝ p^slope)</dt><dd>${fit.slope.toFixed(2)} (theory 1)</dd></div>
       <div><dt>Divisions ÷ p (6k ± 1 wheel predicts ⅓)</dt><dd>${meanRatio.toFixed(3)}</dd></div>
       <div><dt>Median divisions, ${top.bits}-bit p</dt><dd>${Math.round(top.steps).toLocaleString('en-US')}</dd></div>
-      <div><dt>Same rate, 1024-bit p (half of RSA-2048)</dt><dd>~10^${Math.round(1024 * Math.log10(2) + Math.log10(meanRatio))} divisions</dd></div>
+      <div><dt>Extrapolated, not measured: 1024-bit p (half of RSA-2048), ${meanRatio.toFixed(2)}·p</dt><dd>~10^${Math.round(1024 * Math.log10(2) + Math.log10(meanRatio))} divisions</dd></div>
       <div><dt>Samples · seed</dt><dd>${race.trial.length} · ${race.seed}</dd></div>
     </dl>
+    <p class="hint"><b>The 1024-bit line is an extrapolation:</b> theory’s exponent 1 with the constant ${meanRatio.toFixed(2)} measured above, not a fitted slope stretched across ~1,000 bits.</p>
     <p class="hint">Toy semiprimes N = p·q with q two bits larger than p. Computer experiments over finite ranges are evidence, not proofs.</p>`;
   link(document.getElementById('trial-page')!);
 }

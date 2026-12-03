@@ -13,26 +13,36 @@ export interface MarkupOptions {
 const HOSTED_MORE = `          <button type="button" id="btn-refs" class="menu-item" role="menuitem" aria-controls="refs">Further reading</button>
 `;
 
-/** Top-bar buttons: Story, Why this shape?, Lab, Glossary, (level, Factoring Lab link, theme), More */
+const CREDITS = `Original JavaScript version by <a href="http://www.gibney.de/parallax_primes" target="_blank" rel="noopener noreferrer">Marek Gibney</a>
+    · Shaun Gilchrist and Nova Spivack have discovered an interesting way to look at prime numbers <a href="http://www.novaspivack.com/science/we-have-discovered-a-new-pattern-in-the-prime-numbers-parallax-compression" target="_blank" rel="noopener noreferrer">here</a>.
+    · <button type="button" class="linkish" id="credits-more">About this picture</button>
+    · <span class="privacy-note">Every number is computed in your browser.</span>`;
+
+/** Top-bar buttons. Standalone: Story, Why this shape?, Lab, Glossary, (level, Factoring Lab link, theme), More.
+ *  Hosted (chapter A1): the Lab's own top bar already has the section links, Glossary, level, theme and About, so
+ *  this is only the chapter's tools (Story, Why this shape?, Lab, More) plus the credits, for the chapter bar under it. */
 export function actionsHtml(o: MarkupOptions): string {
-  return `      <button type="button" id="btn-story" class="btn primary" aria-expanded="false" aria-controls="story">Story</button>
+  const story = `      <button type="button" id="btn-story" class="btn primary" aria-expanded="false" aria-controls="story">Story</button>
       <button type="button" id="btn-explain" class="btn" aria-expanded="false" aria-controls="explain" aria-label="Why this shape?"><span class="long">Why this shape?</span><span class="short" aria-hidden="true">Why?</span></button>
       <button type="button" id="btn-lab" class="btn" aria-expanded="false" aria-controls="lab">Lab</button>
-      <button type="button" id="btn-glossary" class="btn" aria-expanded="false" aria-controls="glossary">Glossary</button>
-` + (o.hosted ? '' : `      <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
-      <span id="level-hint" class="sr-only">Changes the wording of explanations, tooltips and Lab verdicts. The numbers stay the same.</span>
-      <a class="btn lab-link" id="lab-link" href="https://factoringlab.dev/" target="_blank" rel="noopener" title="The graveyard of factoring ideas, the methods that work, and weak toy keys: this explainer and much more">Factoring Lab ↗</a>
-      <span id="theme-slot"></span>
-`) + `      <div class="more-menu">
-        <button type="button" id="btn-more" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-items" title="Copy link, Save PNG, 2018 version, About">More <span aria-hidden="true">▾</span></button>
+`;
+  const more = (hosted: boolean) => `      <div class="more-menu">
+        <button type="button" id="btn-more" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-items" title="${hosted ? 'Copy link, Save PNG, 2018 version, Chapter glossary, Further reading' : 'Copy link, Save PNG, 2018 version, About'}">More <span aria-hidden="true">▾</span></button>
         <div id="more-items" class="more-items" role="menu" aria-label="More actions" hidden>
           <button type="button" id="btn-link" class="menu-item" role="menuitem">Copy link</button>
           <button type="button" id="btn-png" class="menu-item" role="menuitem">Save PNG</button>
           <a class="menu-item" role="menuitem" href="${o.legacyHref}" target="_blank" rel="noopener">2018 version ↗</a>
-          <button type="button" id="btn-about" class="menu-item" role="menuitem">About</button>
-${o.hosted ? HOSTED_MORE : ''}        </div>
+          <button type="button" id="btn-about" class="menu-item" role="menuitem">${hosted ? 'About this picture' : 'About'}</button>
+${hosted ? `          <button type="button" id="btn-glossary" class="menu-item" role="menuitem" aria-expanded="false" aria-controls="glossary">Terms in this chapter</button>\n${HOSTED_MORE}` : ''}        </div>
       </div>
 `;
+  if (o.hosted) return `<div class="ch-tools">\n${story}${more(true)}    </div>\n    <p class="credits-bar">${CREDITS}</p>`;
+  return story + `      <button type="button" id="btn-glossary" class="btn" aria-expanded="false" aria-controls="glossary">Glossary</button>
+      <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
+      <span id="level-hint" class="sr-only">Changes the wording of explanations, tooltips and Lab verdicts. The numbers stay the same.</span>
+      <a class="btn lab-link" id="lab-link" href="https://factoringlab.dev/" target="_blank" rel="noopener" title="The graveyard of factoring ideas, the methods that work, and weak toy keys: this explainer and much more">Factoring Lab ↗</a>
+      <span id="theme-slot"></span>
+` + more(false);
 }
 
 const REFS = (o: MarkupOptions) => `  <div class="drawer" id="refs" hidden>
@@ -49,12 +59,9 @@ const REFS = (o: MarkupOptions) => `  <div class="drawer" id="refs" hidden>
 
 /** Credits bar, the three-column layout, the drawers and the Story sheet */
 export function bodyHtml(o: MarkupOptions): string {
-  return `  <p class="credits-bar">Original JavaScript version by <a href="http://www.gibney.de/parallax_primes" target="_blank" rel="noopener noreferrer">Marek Gibney</a>
-    · Shaun Gilchrist and Nova Spivack have discovered an interesting way to look at prime numbers <a href="http://www.novaspivack.com/science/we-have-discovered-a-new-pattern-in-the-prime-numbers-parallax-compression" target="_blank" rel="noopener noreferrer">here</a>.
-    · <button type="button" class="linkish" id="credits-more">About this picture</button>
-    · <span class="privacy-note">Every number is computed in your browser.</span></p>
+  return (o.hosted ? '' : `  <p class="credits-bar">${CREDITS}</p>
 
-  <main class="layout">
+`) + `  <main class="layout">
     <aside class="panel controls" aria-label="View settings">
       <section>
         <h2>Presets</h2>

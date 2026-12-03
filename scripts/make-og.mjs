@@ -141,7 +141,7 @@ const CARDS = {
       mark: '▲',
       title: 'Prime spirals and “new patterns”',
       tagline: 'Why primes look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA.',
-      domain: 'factoringlab.dev/chapters/primes',
+      domain: 'factoringlab.dev/graveyard/primes',
       markColor: '#0c7f77',
       figure: spiralTicks(),
     }),

@@ -29,7 +29,7 @@ export const HALVES: Record<Half, { title: string; short: string; intro: Leveled
     intro: {
       kid: 'The real tricks that split numbers into primes, drawn so you can watch them work, and how much slower each one gets as numbers grow.',
       teen: 'The algorithms that really factor numbers, visualized, with charts of how the work grows as the numbers get bigger. That growth rate is the whole story of RSA.',
-      uni: 'Trial division, Pollard’s rho, p − 1, a toy quadratic sieve and ECM, each run in WebAssembly with measured operation counts against the theoretical growth rate.',
+      uni: 'Trial division, Pollard’s rho, the smooth numbers they lean on, p − 1, a toy quadratic sieve and ECM, each run in WebAssembly with measured operation counts against the theoretical growth rate.',
       pro: 'Measured scaling exponents for classical methods on toy inputs, against O(p), O(p^{1/2}) and L-notation predictions.',
     },
   },
@@ -52,7 +52,7 @@ export interface LabChapter {
   verdict: Verdict;
   status: 'live' | 'planned';
   milestone: string;
-  /** The chapter's real path, with a trailing slash (A1 lives at /chapters/primes/). */
+  /** The chapter's real path, with a trailing slash (A1 lives at /graveyard/primes/). */
   href: string;
   summary: Leveled;
 }
@@ -61,7 +61,7 @@ const same = (s: string): Leveled => ({ kid: s, teen: s, uni: s, pro: s });
 
 export const CHAPTERS: LabChapter[] = [
   {
-    id: 'patterns', half: 'A', code: 'A1', title: 'Prime spirals and “new patterns”', verdict: 'divisibility', status: 'live', milestone: 'FL-1', href: '/chapters/primes/',
+    id: 'patterns', half: 'A', code: 'A1', title: 'Prime spirals and “new patterns”', verdict: 'divisibility', status: 'live', milestone: 'FL-1', href: '/graveyard/primes/',
     summary: {
       kid: 'The Parallax Primes triangle, Ulam’s spiral and friends look like secret maps of the primes. They are pictures of “skip the multiples”.',
       teen: 'Triangles, spirals, hexes and wheels all draw the same small-prime divisibility. Fake primes make the same pictures, and the pattern can’t find the secret prime in N = p × q.',
@@ -75,7 +75,7 @@ export const CHAPTERS: LabChapter[] = [
   },
   {
     id: 'ml', half: 'A', code: 'A3', title: 'Machine learning predicts p mod k', verdict: 'noleak', status: 'live', milestone: 'FL-3', href: '/graveyard/ml/',
-    summary: same('Train a model to guess p mod 3, 5 or 7 from N. It learns the divisibility rules, then sits at chance, while a planted leak is caught.'),
+    summary: same('Train a model to guess p mod 3, 5 and 7 from N. It sits at chance for all three, while a planted leak is caught every time.'),
   },
   {
     id: 'sqrt', half: 'A', code: 'A4', title: 'Searching near √N', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '/graveyard/sqrt/',
@@ -104,19 +104,23 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'pm1', half: 'B', code: 'B3', title: 'Pollard’s p − 1', verdict: 'works', status: 'live', milestone: 'FL-2', href: '/methods/pm1/',
+    id: 'smooth', half: 'B', code: 'B3', title: 'Smooth numbers: the idea the next three methods run on', verdict: 'known', status: 'live', milestone: 'FL-2', href: '/methods/smooth/',
+    summary: same('How often numbers have only small factors, against Dickman’s ρ. The one “pattern” that p − 1, the quadratic sieve and ECM all rely on.'),
+  },
+  {
+    id: 'pm1', half: 'B', code: 'B4', title: 'Pollard’s p − 1', verdict: 'works', status: 'live', milestone: 'FL-2', href: '/methods/pm1/',
     summary: same('Fast exactly when p − 1 is made only of small primes. Success rate against the smoothness bound B.'),
   },
   {
-    id: 'qs', half: 'B', code: 'B4', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/qs/',
+    id: 'qs', half: 'B', code: 'B5', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/qs/',
     summary: same('Collect smooth values of x² − N, combine them into x² ≡ y² (mod N), and take a gcd. The first sub-exponential method.'),
   },
   {
-    id: 'ecm', half: 'B', code: 'B5', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/ecm/',
+    id: 'ecm', half: 'B', code: 'B6', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/ecm/',
     summary: same('Like p − 1, but every curve is a fresh chance for a smooth group order. Finds medium-size factors of huge numbers.'),
   },
   {
-    id: 'scaling', half: 'B', code: 'B6', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/scaling/',
+    id: 'scaling', half: 'B', code: 'B7', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/scaling/',
     summary: same('Every method on one chart, and where RSA-2048 sits: far off the edge.'),
   },
   {
@@ -130,10 +134,6 @@ export const CHAPTERS: LabChapter[] = [
   {
     id: 'smooth-pm1', half: 'C', code: 'C3', title: 'Smooth p − 1', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '/weak-keys/smooth-pm1/',
     summary: same('Toy keys built with smooth p − 1 fall to Pollard’s p − 1; “safe” primes don’t.'),
-  },
-  {
-    id: 'smooth', half: 'C', code: 'C4', title: 'Smooth numbers: the pattern that matters', verdict: 'known', status: 'live', milestone: 'FL-2', href: '/weak-keys/smooth/',
-    summary: same('How often numbers have only small factors, against Dickman’s ρ. The one “pattern” every modern factoring method runs on.'),
   },
 ];
 

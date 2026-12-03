@@ -1,7 +1,7 @@
 /** A2–A5, the graveyard: ideas that look like they should find p, each with a test, a control and a receipt. */
 import { getEngine } from '../engine';
 import { rng, randomPrime, logSlope, median } from '../factoring';
-import { accuracy, chanceBand, correlation, crossTab, FEATURE_NAMES, gapModels, miBias, mlKeys, mutualInfo, totalVariation, trainLogistic, units } from '../methods';
+import { accuracy, chanceBand, correlation, crossTab, gapModels, miBias, ML_FEATURES, ML_MODS, mlClasses, mlPairs, mlSamples, mutualInfo, strongestFeatures, totalVariation, trainLogistic, units } from '../methods';
 import { link } from '../text';
 import { alive, chapterPage, fmt, receipt, setProgress, tick, xyChart } from './kit';
 
@@ -85,77 +85,98 @@ export async function mountDigits() {
   link(pg('digits-page'));
 }
 
-// ───────────────────────────────────────────────────────────── A3 · machine learning predicts p mod 3
+// ───────────────────────────────────────────────────────────── A3 · machine learning predicts p mod k
+const ml = { mod: 3 };
+const ML_SEEDS = 10;
+const baseOf = (m: number) => 1 / mlClasses(m);
+const pct = (v: number, d = 1) => `${(v * 100).toFixed(d)}%`;
 export const mlPage = () => chapterPage({
   id: 'ml', pageId: 'ml-page',
   idea: {
-    kid: 'Could a computer learn to guess something about the secret prime just by looking at lots of semiprimes N? We train a small model to guess whether p leaves remainder 1 or 2 when divided by 3. It guesses no better than a coin.',
-    teen: 'We give a model everything easy about N: its remainders mod 3, 4, 5, 7, 8, 9, 11, 13 and its last 16 binary digits, and ask it to predict p mod 3 for the smaller prime p of each semiprime. On proper keys it lands at 50%, a coin flip. To be sure the model could learn a real signal, we also train it on keys from a broken generator, and there it scores nearly 100%.',
-    uni: 'Logistic regression on 105 features of the semiprime N (one-hot residues and low bits), labels p mod 3 ∈ {1, 2}. Held-out accuracy is compared with the 95% band of a fair coin; a positive control (larger prime ≡ 1 mod 3, so N ≡ p mod 3) shows the pipeline detects a real leak.',
-    pro: 'For balanced semiprimes, N mod 3 = (p mod 3)(q mod 3) with q mod 3 uniform and independent, so N’s residues carry no information about p mod 3; the model sits within the binomial band. The planted-leak control is the power check.',
+    kid: 'Could a computer learn to guess something about the secret prime just by looking at lots of semiprimes N? We train a small model to guess what is left over when p is divided by 3, then by 5, then by 7. It guesses no better than chance every time, like a coin flip for 3.',
+    teen: `We give a model everything easy about N: its remainders mod 3, 4, 5, 7, 8, 9, 11 and 13 (${ML_FEATURES.residues} yes/no features) and its last ${ML_FEATURES.bits} binary digits, plus a constant: ${ML_FEATURES.total} numbers in all. It must predict p mod 3, p mod 5 or p mod 7 for the smaller prime p of each semiprime. On proper keys it lands at chance: 50%, 25% and about 17% (1 in 2, 4 and 6 equally likely remainders). To be sure the model could learn a real signal, we also train it on keys from a broken generator, and there it scores nearly 100% for every modulus.`,
+    uni: `Softmax regression on ${ML_FEATURES.total} features of the semiprime N (${ML_FEATURES.residues} one-hot residues, ${ML_FEATURES.bits} low bits, a bias); labels p mod m for m = 3, 5, 7, i.e. 2, 4 and 6 equally likely unit residues, so chance is 1/2, 1/4, 1/6. Held-out accuracy is compared with the 95% binomial band around chance; a positive control (larger prime ≡ 1 mod m, so N ≡ p mod m) shows the pipeline detects a real leak for each m.`,
+    pro: 'For balanced semiprimes, N mod m = (p mod m)(q mod m) with q mod m uniform and independent, so N’s residues carry no information about p mod m; held-out accuracy sits within the binomial band around 1/φ(m). The planted-leak control per modulus is the power check.',
   },
-  side: { h: 'Why a control matters', body: 'A model that scores 50% might be broken. The leaky keys prove it isn’t: the same code, same features, same training, finds a real signal immediately.' },
+  side: { h: 'Why a control matters', body: 'A model that scores at chance might be broken. The leaky keys prove it isn’t: the same code, same features, same training, finds a real signal immediately, for every modulus. And this is about p’s remainders: it says nothing about whether partial information about p could ever matter. Some does, in a different way (Coppersmith); see Further reading.' },
   watch: `<div class="controls-row">
+      <label>Predict <select id="ml-mod">${ML_MODS.map((m) => `<option value="${m}"${m === ml.mod ? ' selected' : ''}>p mod ${m}</option>`).join('')}</select></label>
       <label>Training keys <select id="ml-n">${[500, 1500, 3000].map((n) => `<option value="${n}"${n === 1500 ? ' selected' : ''}>${fmt(n)}</option>`).join('')}</select></label>
       <button class="btn primary" type="button" id="ml-run">Train again</button></div>
     <div class="facts" id="ml-facts"><span>Training…</span></div>
     <div class="ml-bars" id="ml-bars"></div>
     <p class="hint no-terms" id="ml-weights"></p>`,
   test: {
-    kid: 'We trained many times with different keys. Every time, the proper-key score sits inside the coin-flip zone, and the broken-key score is near perfect.',
-    teen: 'Ten seeded runs. For each: train on fresh keys, test on 1,000 keys the model never saw. The shaded zone is where a coin lands 95% of the time.',
-    uni: 'Ten seeds × (1,500 train, 1,000 test), proper and leaky generators; held-out accuracy against 0.5 ± 1.96·√(0.25/1000).',
-    pro: '10 seeded replicates; held-out accuracy vs the binomial band; leak control establishes power ≈ 1.',
+    kid: 'We trained many times with different keys. Every time, the proper-key score sits inside the chance zone, and the broken-key score is near perfect. Pick 3, 5 or 7 above to see each one.',
+    teen: `Ten seeded runs for each of p mod 3, 5 and 7. For each: train on fresh keys, test on 1,000 keys the model never saw. The shaded zone is where pure chance (1 in 2, 4 or 6) lands 95% of the time. The chart shows the modulus picked above.`,
+    uni: 'Ten seeds × (1,500 train, 1,000 test) × m ∈ {3, 5, 7}, proper and leaky generators; held-out accuracy against 1/φ(m) ± 1.96·√(p(1 − p)/1000).',
+    pro: '10 seeded replicates per modulus; held-out accuracy vs the binomial band around 1/φ(m) (±3.1, ±2.7, ±2.3 points); leak control establishes power ≈ 1 for each m.',
   },
-  fig: 'Held-out accuracy of the same model on proper keys and on keys from a leaky generator, ten seeds',
+  fig: 'Held-out accuracy of the same model on proper keys and on keys from a leaky generator, ten seeds, for the picked modulus',
 });
 
-function trainOnce(seed: number, nTrain: number, isPrime: (n: bigint) => boolean, leaky: boolean) {
-  const r = rng(seed * 977 + (leaky ? 1 : 0));
-  const tr = mlKeys(nTrain, 16, r, isPrime, leaky), te = mlKeys(1000, 16, r, isPrime, leaky);
-  const w = trainLogistic(tr);
-  return { w, train: accuracy(w, tr), test: accuracy(w, te) };
+/** One seeded run: the same proper keys for every modulus, and one leaky key set per modulus. */
+function mlRun(seed: number, nTrain: number, isPrime: (n: bigint) => boolean, mods: readonly number[]) {
+  const r = rng(seed * 977);
+  const proper = { tr: mlPairs(nTrain, 16, r, isPrime), te: mlPairs(1000, 16, r, isPrime) };
+  const out: Record<number, { w: Float64Array; wLeak: Float64Array; train: number; test: number; leak: number }> = {};
+  for (const m of mods) {
+    const K = mlClasses(m);
+    const trS = mlSamples(proper.tr, m);
+    const w = trainLogistic(trS, undefined, 2, 1e-4, K);
+    const lk = { tr: mlSamples(mlPairs(nTrain, 16, r, isPrime, m), m), te: mlSamples(mlPairs(1000, 16, r, isPrime, m), m) };
+    const wLeak = trainLogistic(lk.tr, undefined, 2, 1e-4, K);
+    out[m] = { w, wLeak, train: accuracy(w, trS), test: accuracy(w, mlSamples(proper.te, m)), leak: accuracy(wLeak, lk.te) };
+  }
+  return out;
 }
 
 export async function mountMl() {
   const eng = await getEngine();
   if (!alive('ml-page')) return;
-  const band = chanceBand(1000);
+  const bandOf = (m: number) => chanceBand(1000, baseOf(m));
   const run = async (seed: number) => {
-    const n = Number((pg('ml-n') as HTMLSelectElement).value);
+    const n = Number((pg('ml-n') as HTMLSelectElement).value), m = ml.mod, base = baseOf(m), band = bandOf(m);
     pg('ml-facts').innerHTML = '<span>Training…</span>'; await tick();
-    const a = trainOnce(seed, n, eng.isPrime, false), b = trainOnce(seed, n, eng.isPrime, true);
-    if (!alive('ml-page')) return;
-    const bar = (label: string, v: number, cls: string) => `<div class="ml-row"><span class="ml-label">${label}</span><span class="ml-track"><span class="ml-band" style="left:${(0.5 - band) * 100}%;width:${band * 200}%"></span><span class="ml-fill ${cls}" style="width:${v * 100}%"></span></span><span class="ml-val">${(v * 100).toFixed(1)}%</span></div>`;
-    pg('ml-bars').innerHTML = bar('Proper keys, unseen', a.test, 'proper') + bar('Proper keys, training set', a.train, 'train') + bar('Leaky generator, unseen', b.test, 'leak');
-    const top = (w: Float64Array) => [...w.slice(0, -1)].map((v, i) => [Math.abs(v), FEATURE_NAMES[i]] as const).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, f]) => f).join(', ');
-    pg('ml-weights').textContent = `Strongest features. Proper keys: ${top(a.w)} (noise). Leaky keys: ${top(b.w)}.`;
-    pg('ml-facts').innerHTML = `<span><b>train</b> ${fmt(n)} keys</span><span><b>test</b> 1,000 unseen</span><span><b>coin band</b> ${(50 - band * 100).toFixed(1)}–${(50 + band * 100).toFixed(1)}%</span>`;
+    const a = mlRun(seed, n, eng.isPrime, [m])[m];
+    if (!alive('ml-page') || m !== ml.mod) return;
+    const bar = (label: string, v: number, cls: string) => `<div class="ml-row"><span class="ml-label">${label}</span><span class="ml-track"><span class="ml-band" style="left:${(base - band) * 100}%;width:${band * 200}%"></span><span class="ml-fill ${cls}" style="width:${v * 100}%"></span></span><span class="ml-val">${pct(v)}</span></div>`;
+    pg('ml-bars').innerHTML = bar('Proper keys, unseen', a.test, 'proper') + bar('Proper keys, training set', a.train, 'train') + bar('Leaky generator, unseen', a.leak, 'leak');
+    pg('ml-weights').textContent = `Strongest features. Proper keys: ${strongestFeatures(a.w).join(', ')} (noise). Leaky keys: ${strongestFeatures(a.wLeak).join(', ')}.`;
+    pg('ml-facts').innerHTML = `<span><b>predicting</b> p mod ${m} (${mlClasses(m)} equally likely remainders)</span><span><b>train</b> ${fmt(n)} keys</span><span><b>test</b> 1,000 unseen</span><span><b>chance</b> ${pct(base)} · band ${pct(base - band)}–${pct(base + band)}</span>`;
   };
   await run(1);
+  const results: Record<number, { proper: Array<{ x: number; y: number }>; leak: Array<{ x: number; y: number }> }> = Object.fromEntries(ML_MODS.map((m) => [m, { proper: [], leak: [] }]));
+  const drawChart = () => {
+    const m = ml.mod, base = baseOf(m), band = bandOf(m), res = results[m];
+    if (res.proper.length < ML_SEEDS) return;
+    xyChart(pg('ml-chart'), [
+      { name: 'proper keys', color: 'var(--teal)', points: res.proper, kind: 'dots' },
+      { name: 'leaky generator (control)', color: 'var(--v-orange)', points: res.leak, kind: 'dots' },
+      { name: `chance (${pct(base, 0)}) ± 95% band`, color: 'var(--ink-3)', points: [{ x: 0.5, y: (base + band) * 100 }, { x: ML_SEEDS + 0.5, y: (base + band) * 100 }], kind: 'dashed' },
+      { name: '', color: 'var(--ink-3)', points: [{ x: 0.5, y: (base - band) * 100 }, { x: ML_SEEDS + 0.5, y: (base - band) * 100 }], kind: 'dashed' },
+    ], { title: `Held-out accuracy predicting p mod ${m} from N`, xLabel: 'seed', yLabel: 'accuracy (%)', yMin: m === 3 ? 35 : 0, yMax: 105, xMin: 0.5, xMax: ML_SEEDS + 0.5 });
+  };
+  pg('ml-mod').addEventListener('change', (e) => { ml.mod = Number((e.target as HTMLSelectElement).value); void run(1); drawChart(); });
   pg('ml-run').addEventListener('click', () => { void run(Math.floor(Math.random() * 1e6)); });
-  const proper: Array<{ x: number; y: number }> = [], leak: Array<{ x: number; y: number }> = [];
-  for (let s = 1; s <= 10; s++) {
-    proper.push({ x: s, y: trainOnce(100 + s, 1500, eng.isPrime, false).test * 100 });
-    leak.push({ x: s, y: trainOnce(100 + s, 1500, eng.isPrime, true).test * 100 });
-    setProgress('ml', s / 10); await tick();
+  for (let s = 1; s <= ML_SEEDS; s++) {
+    const r = mlRun(100 + s, 1500, eng.isPrime, ML_MODS);
+    for (const m of ML_MODS) { results[m].proper.push({ x: s, y: r[m].test * 100 }); results[m].leak.push({ x: s, y: r[m].leak * 100 }); }
+    setProgress('ml', s / ML_SEEDS); await tick();
     if (!alive('ml-page')) return;
   }
-  xyChart(pg('ml-chart'), [
-    { name: 'proper keys', color: 'var(--teal)', points: proper, kind: 'dots' },
-    { name: 'leaky generator (control)', color: 'var(--v-orange)', points: leak, kind: 'dots' },
-    { name: 'coin flip ± 95% band', color: 'var(--ink-3)', points: [{ x: 0.5, y: 50 + band * 100 }, { x: 10.5, y: 50 + band * 100 }], kind: 'dashed' },
-    { name: '', color: 'var(--ink-3)', points: [{ x: 0.5, y: 50 - band * 100 }, { x: 10.5, y: 50 - band * 100 }], kind: 'dashed' },
-  ], { title: 'Held-out accuracy predicting p mod 3 from N', xLabel: 'seed', yLabel: 'accuracy (%)', yMin: 35, yMax: 105, xMin: 0.5, xMax: 10.5 });
-  const inBand = proper.filter((p) => Math.abs(p.y / 100 - 0.5) <= band).length;
-  const mean = proper.reduce((a, b) => a + b.y, 0) / proper.length, lmean = leak.reduce((a, b) => a + b.y, 0) / leak.length;
+  drawChart();
+  const rows = ML_MODS.map((m): [string, string] => {
+    const { proper, leak } = results[m], band = bandOf(m), base = baseOf(m);
+    const inBand = proper.filter((p) => Math.abs(p.y / 100 - base) <= band).length;
+    const mean = (xs: Array<{ y: number }>) => xs.reduce((a, b) => a + b.y, 0) / xs.length;
+    return [`p mod ${m} (${mlClasses(m)} remainders, chance ${pct(base)}): proper keys mean · runs in the chance band · leaky generator mean`, `${mean(proper).toFixed(1)}% · ${inBand} of ${ML_SEEDS} · ${mean(leak).toFixed(1)}%`];
+  });
   receipt('ml', 'noleak', [
-    ['Proper keys: mean held-out accuracy', `${mean.toFixed(1)}% (coin: 50%)`],
-    ['Runs inside the coin’s 95% band', `${inBand} of 10`],
-    ['Leaky generator: mean accuracy', `${lmean.toFixed(1)}% (control works)`],
-    ['Features · model', '105 · logistic regression'],
+    ...rows,
+    ['Features · model', `${ML_FEATURES.total} (${ML_FEATURES.residues} residues + ${ML_FEATURES.bits} low bits + bias) · softmax regression`],
     ['Keys per run', '1,500 train + 1,000 test'],
-  ], 'A small model on toy keys with 16-bit primes. Bigger models and bigger keys don’t change the arithmetic: N’s remainders are fixed by p’s and q’s together, never by p alone.');
+  ], 'A small model on toy keys with 16-bit primes. Bigger models and bigger keys don’t change the arithmetic: N’s remainders are fixed by p’s and q’s together, never by p alone. About one run in twenty lands outside a 95% band by chance alone.');
   link(pg('ml-page'));
 }
 
@@ -169,7 +190,7 @@ export const sqrtPage = () => chapterPage({
     uni: 'Fermat’s method needs about (q − p)²/(8√N) steps. It wins instantly when |q − p| < ~2N^{1/4}; for independent random primes Δ is about √N, so it needs ~√N/8 steps, the same exponential order as trial division.',
     pro: 'Steps ≈ (√q − √p)²/2 ≈ Δ²/(8√N). Lehman’s refinement gives O(N^{1/3}); FIPS 186-5 requires |p − q| > 2^{nlen/2 − 100}, which makes Fermat useless on compliant keys.',
   },
-  side: { h: 'Graveyard, or weak key?', body: 'Both. As a general factoring idea it’s dead: random p and q are far apart. As an attack on badly made keys it’s alive, and chapter C2 measures exactly where the line is.' },
+  side: { h: 'Graveyard, or weak key?', body: 'Both. As a general factoring idea it’s dead: random p and q are far apart. As an attack on badly made keys it’s alive, and <a href="/weak-keys/close/">chapter C2, p and q too close</a>, measures exactly where the line is.' },
   watch: `<div class="controls-row">
       <label>Distance between p and q: about 2^<output id="sqrt-gap-v">${sq.gap}</output>
         <input id="sqrt-gap" type="range" min="1" max="26" value="${sq.gap}"></label>
@@ -229,8 +250,8 @@ export async function mountSqrt() {
   receipt('sqrt', 'weak', [
     ['Largest q − p found in one step', `${fmt(oneStep)} (2·N¼ ≈ ${fmt(knee)})`],
     ['Growth above the knee: steps ∝ Δ^slope', `${fit.slope.toFixed(2)} (theory 2)`],
-    ['Random 31- and 32-bit primes: steps needed (median, predicted)', `~10^${Math.round(Math.log10(median(random)))}`],
-    ['Trial division on the same keys', `~10^${Math.round(Math.log10(2 ** 31 / 3))} divisions`],
+    ['Random 31- and 32-bit primes: steps Fermat would need (formula Δ²/(8√N), median; not run)', `~10^${Math.round(Math.log10(median(random)))}`],
+    ['Trial division on the same keys (wheel estimate p/3)', `~10^${Math.round(Math.log10(2 ** 31 / 3))} divisions`],
     ['Keys measured', fmt(pts.length)],
   ], 'Fermat’s method is a real algorithm with a narrow use: p and q too close. On keys made the standard way, the √N neighborhood is empty.');
   link(pg('sqrt-page'));

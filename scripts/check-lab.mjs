@@ -45,12 +45,12 @@ if (!base.endsWith('/')) base += '/';
 
 const errors = [];
 // chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
-const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/weak-keys/smooth'];
+const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/methods/smooth'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 
 // 1. headers, straight from the server
-for (const [path, isolated] of [['', true], ['chapters/primes/', true], ['primes/', true], ['primes/legacy/', false]]) {
+for (const [path, isolated] of [['', true], ['graveyard/primes/', true], ['chapters/primes/', true], ['primes/', true], ['weak-keys/smooth/', true], ['primes/legacy/', false]]) {
   const r = await fetch(base + path);
   check(r.status === 200, `GET /${path} is 200`);
   const coep = r.headers.get('cross-origin-embedder-policy');
@@ -58,7 +58,11 @@ for (const [path, isolated] of [['', true], ['chapters/primes/', true], ['primes
   check(isolated ? coep === 'require-corp' && coop === 'same-origin' : !coep && !coop, `/${path} ${isolated ? 'sends' : 'omits'} COOP/COEP`);
 }
 check((await fetch(base + 'no/such/page')).status === 404, 'unknown path is a 404 (404-page handling)');
-check(/location\.replace\("\/chapters\/primes\/" \+ location\.search \+ location\.hash\)/.test(await (await fetch(base + 'primes/')).text()), '/primes/ is a redirect stub to /chapters/primes/ that keeps ?query and #hash');
+// moved addresses: a redirect page (the new page's HTML + an immediate redirect) that keeps ?query and #hash
+for (const [from, to] of [['primes/', '/graveyard/primes/'], ['chapters/primes/', '/graveyard/primes/'], ['weak-keys/smooth/', '/methods/smooth/']]) {
+  const html = await (await fetch(base + from)).text();
+  check(html.includes(`location.replace(${JSON.stringify(to)} + location.search + location.hash)`) && html.includes(`http-equiv="refresh" content="0; url=${to}"`) && html.includes(`<link rel="canonical" href="https://factoringlab.dev${to}">`), `/${from} is a redirect page to ${to} that keeps ?query and #hash, with the new canonical`);
+}
 {
   const hsts = ((await fetch(base)).headers.get('strict-transport-security') || '').trim();
   check(/^max-age=31536000$/.test(hsts), `HSTS is max-age=31536000 without preload or includeSubDomains (${hsts || 'missing'})`);
@@ -74,8 +78,8 @@ const checkSocial = async (path, { url, image, ogTitle }) => {
   check(/rel="icon"[^>]+favicon\.ico/.test(html) && /rel="icon"[^>]+favicon\.svg/.test(html) && html.includes('apple-touch-icon'), `/${label} links favicon.ico, favicon.svg and apple-touch-icon`);
 };
 await checkSocial('', { url: 'https://factoringlab.dev/', image: 'https://factoringlab.dev/og.png', ogTitle: 'Factoring Lab' });
-await checkSocial('chapters/primes/', { url: 'https://factoringlab.dev/chapters/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
-await checkSocial('primes/', { url: 'https://factoringlab.dev/chapters/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
+await checkSocial('graveyard/primes/', { url: 'https://factoringlab.dev/graveyard/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
+await checkSocial('primes/', { url: 'https://factoringlab.dev/graveyard/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
 for (const [asset, typ] of [['og.png', 'image/png'], ['og-primes.png', 'image/png'], ['favicon.ico', 'image/'], ['favicon.svg', 'image/svg+xml'], ['apple-touch-icon.png', 'image/png']]) {
   const r = await fetch(base + asset);
   const ct = (r.headers.get('content-type') || '').toLowerCase();
@@ -96,8 +100,9 @@ const sitemapXml = await (await fetch(base + 'sitemap.xml')).text();
 const sitemapUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const ROUTE_PATHS = sitemapUrls.map((u) => u.replace(ORIGIN, '')); // '/', '/graveyard/', '/methods/rho/', …
 check(sitemapUrls.length >= 21 && new Set(sitemapUrls).size === sitemapUrls.length && sitemapUrls.every((u) => u.startsWith(`${ORIGIN}/`) && u.endsWith('/')), `sitemap.xml lists ${sitemapUrls.length} unique https://factoringlab.dev/ routes, each with a trailing slash`);
-for (const must of ['/', '/graveyard/', '/methods/', '/weak-keys/', '/glossary/', '/about/', '/chapters/primes/', '/graveyard/digits/', '/methods/rho/', '/methods/qs/', '/weak-keys/batch-gcd/'])
+for (const must of ['/', '/graveyard/', '/methods/', '/weak-keys/', '/glossary/', '/about/', '/graveyard/primes/', '/methods/smooth/', '/graveyard/digits/', '/methods/rho/', '/methods/qs/', '/weak-keys/batch-gcd/'])
   if (!ROUTE_PATHS.includes(must)) check(false, `sitemap.xml lists ${must}`);
+check(!['/chapters/primes/', '/primes/', '/weak-keys/smooth/'].some((m) => ROUTE_PATHS.includes(m)), 'sitemap.xml lists the new addresses only, not the redirect pages');
 {
   const robots = await (await fetch(base + 'robots.txt')).text();
   check(/^User-agent: \*\s*$/m.test(robots) && /^Allow: \/\s*$/m.test(robots) && !/^Disallow: \/\S*/m.test(robots) && robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`), 'robots.txt allows all and points to the sitemap');
@@ -125,9 +130,9 @@ for (const path of ROUTE_PATHS) {
 check(/<h2 id="half-A">The graveyard/.test(routeHtml['/graveyard/']) && /\bdigit/i.test(textOf(routeHtml['/graveyard/'])), '/graveyard/ HTML holds the graveyard article (heading and chapter cards)');
 check(/Pollard/.test(textOf(routeHtml['/methods/rho/'])) && /birthday paradox/.test(textOf(routeHtml['/methods/rho/'])) && /Further reading/.test(routeHtml['/methods/rho/']) && /<ol[^>]*>\s*(<li|<\/ol)/.test(routeHtml['/methods/rho/']) , '/methods/rho/ HTML holds the full chapter: prose, references');
 check((routeHtml['/glossary/'].match(/<dt/g) || []).length >= 40 && /id="glossary-page" class="lab-page"(?! hidden)/.test(routeHtml['/glossary/']) && !/id="glossary-page"[^>]* hidden/.test(routeHtml['/glossary/']), '/glossary/ HTML holds every glossary entry and shows the glossary page');
-check(/<link rel="canonical" href="https:\/\/factoringlab\.dev\/chapters\/primes\/">/.test(routeHtml['/chapters/primes/']) && /og-primes\.png/.test(routeHtml['/chapters/primes/']) && /Further reading/.test(routeHtml['/chapters/primes/']), '/chapters/primes/ HTML is the A1 summary with its own card (og-primes.png)');
+check(/<link rel="canonical" href="https:\/\/factoringlab\.dev\/graveyard\/primes\/">/.test(routeHtml['/graveyard/primes/']) && /og-primes\.png/.test(routeHtml['/graveyard/primes/']) && /Further reading/.test(routeHtml['/graveyard/primes/']), '/graveyard/primes/ HTML is the A1 summary with its own card (og-primes.png)');
 // the no-slash twin redirects to the slash (one canonical form)
-for (const path of ['graveyard', 'methods/rho', 'chapters/primes']) {
+for (const path of ['graveyard', 'methods/rho', 'graveyard/primes', 'methods/smooth']) {
   const r = await fetch(base + path, { redirect: 'manual' });
   const loc = r.headers.get('location') || '';
   check([301, 307, 308].includes(r.status) && new URL(loc, base).pathname === `/${path}/`, `/${path} redirects to /${path}/ (${r.status} ${loc})`);
@@ -200,10 +205,45 @@ for (const [from, to] of [['#/methods/rho', '/methods/rho/'], ['#/graveyard', '/
   await page.goBack();
   await page.waitForFunction(() => location.pathname === '/graveyard/' && /graveyard/i.test(document.querySelector('#page h2')?.textContent || ''), null, { timeout: 15000 }).then(() => check(true, 'Back returns to /graveyard/ (popstate)'), () => check(false, `Back returns to /graveyard/ (at ${page.url()})`));
   check(await page.evaluate(() => window.__sameDoc === 1), 'Back stays in the same document');
-  await page.click('#chapter-actions a[data-nav="methods"]');
+  await page.click('#section-links a[data-nav="methods"]');
   await page.waitForFunction(() => location.pathname === '/methods/', null, { timeout: 15000 }).then(() => check(true, 'a top-bar link navigates to /methods/'), () => check(false, 'a top-bar link navigates to /methods/'));
   // a link that opens in a new tab or with a modifier key is left to the browser
   check(await page.$eval('#rail a[data-route="/methods/rho"]', (a) => a.getAttribute('href') === '/methods/rho/'), 'rail links are real hrefs (open in a new tab, copy link, crawlers)');
+}
+
+// the rail's order and codes: B1 trial, B2 rho, B3 smooth numbers (lead-in), B4 p − 1, B5 QS, B6 ECM, B7 big picture; C1–C3
+{
+  await page.goto(base + 'methods/');
+  await page.waitForSelector('#rail a[data-route]');
+  const rail = await page.$$eval('#rail a[data-route]', (as) => as.map((a) => [a.dataset.route, a.querySelector('.code')?.textContent.trim()]));
+  const sec = (pre) => rail.filter(([r]) => r.startsWith(pre)).map(([r, c]) => `${c}:${r.split('/').pop()}`).join(' ');
+  check(sec('/methods/') === 'B1:trial B2:rho B3:smooth B4:pm1 B5:qs B6:ecm B7:scaling', `the Methods rail reads ${sec('/methods/')}`);
+  check(sec('/weak-keys/') === 'C1:batch-gcd C2:close C3:smooth-pm1', `the Weak keys rail reads ${sec('/weak-keys/')}`);
+  check(rail.every(([r]) => r !== '/chapters/primes' && r !== '/weak-keys/smooth'), 'the rail has no entry for the moved addresses');
+}
+
+// B2 labels its 1024-bit row as an extrapolation and the number agrees with the measured constant
+{
+  await page.goto(base + 'methods/rho/');
+  await page.waitForSelector('#rho-svg circle');
+  await page.waitForSelector('.receipt dl', { timeout: 120000 });
+  const r = await page.$$eval('.receipt dl > div', (ds) => ds.map((d) => [d.querySelector('dt').textContent.trim(), d.querySelector('dd').textContent.trim()]));
+  const row = r.find(([k]) => /^Extrapolated, not measured: 1024-bit p/.test(k));
+  const c = Number((row?.[0].match(/([\d.]+)·√p/) ?? [])[1]);
+  const e = Number((row?.[1].match(/10\^(\d+)/) ?? [])[1]);
+  check(!!row && e === Math.round(Math.log10(c) + 512 * Math.log10(2)), `B2 1024-bit row is labeled “Extrapolated, not measured” and equals c·√p with c = ${c} (10^${e})`);
+  check(!!(await page.$('#rho-extrapolation')) || /extrapolat/i.test(await page.textContent('#page')), 'B2 explains how far the extrapolation reaches');
+}
+
+// A3: one selector for p mod 3, 5, 7; the chart and facts follow it, with the right chance level
+{
+  await page.goto(base + 'graveyard/ml/');
+  await page.waitForSelector('.receipt dl', { timeout: 180000 });
+  check((await page.$$eval('#ml-mod option', (o) => o.map((x) => x.value).join())) === '3,5,7', 'A3 offers p mod 3, 5 and 7');
+  check(/3, 5 (and|or) 7/.test(await page.textContent('#page')), 'A3 subtitle and results cover mod 3, 5 and 7');
+  await page.selectOption('#ml-mod', '7');
+  await page.waitForFunction(() => /16\.7|1\/6/.test(document.querySelector('#page').textContent), null, { timeout: 60000 });
+  check(true, 'choosing p mod 7 shows the chance level 1/6 (16.7%)');
 }
 
 // 2. home
@@ -372,9 +412,9 @@ for (const theme of ['light', 'dark']) {
   await pg.context().close();
   // the primes chapter and the phone drawer in this theme
   const pp = await themed(theme);
-  await pp.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await pp.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await pp.goto(base + 'graveyard/primes/?layout=ppr&rows=50&density=76'); await pp.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
   await contrastAt(pp, `${L} primes chapter (shell + explainer)`);
-  await pp.click('#btn-glossary'); await pp.waitForSelector('#glossary:not([hidden]) dt'); await contrastAt(pp, `${L} primes chapter glossary drawer`); await pp.keyboard.press('Escape');
+  await pp.click('#btn-more'); await pp.click('#btn-glossary'); await pp.waitForSelector('#glossary:not([hidden]) dt'); await contrastAt(pp, `${L} primes chapter glossary drawer`); await pp.keyboard.press('Escape');
   await pp.click('#rail-expand'); await pp.waitForTimeout(450); await contrastAt(pp, `${L} primes chapter with the rail shown`); await pp.keyboard.press('Escape');
   await pp.context().close();
   const ph = await themed(theme, { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
@@ -391,7 +431,7 @@ check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.d
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const a = await ctx.newPage(), b = await ctx.newPage();
   await a.goto(base); await a.waitForSelector('#page .hero');
-  await b.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await b.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await b.goto(base + 'graveyard/primes/?layout=ppr&rows=50&density=76'); await b.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
   await b.click('#btn-theme'); await b.click('[data-theme-pref="dark"]');
   await a.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 });
   check(true, 'theme: choosing Dark in the primes chapter updates the open lab home live (shared localStorage)');
@@ -405,26 +445,46 @@ check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.d
 
 
 // 7. chapter A1: the primes explainer mounted inside the lab (shell kept, its controls in the top bar)
-const PRIMES = 'chapters/primes/?layout=ppr&rows=50&density=76';
+const PRIMES = 'graveyard/primes/?layout=ppr&rows=50&density=76';
 const sceneReady = (pg, layout) => pg.waitForFunction((l) => window.__ppr?.scene && (!l || window.__ppr.scene.params.layout === l) && !document.querySelector('#progress:not([hidden])'), layout, { timeout: 90000 });
 await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#story/3');
-await page.waitForURL(/\/chapters\/primes\/\?layout=ppr&rows=50&density=76#story\/3$/, { timeout: 15000 });
-check(true, '/primes/?…#story/3 redirects to /chapters/primes/?…#story/3');
+await page.waitForURL(/\/graveyard\/primes\/\?layout=ppr&rows=50&density=76#story\/3$/, { timeout: 15000 });
+check(true, '/primes/?…#story/3 redirects to /graveyard/primes/?…#story/3');
 await page.waitForSelector('#story:not([hidden]) .chapter h3', { timeout: 60000 });
 check(await page.$eval('#story .dot[data-ch="3"]', (d) => d.getAttribute('aria-current') === 'step' || d.classList.contains('on')), 'deep link #story/3 opens Story at chapter 3 inside the lab');
 await page.goto(base + 'primes/old/path?rows=50');
-await page.waitForURL(/\/chapters\/primes\/\?rows=50/, { timeout: 15000 }).then(() => check(true, 'an old /primes/… address that hits the 404 page lands on the chapter'), () => check(false, 'an old /primes/… address lands on the chapter'));
+await page.waitForURL(/\/graveyard\/primes\/\?rows=50/, { timeout: 15000 }).then(() => check(true, 'an old /primes/… address that hits the 404 page lands on the chapter'), () => check(false, 'an old /primes/… address lands on the chapter'));
+await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76#story/3');
+await page.waitForURL(/\/graveyard\/primes\/\?layout=ppr&rows=50&density=76#story\/3$/, { timeout: 15000 }).then(() => check(true, '/chapters/primes/?…#story/3 redirects to /graveyard/primes/?…#story/3 (shared state kept)'), () => check(false, `/chapters/primes/ redirect (at ${page.url()})`));
+await page.goto(base + 'weak-keys/smooth/?x=1#frag');
+await page.waitForURL(/\/methods\/smooth\/\?x=1#frag$/, { timeout: 15000 }).then(() => check(true, '/weak-keys/smooth/ redirects to /methods/smooth/ (query and hash kept)'), () => check(false, `/weak-keys/smooth/ redirect (at ${page.url()})`));
+await page.goto(base + '#/weak-keys/smooth');
+await page.waitForURL(/\/methods\/smooth\/$/, { timeout: 15000 }).then(() => check(true, 'old #/weak-keys/smooth link lands on /methods/smooth/'), () => check(false, `old #/weak-keys/smooth link (at ${page.url()})`));
+await page.goto(base + '#/chapters/primes');
+await page.waitForURL(/\/graveyard\/primes\/$/, { timeout: 15000 }).then(() => check(true, 'old #/chapters/primes link lands on /graveyard/primes/'), () => check(false, `old #/chapters/primes link (at ${page.url()})`));
 await page.goto(base + PRIMES);
 await sceneReady(page);
 check(await page.evaluate(() => crossOriginIsolated), 'primes chapter is crossOriginIsolated and runs (WASM + workers)');
 check(await page.isVisible('.lab-rail') && await page.evaluate(() => document.body.classList.contains('rail-compact')), 'primes chapter keeps the lab rail, collapsed to a strip of codes');
 const railW = await page.$eval('.lab-rail', (e) => e.getBoundingClientRect().width);
 check(railW <= 60, `rail strip is ${Math.round(railW)}px wide`);
-check(await page.$eval('#rail a[data-route="/chapters/primes"]', (a) => a.classList.contains('on') && a.getAttribute('aria-current') === 'page'), 'rail marks A1 as the current chapter');
+check(await page.$eval('#rail a[data-route="/graveyard/primes"]', (a) => a.classList.contains('on') && a.getAttribute('aria-current') === 'page'), 'rail marks A1 as the current chapter');
 check(await page.$eval('#rail a[data-route="/methods/rho"] .label', (e) => e.textContent.includes('rho')), 'chapter names stay in the rail for screen readers');
-for (const id of ['btn-story', 'btn-explain', 'btn-lab', 'btn-glossary', 'btn-more', 'btn-theme', 'level'])
-  check(await page.isVisible('#' + id), `top bar shows #${id}`);
-check(await page.$$eval('#chapter-actions a[data-nav]', (a) => a.length) === 0 && !(await page.$('#lab-link')) && (await page.$$('#level')).length === 1 && (await page.$$('#btn-theme')).length === 1, 'chapter slot holds the explainer\'s tools only: one level select, one theme button, no "← Factoring Lab"');
+for (const id of ['btn-story', 'btn-explain', 'btn-lab', 'btn-more', 'btn-theme', 'level'])
+  check(await page.isVisible('#' + id), `A1 shows #${id}`);
+check(await page.evaluate(() => ['btn-story', 'btn-explain', 'btn-lab', 'btn-more'].every((id) => document.getElementById(id).closest('#chapter-bar') && !document.getElementById(id).closest('.topbar'))), 'A1’s own tools (Story, Why this shape?, Lab, More) live in the chapter bar, not the top bar');
+check(await page.$$eval('.topbar #section-links a[data-nav]', (a) => a.map((x) => x.textContent.trim()).join()) === 'Graveyard,Methods,Weak keys,Glossary' && await page.isVisible('#about-link'), 'the top bar on A1 is the same as everywhere: Graveyard, Methods, Weak keys, Glossary, level, theme, About');
+check(await page.$eval('#chapter-bar .credits-bar', (e) => /Marek Gibney/.test(e.textContent)) && !(await page.$('#primes-root > .credits-bar')), 'the credits sit in the chapter bar (attribution kept)');
+check(!(await page.isVisible('#btn-glossary')), 'the chapter glossary is inside More, not a second Glossary button');
+{
+  await page.click('#btn-more');
+  const box = await page.evaluate(() => { const m = document.getElementById('more-items').getBoundingClientRect(), r = document.getElementById('lab-main').getBoundingClientRect(); return { top: m.top, bottom: m.bottom, left: m.left, right: m.right, mainTop: r.top, mainBottom: r.bottom, mainLeft: r.left, mainRight: r.right, shown: !document.getElementById('more-items').hidden }; });
+  check(box.shown && box.top >= box.mainTop && box.bottom <= box.mainBottom && box.left >= box.mainLeft && box.right <= box.mainRight + 1, 'the More menu opens inside the chapter area, not clipped');
+  const hit = await page.evaluate(() => { const b = document.getElementById('btn-glossary').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e?.closest('#more-items'); });
+  check(await page.isVisible('#btn-glossary') && hit, 'More lists “Terms in this chapter” and nothing covers it');
+  await page.keyboard.press('Escape');
+}
+check(!(await page.$('#lab-link')) && (await page.$$('#level')).length === 1 && (await page.$$('#btn-theme')).length === 1, 'one level select, one theme button, no “← Factoring Lab” link');
 const barH = await page.$eval('.topbar', (e) => e.getBoundingClientRect().height);
 check(barH < 64, `primes chapter top bar is one row at 1280 (${Math.round(barH)}px)`);
 await noPageScroll('primes chapter');
@@ -484,7 +544,7 @@ await page.click('#btn-more'); await page.click('#btn-refs'); await page.waitFor
 check(await page.$$eval('#refs a.external', (a) => a.length) >= 5, 'Further reading opens from More with the A1 references');
 await shot('06d-primes-refs');
 await page.keyboard.press('Escape');
-await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76#story/7');
+await page.goto(base + 'graveyard/primes/?layout=ppr&rows=50&density=76#story/7');
 await page.waitForSelector('#story .lab-callout');
 check(/RSA/.test(await page.textContent('#story .chapter h3')), 'story deep link #story/7 is the RSA chapter');
 check(await page.$eval('#story .lab-callout a', (a) => a.getAttribute('href') === '/' && !a.target), 'RSA callout links to the lab home, same tab');
@@ -495,9 +555,9 @@ await page.click('#story-close');
 await page.click('#rail a[data-route="/methods/rho"]');
 await page.waitForSelector('#rho-svg circle');
 check(await page.evaluate(() => location.pathname === '/methods/rho/' && !window.__ppr && !document.body.classList.contains('chapter-app') && !document.querySelector('#btn-story')), 'leaving the chapter unmounts it and restores the section links');
-check(await page.$$eval('#chapter-actions a[data-nav]', (a) => a.length) === 4, 'other chapters get the default top-bar links');
+check(await page.$$eval('#section-links a[data-nav]', (a) => a.length) === 4 && await page.$eval('#chapter-bar', (b) => b.hidden && b.innerHTML === ''), 'other chapters: same top-bar links, chapter bar empty and hidden');
 await page.goBack(); await sceneReady(page);
-check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Back returns to the chapter');
+check(await page.evaluate(() => location.pathname === '/graveyard/primes/'), 'Back returns to the chapter');
 
 // 7b. leaks: navigate home ↔ primes ↔ rho; workers, WebGL contexts and listeners come back to the baseline
 {
@@ -523,9 +583,9 @@ check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Bac
   lp.on('console', (m) => { if (/too many active webgl|context lost/i.test(m.text())) warns.push(m.text()); });
   await lp.goto(base); await lp.waitForSelector('#page .hero');
   const cycle = async () => {
-    await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=ppr&rows=50&density=76')); await sceneReady(lp);
+    await lp.evaluate(() => window.__lab.go('/graveyard/primes/?layout=ppr&rows=50&density=76')); await sceneReady(lp);
     await lp.evaluate(() => window.__lab.go('/methods/rho/')); await lp.waitForSelector('#rho-svg circle');
-    await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=tetra&rows=50#lab')); await sceneReady(lp, 'tetra');
+    await lp.evaluate(() => window.__lab.go('/graveyard/primes/?layout=tetra&rows=50#lab')); await sceneReady(lp, 'tetra');
     await lp.evaluate(() => window.__lab.go('/')); await lp.waitForSelector('#page .hero'); await lp.waitForTimeout(300);
   };
   await cycle();
@@ -587,17 +647,17 @@ const rec = (pg) => pg.$$eval('.receipt dl > div', (ds) => Object.fromEntries(ds
 const num = (s) => Number.parseFloat(String(s ?? '').replace(/[^0-9.\-]/g, ''));
 const CHAPTER_CHECKS = [
   ['#/graveyard/digits', 'A2 digits: ~0 bits about p from N, and the broken-generator control is caught', (r) => num(r['Bits about p’s last digit from N’s (proper keys)']) < 0.01 && num(r['Largest over m = 6, 9, 10, 12, 30']) < 0.01 && num(r['Control: broken generator, last digit']) > 1.9],
-  ['#/graveyard/ml', 'A3 ML: proper keys at chance, the leak control near 100%', (r) => Math.abs(num(r['Proper keys: mean held-out accuracy']) - 50) < 3 && num(r['Runs inside the coin’s 95% band']) >= 8 && num(r['Leaky generator: mean accuracy']) > 95],
+  ['#/graveyard/ml', 'A3 ML: p mod 3, 5 and 7 each at chance (1/2, 1/4, 1/6) on proper keys, the leak control near 100% for each', (r) => [[3, 50], [5, 25], [7, 100 / 6]].every(([m, base]) => { const k = Object.keys(r).find((x) => x.startsWith(`p mod ${m} (`)); const [prop, inb, leak] = (r[k] ?? '').split('·').map((x) => Number.parseFloat(x.trim())); return !!k && Math.abs(prop - base) < 4 && inb >= 7 && leak > 95; }) && parseInt(r['Features · model'], 10) === 77],
   ['#/graveyard/sqrt', 'A4 √N: Fermat steps grow like (q − p)² (slope ≈ 2), one step below 2·N¼', (r) => { const s = num(r['Growth above the knee: steps ∝ Δ^slope']); return s > 1.8 && s < 2.2 && num(r['Largest q − p found in one step']) > 10000; }],
   ['#/graveyard/gaps', 'A5 gaps: Hardy–Littlewood fits far better than Cramér; the mean gap ≈ ln x', (r) => { const [c, h] = (r['Near 10⁹: distance to Cramér · to Hardy–Littlewood'] ?? '').split('·').map(num); const m = num(r['Mean gap ÷ ln x near 10¹⁵']); return h < c / 2 && Math.abs(m - 1) < 0.05; }],
-  ['#/methods/pm1', 'B3 p − 1: success rises with B and tracks the Dickman prediction', (r) => { const [m, p] = (r['Split at B = 10,000'] ?? '').match(/\d+/g).map(Number); return Math.abs(m - p) <= 10 && num(r['Largest gap measured vs predicted']) < 10; }],
-  ['#/methods/qs', 'B4 quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
-  ['#/methods/ecm', 'B5 ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
-  ['#/methods/scaling', 'B6 big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
+  ['#/methods/smooth', 'B3 smooth numbers: measured shares track Dickman’s ρ (median ratio between ½ and 2)', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 12 && m > 0.5 && m < 2; }],
+  ['#/methods/pm1', 'B4 p − 1: success rises with B and tracks the Dickman prediction', (r) => { const [m, p] = (r['Split at B = 10,000'] ?? '').match(/\d+/g).map(Number); return Math.abs(m - p) <= 10 && num(r['Largest gap measured vs predicted']) < 10; }],
+  ['#/methods/qs', 'B5 quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
+  ['#/methods/ecm', 'B6 ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
+  ['#/methods/scaling', 'B7 big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
   ['#/weak-keys/batch-gcd', 'C1 batch GCD: every key sharing a prime found, no good key flagged, far faster than every pair', (r) => { const [a, b] = (r['Keys sharing a prime, found'] ?? '').match(/\d+/g).map(Number); const [bt, pt] = (r['1,600 keys: batch · every pair (est.)'] ?? '').split('·').map(num); return a === b && a > 0 && num(r['Good keys wrongly flagged']) === 0 && bt * 5 < pt; }],
   ['#/weak-keys/close', 'C2 close primes: next-prime keys fall in one step; the edge matches (q − p)² / 8√N', (r) => { const [a, b] = (r['“Next prime” keys broken'] ?? '').match(/\d+/g).map(Number); const [m, p] = (r['Half the keys survive from q − p ≈'] ?? '').match(/2\^([\d.]+)/g).map((x) => Number(x.slice(2))); return a === b && Math.abs(m - p) <= 1.5 && parseInt(r['Properly made keys broken (10⁵ steps each)'], 10) <= 6; }],
-  ['#/weak-keys/smooth-pm1', 'C3 smooth p − 1: the smooth key maker falls, safe primes never do', (r) => { const s = (r['Smooth p − 1 key maker, B = 10³ · 10⁴ · 10⁵'] ?? '').match(/\d+/g).map(Number); const f = (r['Safe primes'] ?? '').match(/\d+/g).map(Number); return s.every((v) => v >= 95) && f.every((v) => v === 0); }],
-  ['#/weak-keys/smooth', 'C4 smooth numbers: measured shares track Dickman’s ρ (median ratio between ½ and 2)', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 12 && m > 0.5 && m < 2; }],
+  ['#/weak-keys/smooth-pm1', 'C3 smooth p − 1: the smooth key maker falls, safe primes never do', (r) => { const s = (r['Smooth p − 1 key maker, B = 10³ · 10⁴ · 10⁵'] ?? '').match(/\d+/g).map(Number); const f = (r['Safe primes'] ?? '').match(/\d+/g).map(Number); return s.every((v) => v >= 95) && f.every((v) => v === 0) && /×\s*10⁻⁴[⁰¹]/.test(r['Random 1024-bit p, B = 10¹²: chance p − 1 is smooth (theory)'] ?? ''); }],
 ];
 for (const [hash, what, ok] of CHAPTER_CHECKS) {
   await page.goto(base + P(hash));

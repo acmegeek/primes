@@ -237,10 +237,20 @@ a local screenshot folder (not in the repo).
 The explainer brings its own left column (controls, 288px) and an inspector (328px). Two left columns would
 leave the picture too little room, and folding chapter navigation into the controls column would mix
 wayfinding with manipulation in one long scroll. So in A1 the lab rail collapses to a 56px strip of chapter
-codes (⌂, A1…C4, Aa, i). It keeps "where am I" and one-click switching. » opens the full rail as an overlay
+codes (⌂, A1…C3, Aa, i). It keeps "where am I" and one-click switching. » opens the full rail as an overlay
 drawer (the same pattern as the phone drawer, closed by Escape or the scrim, with focus returned). The names
 stay in the DOM, visually hidden, so screen readers still read them. Phones keep "☰ Chapters".
 
-The top bar is one shell with a per-chapter slot (`#chapter-actions`). Other pages show the section links;
-A1 shows Story, Why this shape?, Lab, Glossary and More (Further reading, Copy link, Save PNG, the 2018
-version). The reading level, theme and About are global and appear once.
+**The top bar is the same on every page** (Graveyard, Methods, Weak keys, Glossary, reading level, theme, About; the
+links live in `#section-links`). A1 used to swap its own controls into the top bar, so it looked like a separate app and
+overflowed at 1280px. Its tools now sit in a **chapter bar** (`#chapter-bar`, the first child of `#lab-main`, hidden on
+every other page): Story, Why this shape?, Lab and More ▾ on the left, the credits (Marek Gibney's 2018 idea, attribution
+kept) on the right with an ellipsis when narrow. More holds Copy link, Save PNG, the 2018 version, About this picture,
+Terms in this chapter (the explainer's own glossary drawer, kept apart from the lab's Glossary page) and Further reading.
+The More menu opens inside the chapter area (`z-index` above the stage, `check:lab` verifies it is not clipped or covered).
+The bar uses the top bar's hairline and `--bar` color and wraps at 860px and narrower.
+
+**Decision: A1 keeps its 56px strip rail at every width.** We considered showing the full rail from 1700px up so A1
+matched the rest. We dropped it: A1 is already three columns (controls 288px, the picture, inspector 328px), and a 240px rail
+beside them leaves the picture less than 900px at 1920 and fights its own layout choices. The strip plus » drawer gives the
+same navigation, the names stay in the DOM, and nothing about it is half built.

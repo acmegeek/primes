@@ -51,8 +51,8 @@
     </div>
     <nav class="top-actions" aria-label="Sections">
       <button type="button" class="btn" id="rail-toggle" aria-expanded="false" aria-controls="rail">☰ Chapters</button>
-      <!-- chapter actions: the section links by default; a chapter with its own tools (A1) swaps in its buttons -->
-      <span class="chapter-actions" id="chapter-actions"><a class="btn" href="/graveyard/" data-nav="graveyard">Graveyard</a>
+      <!-- the same section links on every page, A1 included; a chapter's own tools (A1) live in #chapter-bar below -->
+      <span class="section-links" id="section-links"><a class="btn" href="/graveyard/" data-nav="graveyard">Graveyard</a>
       <a class="btn" href="/methods/" data-nav="methods">Methods</a>
       <a class="btn" href="/weak-keys/" data-nav="weak-keys">Weak keys</a>
       <a class="btn" href="/glossary/" data-nav="glossary">Glossary</a></span>
@@ -66,6 +66,8 @@
     <nav class="lab-rail" id="rail" aria-label="Chapters"></nav>
     <button type="button" class="rail-scrim" id="rail-scrim" tabindex="-1" aria-label="Close the chapter list"></button>
     <main class="lab-main" id="lab-main" tabindex="-1">
+      <!-- the open chapter's own tools (A1: Story, Why this shape?, Lab, More, and its credits); empty and hidden elsewhere -->
+      <div class="chapter-bar" id="chapter-bar" role="toolbar" aria-label="Chapter tools" hidden></div>
       <noscript><p class="ethics">The text of every chapter is readable without JavaScript. The live demos, charts and measurements need it.</p></noscript>
       <div id="page"></div>
       <section id="glossary-page" class="lab-page" hidden aria-labelledby="lab-glossary-title">

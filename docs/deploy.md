@@ -89,10 +89,11 @@ same repo: a static-assets-only Cloudflare Worker named `factoringlab`. `dist-la
 | `/` | the lab home (prerendered) |
 | `/graveyard/`, `/graveyard/digits/`, `/methods/`, `/methods/rho/`, `/weak-keys/…`, `/glossary/`, `/about/` (21 routes with A1) | every page is a real path, prerendered by `scripts/prerender-lab.mjs` with its article, title, description, canonical and Open Graph tags (readable without JavaScript); `/x` redirects to `/x/`. Old `/#/methods/rho` links are mapped to `/methods/rho/` in the browser |
 | `/sitemap.xml`, `/robots.txt` | every route; robots allows all and points to the sitemap. Cloudflare's managed robots.txt, if enabled, is prepended to ours |
-| `/chapters/primes/` | chapter A1: the same primes explainer, mounted inside the lab (rail + top bar kept). Its own `?layout=…` and `#story/3`, `#lab`, `#refs` deep links work as on Pages |
-| `/primes/` | a small redirect page to `/chapters/primes/` that keeps `?query` and `#hash` (old links keep working) |
+| `/graveyard/primes/` | chapter A1: the same primes explainer, mounted inside the lab (rail + top bar kept, its tools in a chapter bar). Its own `?layout=…` and `#story/3`, `#lab`, `#refs` deep links work as on Pages |
+| `/primes/`, `/chapters/primes/` | redirect pages to `/graveyard/primes/` (full HTML of the target, canonical = the new URL, `location.replace(to + location.search + location.hash)`), so old `?layout=…&rows=…#story/3` links keep working. Not in the sitemap |
+| `/weak-keys/smooth/` | redirect page to `/methods/smooth/` (smooth numbers became B3; same mechanism) |
 | `/primes/legacy/` | the untouched 2018 page |
-| `/404.html` | the Not found page, `noindex`, no canonical; unknown paths return HTTP 404 and show a Not found article. An old `/primes/…` path that lands here still forwards to the chapter |
+| `/404.html` | the Not found page, `noindex`, no canonical; unknown paths return HTTP 404 and show a Not found article. An old `/primes/…` path that lands here still forwards to `/graveyard/primes/` |
 
 See `docs/09-factoring-lab-spec.md`.
 
@@ -119,7 +120,7 @@ with no `includeSubDomains` and no `preload`) and the 404 page behave as they wi
 4. `pnpm ship`. This builds `dist-lab/` and runs `wrangler deploy`, which uploads the assets,
    creates the `factoringlab` Worker, and attaches `factoringlab.dev` as a Custom Domain (DNS record and
    certificate included; allow a few minutes).
-5. Open https://factoringlab.dev/ and https://factoringlab.dev/chapters/primes/ (and /primes/, which redirects there) and check the lab, a method page,
+5. Open https://factoringlab.dev/ and https://factoringlab.dev/graveyard/primes/ (and /primes/ and /chapters/primes/, which redirect there) and check the lab, a method page,
    and the 2018 page at `/primes/legacy/`. `https://factoringlab.<your-subdomain>.workers.dev` also works
    immediately (`workers_dev` is on) if DNS is slow.
 

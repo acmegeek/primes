@@ -1,17 +1,17 @@
 /** Factoring Lab (factoringlab.dev). One build: the lab shell at /, with the primes explainer as chapter A1 at
- *  /chapters/primes/ (the same sources as the GitHub Pages site, mounted into the lab's chapter area).
- *  Also writes /primes/ (a redirect to the chapter that keeps ?query and #hash) and the untouched 2018 page
- *  at /primes/legacy/. scripts/build-lab.mjs adds 404.html. */
+ *  /graveyard/primes/ (the same sources as the GitHub Pages site, mounted into the lab's chapter area).
+ *  Also copies the untouched 2018 page to /primes/legacy/ and writes a fallback /primes/ redirect; scripts/prerender-lab.mjs
+ *  then writes every route and the redirect pages for moved addresses (MOVED in lab/src/routing.ts) and 404.html. */
 import type { Plugin } from 'vite';
-import { LAB_PRIMES, retargetSocial, socialHead } from './scripts/lib/social-meta.mjs';
+import { LAB_PRIMES, socialHead } from './scripts/lib/social-meta.mjs';
 import { defineConfig } from 'vite';
-import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const here = import.meta.dirname;
 const legacyDir = resolve(here, 'legacy');
 const outDir = resolve(here, 'dist-lab');
-export const CHAPTER_URL = '/chapters/primes/';
+export const CHAPTER_URL = '/graveyard/primes/';
 
 /** /primes/ used to be the explainer; it now forwards to the chapter, keeping ?layout=…&rows=… and #story/3. */
 export const REDIRECT_HTML = `<!doctype html>
@@ -32,7 +32,7 @@ function primesPaths(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const [url, q = ''] = (req.url ?? '').split('?');
-        if (url === '/primes' || url === '/primes/' || url === '/primes/index.html') {
+        if (/^\/(primes|chapters\/primes)(\/|\/index\.html)?$/.test(url)) {
           res.statusCode = 302; res.setHeader('Location', CHAPTER_URL + (q ? `?${q}` : '')); return res.end();
         }
         if (!url.startsWith('/primes/legacy')) return next();
@@ -47,8 +47,6 @@ function primesPaths(): Plugin {
     writeBundle() {
       cpSync(legacyDir, join(outDir, 'primes', 'legacy'), { recursive: true });
       writeFileSync(join(outDir, 'primes', 'index.html'), REDIRECT_HTML);
-      mkdirSync(join(outDir, 'chapters', 'primes'), { recursive: true });
-      writeFileSync(join(outDir, 'chapters', 'primes', 'index.html'), retargetSocial(readFileSync(join(outDir, 'index.html'), 'utf8'), LAB_PRIMES));
     },
   };
 }

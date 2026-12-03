@@ -1,6 +1,6 @@
 # 09 · Factoring Lab: spec (factoringlab.dev)
 
-Status: **all chapters live (A1–A5, B1–B6, C1–C4) on toy keys; not yet deployed** (see the end of this file and [progress.md](progress.md)).
+Status: **all chapters live (A1–A5, B1–B7, C1–C3) on toy keys; not yet deployed** (see the end of this file and [progress.md](progress.md)).
 
 Factoring Lab is the bigger sibling of the primes explainer. The primes app answered one question
 honestly ("does the Parallax Primes pattern predict primes or help with RSA?" No, and here are the
@@ -49,9 +49,11 @@ scripts/build-lab.mjs   builds the shell, then the primes chapter into dist-lab/
 
 ### Chapter A1 inside the lab (2026-12-02)
 
-The primes explainer is chapter A1 at `/chapters/primes/`, mounted into the lab shell with `mountPrimes()`
-(`app/src/primes/app.ts`), the same module the GitHub Pages build mounts standalone. `/primes/` redirects there
-with the query and hash kept. Every other lab page is a real path too (see §2); moving between them and A1 is a same-document
+The primes explainer is chapter A1 at `/graveyard/primes/` (Half A is the graveyard, and `/graveyard/digits/` follows the same
+scheme), mounted into the lab shell with `mountPrimes()` (`app/src/primes/app.ts`), the same module the GitHub Pages build
+mounts standalone. The earlier addresses `/primes/` and `/chapters/primes/` are redirect pages to it that keep the query and
+hash (`MOVED` in `lab/src/routing.ts`). A1's own tools (Story, Why this shape?, Lab, More) sit in a chapter bar under the
+top bar, which is identical on every page (docs/10 §9). Every other lab page is a real path too (see §2); moving between them and A1 is a same-document
 navigation, and leaving A1 unmounts it (workers, WebGL, listeners and tooltips released). Every chapter has
 Further reading from `lab/src/references.ts`. Layout and rail decisions: docs/10 §8–9.
 
@@ -59,7 +61,7 @@ Further reading from `lab/src/references.ts`. Layout and rail decisions: docs/10
 
 Top-level navigation (a persistent left rail on desktop, a menu on phones). Every page has a real path with
 a trailing slash (`/graveyard/`, `/graveyard/digits/`, `/methods/`, `/methods/rho/`, `/weak-keys/…`, `/glossary/`,
-`/about/`, `/chapters/primes/`), so each chapter is a shareable, indexable link (`/methods/rho/`). Links are real
+`/about/`, `/graveyard/primes/`), so each chapter is a shareable, indexable link (`/methods/rho/`). Links are real
 `<a href>`; a plain click is intercepted for a same-document History API transition (`lab/src/main.ts`), so the
 shell, scroll and top bar behave as before. Glossary entries are `/glossary/#id`. Old `/#/methods/rho` links
 are mapped to the real path on load (inline script in `lab/index.html` and `legacyHashToPath` in
@@ -121,7 +123,7 @@ Each entry: why it looks promising → the test → the receipt → where it bre
 | --- | --- | --- | --- |
 | A1 | **Prime spirals and "new patterns"**: Ulam, Sacks, hex, wheels, Parallax Primes | The existing primes app as a chapter: gcd rule explains 100% of blanks, fake primes reproduce the motifs, learned pattern 0/6 at 10¹⁵ (E1), no semiprime leak (E12) | Just divisibility / Fakes do it too |
 | A2 | **Last digits and digit patterns** in N, p, q | Joint table of (N mod 10, p mod 10, q mod 10) for 10⁵ semiprimes; compare with the uniform split over the 4 units mod 10; digit-sum = N mod 9 | Just divisibility (pure residue arithmetic) |
-| A3 | **Machine learning predicts p mod k from N** | Train a small classifier (logistic + gradient boosting on bits/residues of N) on 10⁵ semiprimes of 32–48 bits, target p mod k for k ∈ {3, 5, 7}; held-out accuracy against the 1/φ(k) chance rate, with a planted-leak positive control (the same harness as E12) | No leak |
+| A3 | **Machine learning predicts p mod k from N** | Train a small classifier (logistic + gradient boosting on bits/residues of N) on 10⁵ semiprimes of 32–48 bits, target p mod k for k ∈ {3, 5, 7} (softmax regression, K = k − 1 classes, since p is not divisible by k); 77 features (60 residues of N, its 16 low bits, a bias); held-out accuracy against the 1/(k − 1) chance rate with a 95% binomial band, with a planted-leak positive control (the same harness as E12) | No leak |
 | A4 | **Search near √N** | Fermat's method on keys with gap \|p − q\| = 2^g for g from 1 to bits/2; iterations ≈ (p − q)²/(8√N). Fast for close primes, hopeless for random ones | Works only on weak keys (links to C2) |
 | A5 | **Predict the next prime gap** | Compare gap sequences with Cramér's model and the Hardy–Littlewood-corrected model; predictive score of "gap rhythm" models vs ln N baseline | Real, already known (distribution), no prediction of individual gaps |
 | A6 | (later) Digital roots, "6k ± 1 formulas", prime-generating polynomials | Each reduced to a residue statement plus a density check | Just divisibility |
@@ -135,19 +137,19 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
 | --- | --- | --- | --- |
 | B1 | **Trial division** | Divisors struck off along a number line; wheel 2·3·5 skips shown | Divisions vs smallest factor p: ~ p/ln p (primes only) or p·φ(30)/30 (wheel) |
 | B2 | **Pollard's rho** | The sequence xᵢ₊₁ = xᵢ² + c reduced mod the hidden p drawn as the Greek letter ρ: a tail of length μ leading into a cycle of length λ; Floyd's tortoise and hare marked | Iterations vs p: ~ √(πp/8) (birthday paradox) |
-| B3 | **Pollard's p − 1** | Bars of the factorization of p − 1 against the smoothness bound B | Success rate vs B on random primes (Dickman ρ) |
-| B4 | **Toy quadratic sieve** | Sieve array over x² − N, smooth relations found, the GF(2) matrix and the dependency that gives x² ≡ y² | Relations needed vs factor-base size; time vs digits, L(1/2, 1) |
-| B5 | **ECM** | A few curves tried in parallel; the one whose group order is smooth wins | Curves needed vs size of p, L_p(1/2, √2) |
-| B6 | **The big picture** | All methods on one log-log chart; where RSA-2048 sits (off the chart) | Measured slopes vs exp, L(1/2), L(1/3) (GNFS, text only) |
+| B3 | **Smooth numbers: the idea the next three methods run on** | Density of B-smooth numbers Ψ(x, B)/x against Dickman ρ(u), colored by largest prime factor. Lead-in to p − 1, QS and ECM (it was C4 and is not about weak keys) | Measured share ÷ ρ(u): median near 1 |
+| B4 | **Pollard's p − 1** | Bars of the factorization of p − 1 against the smoothness bound B | Success rate vs B on random primes (Dickman ρ) |
+| B5 | **Toy quadratic sieve** | Sieve array over x² − N, smooth relations found, the GF(2) matrix and the dependency that gives x² ≡ y² | Relations needed vs factor-base size; time vs digits, L(1/2, 1) |
+| B6 | **ECM** | A few curves tried in parallel; the one whose group order is smooth wins | Curves needed vs size of p, L_p(1/2, √2) |
+| B7 | **The big picture** | All methods on one log-log chart; where RSA-2048 sits (off the chart) | Measured slopes vs exp, L(1/2), L(1/3) (GNFS, text only) |
 
 ## 5. Half C: weak keys (toy keys only)
 
 | # | Attack | Demo |
 | --- | --- | --- |
 | C1 | **Shared factors: batch GCD** | Generate 1,000 toy 64-bit "keys" from a deliberately bad random generator that repeats some primes; product tree + remainder tree finds every key that shares a prime. Links to the real 2012 studies (Heninger et al., "Mining your Ps and Qs"; Lenstra et al.) as history, without touching real keys |
-| C2 | **p and q too close** | Fermat's method from A4 on toy keys with shrinking gaps; the receipt shows the gap where it becomes instant. Why FIPS 186 requires \|p − q\| > 2^(nlen/2 − 100) |
-| C3 | **Smooth p − 1** | Pollard p − 1 from B3 on toy keys built with smooth p − 1, vs "safe" primes p = 2q + 1 |
-| C4 | **Smooth numbers as a pattern** | Density of B-smooth numbers Ψ(x, B)/x vs Dickman ρ(u), drawn in the triangle (color by largest prime factor). This is the one "pattern" every modern factoring method really uses |
+| C2 | **p and q too close** | Fermat's method from A4 (which links here) on toy keys with shrinking gaps; the receipt shows the gap where it becomes instant. Why FIPS 186 requires \|p − q\| > 2^(nlen/2 − 100) |
+| C3 | **Smooth p − 1** | Pollard p − 1 from B4 on toy keys built with smooth p − 1, vs "safe" primes p = 2q + 1 |
 
 ## 6. Ethics and scope
 
@@ -186,8 +188,8 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
 
 | Milestone | Contents | Done when |
 | --- | --- | --- |
-| **FL-1** | Site shell and navigation, reading levels + glossary reused, the primes explainer as chapter A1 at `/primes/`, cross-links both ways, `wrangler.jsonc` + `_headers` + scripts, B1 trial division and B2 Pollard's rho in Rust/WASM with the rho visualization and scaling chart | `pnpm test` green, `wrangler dev` serves the build with COOP/COEP and `crossOriginIsolated === true`, screenshots, primes Pages build unchanged |
-| FL-2 | A2 digits, A4 Fermat / C2 close primes, B3 p − 1 / C3 smooth p − 1, C4 smooth-number density | each with a receipt and a control |
+| **FL-1** | Site shell and navigation, reading levels + glossary reused, the primes explainer as chapter A1 (first at `/primes/`, now `/graveyard/primes/`), cross-links both ways, `wrangler.jsonc` + `_headers` + scripts, B1 trial division and B2 Pollard's rho in Rust/WASM with the rho visualization and scaling chart | `pnpm test` green, `wrangler dev` serves the build with COOP/COEP and `crossOriginIsolated === true`, screenshots, primes Pages build unchanged |
+| FL-2 | A2 digits, A4 Fermat / C2 close primes, B3 smooth-number density, B4 p − 1 / C3 smooth p − 1 | each with a receipt and a control |
 | FL-3 | A3 ML harness (shared with E12), A5 gaps, C1 batch GCD | positive controls demonstrated |
-| FL-4 | B4 toy QS, B5 ECM, B6 big picture; >64-bit arithmetic | scaling charts match L-notation slopes |
+| FL-4 | B5 toy QS, B6 ECM, B7 big picture; >64-bit arithmetic | scaling charts match L-notation slopes |
 | FL-5 | WASM threads behind `crossOriginIsolated`, OG images, about/credits, CI deploy | Lighthouse and accessibility pass |

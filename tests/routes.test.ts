@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLabPath, legacyHashToPath, normalizePath, routeUrl } from '../lab/src/routing';
+import { MOVED, isLabPath, legacyHashToPath, movedPath, normalizePath, routeUrl } from '../lab/src/routing';
 import { CHAPTERS } from '../lab/src/chapters';
 
 describe('lab routing', () => {
@@ -25,7 +25,7 @@ describe('lab routing', () => {
   });
   it('leaves the 2018 page, assets and files to the browser', () => {
     expect(isLabPath('/methods/rho/')).toBe(true);
-    expect(isLabPath('/chapters/primes/')).toBe(true);
+    expect(isLabPath('/graveyard/primes/')).toBe(true);
     expect(isLabPath('/primes/legacy/')).toBe(false);
     expect(isLabPath('/primes/legacy/index.html')).toBe(false);
     expect(isLabPath('/assets/index-abc.js')).toBe(false);
@@ -35,5 +35,24 @@ describe('lab routing', () => {
     const hrefs = CHAPTERS.map((c) => c.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     for (const h of hrefs) expect(h).toMatch(/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/$/);
+  });
+  it('moves the three old addresses and nothing else', () => {
+    expect(movedPath('/primes/')).toBe('/graveyard/primes/');
+    expect(movedPath('/primes')).toBe('/graveyard/primes/');
+    expect(movedPath('/primes/old/path')).toBe('/graveyard/primes/');
+    expect(movedPath('/chapters/primes/')).toBe('/graveyard/primes/');
+    expect(movedPath('/weak-keys/smooth/')).toBe('/methods/smooth/');
+    expect(movedPath('/primes/legacy/')).toBeNull();
+    expect(movedPath('/methods/smooth/')).toBeNull();
+    expect(movedPath('/graveyard/primes/')).toBeNull();
+  });
+  it('points every moved address at a real chapter', () => {
+    const hrefs = new Set(CHAPTERS.map((c) => c.href));
+    for (const to of Object.values(MOVED)) expect(hrefs.has(to)).toBe(true);
+  });
+  it('numbers the Methods chapters B1–B7 in order, with smooth numbers as B3', () => {
+    const b = CHAPTERS.filter((c) => c.half === 'B').map((c) => `${c.code}:${c.href.split('/').filter(Boolean).pop()}`);
+    expect(b).toEqual(['B1:trial', 'B2:rho', 'B3:smooth', 'B4:pm1', 'B5:qs', 'B6:ecm', 'B7:scaling']);
+    expect(CHAPTERS.filter((c) => c.half === 'C').map((c) => c.code)).toEqual(['C1', 'C2', 'C3']);
   });
 });

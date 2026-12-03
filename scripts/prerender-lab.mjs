@@ -11,7 +11,7 @@ import { extname, join, normalize } from 'node:path';
 import { LAB_ORIGIN, LAB_PRIMES, esc, retargetSocial } from './lib/social-meta.mjs';
 
 const OUT = 'dist-lab';
-const PRIMES_ROUTE = '/chapters/primes';
+const PRIMES_ROUTE = '/graveyard/primes';
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
 if (!executablePath) throw new Error('prerender-lab: no Chrome or Edge found (set CHROME_PATH)');
 
@@ -41,6 +41,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 await page.goto(base);
 await page.waitForFunction(() => window.__lab?.routes, null, { timeout: 30000 });
 const routes = await page.evaluate(() => window.__lab.routes());
+const moved = await page.evaluate(() => window.__lab.moved);
 const shots = [];
 for (const path of routes) shots.push(await page.evaluate((p) => window.__lab.snapshot(p), path));
 const notFound = await page.evaluate(() => window.__lab.snapshot('/__not-found__'));
@@ -84,6 +85,18 @@ for (const s of shots) {
   writeFileSync(file, render(s));
 }
 
+// Moved addresses (/primes/, /chapters/primes/, /weak-keys/smooth/): the new page's full HTML (canonical and og:url name the
+// new address, so a crawler or link preview still gets the content) plus an immediate redirect that keeps ?query and #hash
+for (const [from, to] of Object.entries(moved)) {
+  const s = shots.find((x) => x.path === to.replace(/\/$/, ''));
+  if (!s) throw new Error(`prerender-lab: ${from} moved to ${to}, which is not a route`);
+  const redirect = `  <meta http-equiv="refresh" content="0; url=${to}">\n  <script>location.replace(${JSON.stringify(to)} + location.search + location.hash);</script>\n`;
+  const html = render(s).replace('  <!-- social-meta -->', () => `${redirect}  <!-- social-meta -->`);
+  const file = join(OUT, from, 'index.html');
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, html);
+}
+
 // 404.html: the Not found article, never indexed, no canonical or social card
 {
   let h = render({ ...notFound, path: '/__not-found__' });
@@ -94,4 +107,4 @@ for (const s of shots) {
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map((r) => `  <url><loc>${urlOf(r)}</loc></url>`).join('\n')}\n</urlset>\n`;
 writeFileSync(join(OUT, 'sitemap.xml'), sitemap);
-console.log(`prerendered ${shots.length} routes + 404.html + sitemap.xml:\n  ${routes.map((r) => urlOf(r).replace(LAB_ORIGIN, '')).join('\n  ')}`);
+console.log(`prerendered ${shots.length} routes + ${Object.keys(moved).length} redirect pages + 404.html + sitemap.xml:\n  ${routes.map((r) => urlOf(r).replace(LAB_ORIGIN, '')).join('\n  ')}`);

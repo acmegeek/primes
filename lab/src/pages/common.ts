@@ -2,8 +2,9 @@ import { CHAPTERS, HALVES, VERDICTS, type Half, type LabChapter } from '../chapt
 import { lv } from '../text';
 import { normalizePath } from '../routing';
 
-/** Chapter A1, the primes explainer, mounted inside the lab shell (the old /primes/ URL redirects here). */
-export const PRIMES_ROUTE = '/chapters/primes';
+/** Chapter A1, the primes explainer, mounted inside the lab shell. It lives with the other graveyard chapters
+ *  (/graveyard/digits/ …); the old /chapters/primes/ and /primes/ addresses redirect here (see MOVED in routing.ts). */
+export const PRIMES_ROUTE = '/graveyard/primes';
 export const PRIMES_URL = `${PRIMES_ROUTE}/`;
 /** Real, absolute links (history routing): '/methods/rho/' */
 export const hrefOf = (c: LabChapter) => c.href;

@@ -25,3 +25,18 @@ export function isLabPath(pathname: string): boolean {
   if (pathname.startsWith('/primes/legacy') || pathname.startsWith('/assets/')) return false;
   return !/\.[a-z0-9]+$/i.test(pathname);
 }
+
+/** Addresses that moved: old path (route key, no trailing slash) → new path with trailing slash. The build writes a
+ *  small redirect page at each old address (scripts/prerender-lab.mjs) and the router maps them if one is opened
+ *  inside the app. The query string and hash always travel along (A1's shareable ?layout=…&rows=… state). */
+export const MOVED: Record<string, string> = {
+  '/primes': '/graveyard/primes/',
+  '/chapters/primes': '/graveyard/primes/',
+  '/weak-keys/smooth': '/methods/smooth/',
+};
+/** The new path for a moved address, or null. '/primes/legacy/…' (the 2018 page) never moves. */
+export function movedPath(pathname: string): string | null {
+  if (pathname.startsWith('/primes/legacy')) return null;
+  if (/^\/primes(\/|$)/.test(pathname)) return MOVED['/primes'];   // any other old /primes/… address that reached the 404 page
+  return MOVED[normalizePath(pathname)] ?? null;
+}

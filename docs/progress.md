@@ -30,6 +30,25 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-03: second review pass (five findings), A1 URL and header unified
+
+- **B2 / B1 scaling:** the 1024-bit row is labeled "Extrapolated, not measured" and uses the theory exponent (½) with the
+  measured constant; a hint explains the stretch (a 0.01 error in the fitted slope is about 3 orders of magnitude).
+- **A3:** now predicts p mod 3, 5 and 7 (softmax regression, chance 1/2, 1/4, 1/6, each with a 95% binomial band and a
+  leaky-generator control). 77 features (60 residues + 16 low bits + bias), not 76 or 105. The ACGS citation is described
+  correctly (it is about the RSA message) and Coppersmith 1996 is added.
+- **Smooth numbers** moved to Methods as **B3**, the lead-in to p − 1, QS and ECM; Methods are B1–B7 and Weak keys C1–C3.
+  `/weak-keys/smooth/` redirects to `/methods/smooth/`. A4 and C2 link to each other (both use Fermat). Dickman ρ is now
+  computed from uρ(u) = ∫ρ over [u−1, u] (the old forward step went negative past u ≈ 8); the C3 big-prime figure is
+  6 × 10⁻⁴¹ (ρ(25.7)), not 10⁻³⁶.
+- **A1** is at `/graveyard/primes/`; `/primes/` and `/chapters/primes/` redirect (query and hash kept). Its tools moved
+  from the top bar to a chapter bar, so the top bar is identical everywhere. The strip rail stays (docs/10 §9: the ≥1700px
+  full-rail idea was dropped).
+- **Checks:** `check:lab` follows all three redirects (route, query, hash, old hash links), the sitemap lists the new
+  addresses only, the rail reads B1–B7 / C1–C3, A3 mod 3/5/7 receipts, B2 extrapolation row, the More menu sits inside
+  the chapter area. Tests: routing (`movedPath`, B numbering), A3 (77 features, three moduli, leak control), Dickman at
+  large u. `og-primes.png` shows `factoringlab.dev/graveyard/primes`.
+
 ### 2026-12-02: real paths and a prerendered site (reviewer: fetchers only saw the home page)
 
 - Hash routes are gone. Every lab page has a real path (`/graveyard/`, `/graveyard/digits/`, `/methods/rho/`,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFactorEngine, rng, type FactorEngine } from '../lab/src/factoring';
 import {
-  accuracy, batchGcd, chanceBand, crossTab, curvePoints, dependencies, dickman, gapModels, mlKeys, mutualInfo, quadraticSieve,
+  accuracy, batchGcd, chanceBand, crossTab, curvePoints, dependencies, dickman, FEATURE_NAMES, gapModels, ML_FEATURES, ML_MODS, mlClasses, mlKeys, mlPairs, mlSamples, mutualInfo, strongestFeatures, quadraticSieve,
   qsBound, qsFactor, safePrime, singular, smoothPrime, trainLogistic, weakKeys, totalVariation, factorBase,
 } from '../lab/src/methods';
 
@@ -45,6 +45,44 @@ describe('A3 model', () => {
     expect(Math.abs(accuracy(w, test) - 0.5)).toBeLessThan(chanceBand(1000) + 0.02);
     const lt = mlKeys(1500, 14, r, eng.isPrime, true), le = mlKeys(1000, 14, r, eng.isPrime, true);
     expect(accuracy(trainLogistic(lt), le)).toBeGreaterThan(0.95);
+  });
+});
+
+describe('A3 model: p mod 3, 5 and 7', () => {
+  it('describes its features exactly: 60 residues + 16 bits + a bias = 77', () => {
+    expect(ML_FEATURES).toEqual({ residues: 60, bits: 16, total: 77 });
+    expect(FEATURE_NAMES).toHaveLength(77);
+    expect(mlKeys(1, 16, rng(1), eng.isPrime)[0].x).toHaveLength(77);
+  });
+  it('sits at 1/2, 1/4 and 1/6 on proper keys and catches the planted leak for each modulus', () => {
+    for (const m of ML_MODS) {
+      const K = mlClasses(m), r = rng(20 + m);
+      const w = trainLogistic(mlSamples(mlPairs(1500, 16, r, eng.isPrime), m), undefined, 2, 1e-4, K);
+      const acc = accuracy(w, mlSamples(mlPairs(1000, 16, r, eng.isPrime), m));
+      expect(Math.abs(acc - 1 / K)).toBeLessThan(chanceBand(1000, 1 / K) * 1.6);
+      const wl = trainLogistic(mlSamples(mlPairs(1500, 16, r, eng.isPrime, m), m), undefined, 2, 1e-4, K);
+      expect(accuracy(wl, mlSamples(mlPairs(1000, 16, r, eng.isPrime, m), m))).toBeGreaterThan(0.97);
+      expect(strongestFeatures(wl)[0]).toContain(`mod ${m})`);   // the control leans on N mod m
+    }
+  });
+  it('labels are unit residues: m − 1 classes, balanced among primes', () => {
+    const r = rng(5);
+    for (const m of ML_MODS) {
+      const ys = mlSamples(mlPairs(2000, 16, r, eng.isPrime), m).map((s) => s.y);
+      expect(Math.max(...ys)).toBe(mlClasses(m) - 1);
+      expect(Math.min(...ys)).toBe(0);
+      for (let k = 0; k < mlClasses(m); k++) expect(ys.filter((y) => y === k).length / ys.length).toBeGreaterThan(0.8 / mlClasses(m));
+    }
+  });
+});
+
+describe('Dickman ρ stays accurate at large u (no cancellation)', () => {
+  it('matches published values: ρ(10) = 2.770e-11, ρ(20) = 2.462e-29', () => {
+    const r = dickman(27);
+    expect(r(10) / 2.7701e-11).toBeCloseTo(1, 3);
+    expect(r(20) / 2.4618e-29).toBeCloseTo(1, 3);
+    expect(r(25.688)).toBeGreaterThan(5e-41);
+    expect(r(25.688)).toBeLessThan(7e-41);   // the 1024-bit, B = 10¹² figure on C3: about 6 × 10⁻⁴¹
   });
 });
 
@@ -110,7 +148,7 @@ describe('C3 smooth and safe primes', () => {
   });
 });
 
-describe('C4 Dickman', () => {
+describe('B3 Dickman', () => {
   it('matches known values', () => {
     const rho = dickman();
     expect(rho(2)).toBeCloseTo(1 - Math.log(2), 4);

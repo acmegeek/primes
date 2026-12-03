@@ -137,8 +137,10 @@ function receipt(race: Race) {
   const topTrial = medians(race.trial).at(-1)!;
   const ratio = race.rho.filter((r) => r.bits === top.bits).map((r) => r.steps / Math.sqrt(r.p));
   const meanRatio = ratio.reduce((a, b) => a + b, 0) / ratio.length;
-  // extrapolate rho to a 1024-bit factor (RSA-2048): steps ≈ 10^(intercept + slope·log10 p)
-  const log10Steps1024 = rho.intercept + rho.slope * 1024 * Math.log10(2);
+  // Extrapolation to a 1024-bit factor (half of RSA-2048): theory's exponent ½ with the constant measured above,
+  // steps ≈ c·√p, so log10 = log10(c) + 512·log10(2). The fitted slope is NOT stretched across ~1,000 bits: a slope
+  // error of 0.01 over 1,000 bits is about 3 orders of magnitude (the old line did that and printed ~10^152).
+  const log10Steps1024 = Math.log10(meanRatio) + 512 * Math.log10(2);
   el.innerHTML = `<p class="receipt-head"><span class="fate fate-works">Works, and here’s how it scales</span><span class="hint">Measured just now in your browser.</span></p>
     <dl>
       <div><dt>Rho: measured exponent (steps ∝ p^slope)</dt><dd>${rho.slope.toFixed(2)} (theory ½)</dd></div>
@@ -146,9 +148,10 @@ function receipt(race: Race) {
       <div><dt>Median rho steps, ${top.bits}-bit p</dt><dd>${Math.round(top.steps).toLocaleString('en-US')}</dd></div>
       <div><dt>Median trial divisions, ${topTrial.bits}-bit p</dt><dd>${Math.round(topTrial.steps).toLocaleString('en-US')}</dd></div>
       <div><dt>Rho steps ÷ √p at ${top.bits} bits (mean)</dt><dd>${meanRatio.toFixed(2)}</dd></div>
-      <div><dt>Same rate, 1024-bit p (half of RSA-2048)</dt><dd>~10^${Math.round(log10Steps1024)} steps</dd></div>
+      <div><dt>Extrapolated, not measured: 1024-bit p (half of RSA-2048), ${meanRatio.toFixed(2)}·√p</dt><dd>~10^${Math.round(log10Steps1024)} steps</dd></div>
       <div><dt>Samples · seed</dt><dd>${race.trial.length + race.rho.length} · ${race.seed}</dd></div>
     </dl>
+    <p class="hint" id="rho-extrapolation"><b>The 1024-bit line is an extrapolation.</b> It uses theory’s exponent ½ with the constant ${meanRatio.toFixed(2)} measured at ${top.bits} bits, so steps ≈ ${meanRatio.toFixed(2)}·√p. Stretching the fitted slope (${rho.slope.toFixed(2)}) across ~1,000 bits instead would turn a 0.01 slope error into about three orders of magnitude.</p>
     <p class="hint">Toy semiprimes N = p·q with q two bits larger than p. Computer experiments over finite ranges are evidence, not proofs.</p>`;
 }
 
