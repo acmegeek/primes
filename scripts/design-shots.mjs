@@ -33,11 +33,11 @@ async function shoot(width, height, tag, theme, out) {
   await go(base + '#/methods/rho'); await page.waitForSelector('#page .term');
   const t2 = await page.$('#page .term'); if (t2) { await t2.scrollIntoViewIfNeeded(); await t2.hover(); await page.waitForTimeout(400); await s('lab-tooltip'); }
   void term;
-  await page.goto(base + 'primes/?layout=ppr&rows=50&density=76'); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(300); await s('primes-main');
+  await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(300); await s('primes-main');
   if (width >= 761) { await page.click('#btn-more'); await page.waitForTimeout(150); await s('primes-more'); await page.keyboard.press('Escape'); }
-  await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#story/3'); await page.waitForSelector('#story:not([hidden]) .chapter'); await page.waitForTimeout(400); await s('primes-story');
+  await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76#story/3'); await page.waitForSelector('#story:not([hidden]) .chapter'); await page.waitForTimeout(400); await s('primes-story');
   const term3 = await page.$('#story .chapter .term'); if (term3) { await term3.hover(); await page.waitForTimeout(400); await s('primes-tooltip'); }
-  await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#lab'); await page.waitForSelector('#lab:not([hidden])'); await page.waitForTimeout(800); await s('primes-lab-cards');
+  await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76#lab'); await page.waitForSelector('#lab:not([hidden])'); await page.waitForTimeout(800); await s('primes-lab-cards');
   await ctx.close();
 }
 try {
@@ -49,13 +49,13 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     await ctx.addInitScript((t) => { try { localStorage.setItem('fl-theme', t); } catch {} }, theme);
     const page = await ctx.newPage();
-    await page.goto(base + 'primes/?layout=ppr&rows=50&density=76&color=classic'); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(600);
+    await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76&color=classic'); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(600);
     await page.screenshot({ path: join(out, 'desk-primes-classic.png') });
     await page.click('#btn-theme'); await page.waitForTimeout(250); await page.screenshot({ path: join(out, 'desk-primes-theme-menu.png') });
     await page.keyboard.press('Escape');
     // the non-classic stains, at 1280 wide (the full three-column layout)
     for (const mode of ['density', 'explain', 'spf', 'residue']) {
-      await page.goto(base + `primes/?layout=ppr&rows=60&density=76&color=${mode}`); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(600);
+      await page.goto(base + `chapters/primes/?layout=ppr&rows=60&density=76&color=${mode}`); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(600);
       await page.screenshot({ path: join(out, `desk-primes-stain-${mode}.png`) });
     }
     await ctx.close();

@@ -82,16 +82,25 @@ anything; `404.html` is a copy of the app so an unknown path under `/primes/` st
 
 The primes explainer **stays on GitHub Pages** exactly as described above (`pages.yml` is unchanged,
 `pnpm build` still writes `dist/` with base `/primes/`). Factoring Lab is a second build target of the
-same repo: a static-assets-only Cloudflare Worker named `factoringlab` that contains the lab shell at `/`,
-the same primes explainer at `/primes/` (built with `VITE_SITE=lab`, so its Factoring Lab link points
-back to `/`), and the untouched 2018 page at `/primes/legacy/`. See `docs/09-factoring-lab-spec.md`.
+same repo: a static-assets-only Cloudflare Worker named `factoringlab`. `dist-lab/` holds:
+
+| path | what |
+| --- | --- |
+| `/` | the lab shell; pages are `#/` routes (`/#/methods/rho`) |
+| `/chapters/primes/` | chapter A1: the same primes explainer, mounted inside the lab (rail + top bar kept). Its own `?layout=…` and `#story/3`, `#lab`, `#refs` deep links work as on Pages |
+| `/primes/` | a small redirect page to `/chapters/primes/` that keeps `?query` and `#hash` (old links keep working) |
+| `/primes/legacy/` | the untouched 2018 page |
+| `/404.html` | the lab shell; an old `/primes/…` path that lands here forwards to the chapter |
+
+See `docs/09-factoring-lab-spec.md`.
 
 ## Check it locally (no Cloudflare login needed)
 
 ```bash
 pnpm install
 pnpm build:lab          # writes dist-lab/ (typechecks first)
-pnpm check:lab          # starts `wrangler dev` itself and drives a headless browser through it
+pnpm check:lab          # starts `wrangler dev` itself (and always stops it) and drives a headless browser through it
+pnpm check:links        # optional: Further reading links still answer (skips offline; only 404s fail)
 pnpm preview:lab        # or just serve it by hand at http://127.0.0.1:8787
 ```
 
@@ -107,7 +116,7 @@ except `/primes/legacy/`, which loads jQuery from a CDN) and the 404 page behave
 4. `pnpm deploy:lab`. This builds `dist-lab/` and runs `wrangler deploy`, which uploads the assets,
    creates the `factoringlab` Worker, and attaches `factoringlab.dev` as a Custom Domain (DNS record and
    certificate included; allow a few minutes).
-5. Open https://factoringlab.dev/ and https://factoringlab.dev/primes/ and check the lab, a method page,
+5. Open https://factoringlab.dev/ and https://factoringlab.dev/chapters/primes/ (and /primes/, which redirects there) and check the lab, a method page,
    and the 2018 page at `/primes/legacy/`. `https://factoringlab.<your-subdomain>.workers.dev` also works
    immediately (`workers_dev` is on) if DNS is slow.
 

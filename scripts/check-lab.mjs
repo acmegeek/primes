@@ -3,7 +3,7 @@
  *  Usage: pnpm build:lab && node scripts/check-lab.mjs [baseUrl] [shotDir] */
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { scanContrast } from './lib/contrast-scan.mjs';
 
@@ -17,7 +17,13 @@ let child = null;
 if (!base) {
   const port = 8790 + Math.floor(Math.random() * 100);
   // run wrangler's JS entry with node: works the same on Windows, macOS and Linux (no .CMD shim, no shell)
-  child = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(port), '--ip', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  child = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(port), '--ip', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  // stop wrangler (and the workerd it starts) however this script ends: success, failed check, or a thrown step
+  const stop = () => { if (!child || child.exitCode !== null) return; try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } };
+  process.on('exit', stop);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stop(); process.exit(130); });
+  process.on('uncaughtException', (e) => { console.error(e); stop(); process.exit(1); });
+  process.on('unhandledRejection', (e) => { console.error(e); stop(); process.exit(1); });
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('wrangler dev did not start')), 60000);
     const onData = (b) => { if (String(b).includes('Ready on')) { clearTimeout(t); resolve(); } };
@@ -32,7 +38,7 @@ const errors = [];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 // 1. headers, straight from the server
-for (const [path, isolated] of [['', true], ['primes/', true], ['primes/legacy/', false]]) {
+for (const [path, isolated] of [['', true], ['chapters/primes/', true], ['primes/', true], ['primes/legacy/', false]]) {
   const r = await fetch(base + path);
   check(r.status === 200, `GET /${path} is 200`);
   const coep = r.headers.get('cross-origin-embedder-policy');
@@ -40,6 +46,7 @@ for (const [path, isolated] of [['', true], ['primes/', true], ['primes/legacy/'
   check(isolated ? coep === 'require-corp' && coop === 'same-origin' : !coep && !coop, `/${path} ${isolated ? 'sends' : 'omits'} COOP/COEP`);
 }
 check((await fetch(base + 'no/such/page')).status === 404, 'unknown path is a 404 (404-page handling)');
+check(/location\.replace\("\/chapters\/primes\/" \+ location\.search \+ location\.hash\)/.test(await (await fetch(base + 'primes/')).text()), '/primes/ is a redirect stub to /chapters/primes/ that keeps ?query and #hash');
 
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -209,8 +216,10 @@ for (const theme of ['light', 'dark']) {
   await pg.context().close();
   // the primes chapter and the phone drawer in this theme
   const pp = await themed(theme);
-  await pp.goto(base + 'primes/?layout=ppr&rows=50&density=76'); await pp.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
-  await contrastAt(pp, `${L} /primes/ chapter`);
+  await pp.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await pp.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await contrastAt(pp, `${L} primes chapter (shell + explainer)`);
+  await pp.click('#btn-glossary'); await pp.waitForSelector('#glossary:not([hidden]) dt'); await contrastAt(pp, `${L} primes chapter glossary drawer`); await pp.keyboard.press('Escape');
+  await pp.click('#rail-expand'); await pp.waitForTimeout(450); await contrastAt(pp, `${L} primes chapter with the rail shown`); await pp.keyboard.press('Escape');
   await pp.context().close();
   const ph = await themed(theme, { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
   await ph.goto(base + '#/methods/rho'); await ph.waitForSelector('#page h2');
@@ -226,10 +235,10 @@ check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.d
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const a = await ctx.newPage(), b = await ctx.newPage();
   await a.goto(base); await a.waitForSelector('#page .hero');
-  await b.goto(base + 'primes/?layout=ppr&rows=50&density=76'); await b.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await b.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await b.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
   await b.click('#btn-theme'); await b.click('[data-theme-pref="dark"]');
   await a.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 });
-  check(true, 'theme: choosing Dark in /primes/ updates the open lab home live (shared localStorage)');
+  check(true, 'theme: choosing Dark in the primes chapter updates the open lab home live (shared localStorage)');
   await a.reload(); await a.waitForSelector('#page .hero');
   check(await a.evaluate(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(17, 15, 12)'), 'theme: the lab opens dark on the next visit');
   await a.click('#btn-theme'); await a.click('[data-theme-pref="light"]');
@@ -239,25 +248,190 @@ check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.d
 }
 
 
-// 7. the primes explainer as a chapter
-await page.goto(base + 'primes/?layout=ppr&rows=50&density=76');
-await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
-check(await page.evaluate(() => crossOriginIsolated), '/primes/ is crossOriginIsolated and still runs (WASM + workers)');
-check(await page.$eval('#lab-link', (a) => a.getAttribute('href') === '/' && !a.target && a.textContent.includes('← Factoring Lab')), 'primes top bar links back to the lab home, same tab');
-await noPageScroll('/primes/');
+// 7. chapter A1: the primes explainer mounted inside the lab (shell kept, its controls in the top bar)
+const PRIMES = 'chapters/primes/?layout=ppr&rows=50&density=76';
+const sceneReady = (pg, layout) => pg.waitForFunction((l) => window.__ppr?.scene && (!l || window.__ppr.scene.params.layout === l) && !document.querySelector('#progress:not([hidden])'), layout, { timeout: 90000 });
+await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#story/3');
+await page.waitForURL(/\/chapters\/primes\/\?layout=ppr&rows=50&density=76#story\/3$/, { timeout: 15000 });
+check(true, '/primes/?…#story/3 redirects to /chapters/primes/?…#story/3');
+await page.waitForSelector('#story:not([hidden]) .chapter h3', { timeout: 60000 });
+check(await page.$eval('#story .dot[data-ch="3"]', (d) => d.getAttribute('aria-current') === 'step' || d.classList.contains('on')), 'deep link #story/3 opens Story at chapter 3 inside the lab');
+await page.goto(base + 'primes/old/path?rows=50');
+await page.waitForURL(/\/chapters\/primes\/\?rows=50/, { timeout: 15000 }).then(() => check(true, 'an old /primes/… address that hits the 404 page lands on the chapter'), () => check(false, 'an old /primes/… address lands on the chapter'));
+await page.goto(base + PRIMES);
+await sceneReady(page);
+check(await page.evaluate(() => crossOriginIsolated), 'primes chapter is crossOriginIsolated and runs (WASM + workers)');
+check(await page.isVisible('.lab-rail') && await page.evaluate(() => document.body.classList.contains('rail-compact')), 'primes chapter keeps the lab rail, collapsed to a strip of codes');
+const railW = await page.$eval('.lab-rail', (e) => e.getBoundingClientRect().width);
+check(railW <= 60, `rail strip is ${Math.round(railW)}px wide`);
+check(await page.$eval('#rail a[data-route="/chapters/primes"]', (a) => a.classList.contains('on') && a.getAttribute('aria-current') === 'page'), 'rail marks A1 as the current chapter');
+check(await page.$eval('#rail a[data-route="/methods/rho"] .label', (e) => e.textContent.includes('rho')), 'chapter names stay in the rail for screen readers');
+for (const id of ['btn-story', 'btn-explain', 'btn-lab', 'btn-glossary', 'btn-more', 'btn-theme', 'level'])
+  check(await page.isVisible('#' + id), `top bar shows #${id}`);
+check(await page.$$eval('#chapter-actions a[data-nav]', (a) => a.length) === 0 && !(await page.$('#lab-link')) && (await page.$$('#level')).length === 1 && (await page.$$('#btn-theme')).length === 1, 'chapter slot holds the explainer\'s tools only: one level select, one theme button, no "← Factoring Lab"');
+const barH = await page.$eval('.topbar', (e) => e.getBoundingClientRect().height);
+check(barH < 64, `primes chapter top bar is one row at 1280 (${Math.round(barH)}px)`);
+await noPageScroll('primes chapter');
+check(await page.$eval('#lab-main', (m) => m.scrollHeight <= m.clientHeight + 1), 'primes chapter fills the chapter area without scrolling it');
+const stage = await page.$eval('.stage', (e) => { const r = e.getBoundingClientRect(); return r.width * r.height; }).catch(() => 0);
+check(stage > 500 * 500, `the picture gets the room (${Math.round(Math.sqrt(stage))}px²)`);
 await shot('06-primes-chapter');
-await page.goto(base + 'primes/?layout=ppr&rows=50&density=76#story/7');
+// » shows the full rail over the chapter; Escape closes it and returns focus
+await page.click('#rail-expand'); await page.waitForTimeout(450);
+check(await page.isVisible('#rail a[data-route="/methods/rho"] .label') && await page.$eval('.lab-rail', (e) => e.getBoundingClientRect().width) > 200, '» shows the chapter names');
+await shot('06b-primes-rail-open');
+await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+check(await page.evaluate(() => document.activeElement?.id === 'rail-expand' && !document.body.classList.contains('rail-open')), 'Escape closes the rail and returns focus to »');
+// every layout, including the 3-D ones
+const layouts = await page.$$eval('#layout option', (o) => o.map((x) => x.value));
+for (const l of layouts) {
+  await page.selectOption('#layout', l);
+  await sceneReady(page, l);
+}
+check(layouts.length >= 11, `all ${layouts.length} layouts render in the lab (${layouts.join(', ')})`);
+await page.selectOption('#layout', 'tetra'); await sceneReady(page, 'tetra');
+check(await page.evaluate(() => document.body.classList.contains('view-3d')), '3-D view works in the lab');
+await shot('06c-primes-3d');
+await page.selectOption('#layout', 'ppr'); await sceneReady(page, 'ppr');
+await page.click('#shapes label:has(input[value="hex"])'); await page.waitForFunction(() => window.__ppr.params.shape === 'hex');
+check(true, 'hex marks');
+await page.evaluate(() => window.__ppr.pin(7)).catch(() => {});
+await page.waitForTimeout(300);
+check(/7/.test(await page.textContent('#inspector').catch(() => '')), 'inspector shows a pinned number');
+// glossary tooltips inside the chapter (the lab's tooltips; the explainer's are not installed twice)
+await page.click('#btn-explain'); await page.waitForSelector('#explain:not([hidden]) .term');
+const t2 = page.locator('#explain .term:visible').first();
+if (await t2.count()) { await t2.scrollIntoViewIfNeeded(); await t2.hover(); await page.waitForSelector('[data-tippy-root] .tip', { timeout: 5000 }).catch(() => {}); }
+check(!!(await page.$('[data-tippy-root] .tip')), 'glossary tooltips work inside the chapter');
+await page.mouse.move(5, 400); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+// Lab experiments
+await page.click('#btn-lab');
+await page.waitForSelector('#lab:not([hidden]) .lab-card', { timeout: 15000 });
+check(await page.$$eval('#lab .lab-card', (e) => e.length) >= 8, 'Lab experiments open in the chapter');
+await page.click('#lab-predict button[type=submit]');
+await page.waitForSelector('#lab-predict .out .verdict, #lab-predict .out .plain, #lab-predict .out .error', { timeout: 120000 });
+check(!(await page.$('#lab-predict .out .error')), 'Lab card E1 runs');
+await page.click('#lab-close');
+// Story with Origins, reading levels, Why this shape?, Further reading
+await page.click('#btn-story'); await page.waitForSelector('#story:not([hidden]) .chapter h3');
+check(/origin/i.test(await page.textContent('#story')), 'Story has Origins');
+await page.click('#story .dot[data-ch="3"]'); await page.waitForTimeout(150);
+await page.selectOption('#level', 'kid'); await page.waitForTimeout(150);
+const kidText = await page.textContent('#story .chapter');
+await page.selectOption('#level', 'pro'); await page.waitForTimeout(150);
+check(kidText !== await page.textContent('#story .chapter'), 'the lab\'s reading-level select changes the Story text');
+await page.selectOption('#level', 'teen');
+await page.click('#story-close');
+await page.click('#btn-explain'); await page.waitForSelector('#explain:not([hidden])');
+check(true, 'Why this shape? opens'); await page.keyboard.press('Escape');
+await page.click('#btn-more'); await page.click('#btn-refs'); await page.waitForSelector('#refs:not([hidden]) .refs a.external');
+check(await page.$$eval('#refs a.external', (a) => a.length) >= 5, 'Further reading opens from More with the A1 references');
+await shot('06d-primes-refs');
+await page.keyboard.press('Escape');
+await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76#story/7');
 await page.waitForSelector('#story .lab-callout');
 check(/RSA/.test(await page.textContent('#story .chapter h3')), 'story deep link #story/7 is the RSA chapter');
+check(await page.$eval('#story .lab-callout a', (a) => a.getAttribute('href') === '/' && !a.target), 'RSA callout links to the lab home, same tab');
 await page.$eval('#story .lab-callout', (e) => e.scrollIntoView({ block: 'center' }));
 await shot('07-primes-rsa-callout');
+// in-app navigation out of and back into the chapter (no reload)
+await page.click('#story-close');
+await page.click('#rail a[data-route="/methods/rho"]');
+await page.waitForSelector('#rho-svg circle');
+check(await page.evaluate(() => location.pathname === '/' && location.hash === '#/methods/rho' && !window.__ppr && !document.body.classList.contains('chapter-app') && !document.querySelector('#btn-story')), 'leaving the chapter unmounts it and restores the section links');
+check(await page.$$eval('#chapter-actions a[data-nav]', (a) => a.length) === 4, 'other chapters get the default top-bar links');
+await page.goBack(); await sceneReady(page);
+check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Back returns to the chapter');
+
+// 7b. leaks: navigate home ↔ primes ↔ rho; workers, WebGL contexts and listeners come back to the baseline
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => {
+    const L = (window.__leak = { workers: new Set(), gl: new Set(), reg: new Map(), warn: [] });
+    const W = window.Worker;
+    window.Worker = class extends W { constructor(...a) { super(...a); L.workers.add(this); } terminate() { L.workers.delete(this); super.terminate(); } };
+    const gc = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t, ...r) { const c = gc.call(this, t, ...r); if (c && /webgl/.test(t)) L.gl.add(c); return c; };
+    for (const [tag, T] of [['w', window], ['d', document]]) {
+      const add = T.addEventListener, rem = T.removeEventListener;
+      T.addEventListener = function (type, l, o) {
+        if (l && !o?.once) { const k = tag + type + (typeof o === 'boolean' ? o : !!o?.capture); let s = L.reg.get(l); if (!s) L.reg.set(l, (s = new Set())); if (!o?.signal?.aborted) { s.add(k); o?.signal?.addEventListener('abort', () => s.delete(k)); } }
+        return add.call(this, type, l, o);
+      };
+      T.removeEventListener = function (type, l, o) { L.reg.get(l)?.delete(tag + type + (typeof o === 'boolean' ? o : !!o?.capture)); return rem.call(this, type, l, o); };
+    }
+    L.count = () => ({ workers: L.workers.size, gl: [...L.gl].filter((c) => !c.isContextLost()).length, listeners: [...L.reg.values()].reduce((n, s) => n + s.size, 0), tips: document.querySelectorAll('[data-tippy-root]').length });
+  });
+  const lp = await ctx.newPage();
+  const warns = [];
+  lp.on('console', (m) => { if (/too many active webgl|context lost/i.test(m.text())) warns.push(m.text()); });
+  await lp.goto(base); await lp.waitForSelector('#page .hero');
+  const cycle = async () => {
+    await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=ppr&rows=50&density=76')); await sceneReady(lp);
+    await lp.evaluate(() => window.__lab.go('/#/methods/rho')); await lp.waitForSelector('#rho-svg circle');
+    await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=tetra&rows=50#lab')); await sceneReady(lp, 'tetra');
+    await lp.evaluate(() => window.__lab.go('/#/')); await lp.waitForSelector('#page .hero'); await lp.waitForTimeout(300);
+  };
+  await cycle();
+  const first = await lp.evaluate(() => window.__leak.count());
+  for (let i = 0; i < 6; i++) await cycle();
+  const last = await lp.evaluate(() => window.__leak.count());
+  check(last.workers === first.workers, `leaks: workers after 1 and 7 round trips: ${first.workers} → ${last.workers}`);
+  check(last.gl === 0 && first.gl === 0, `leaks: live WebGL contexts away from the chapter: ${first.gl} → ${last.gl}`);
+  check(last.listeners <= first.listeners, `leaks: window/document listeners: ${first.listeners} → ${last.listeners}`);
+  check(last.tips === 0 && await lp.evaluate(() => !window.__ppr && !document.body.classList.contains('view-3d') && !document.body.classList.contains('family-ppr') && !document.getElementById('lab') ), 'leaks: no tooltips, globals, body classes or drawers left behind');
+  check(warns.length === 0, `leaks: no "too many WebGL contexts" warnings (${warns.length})`);
+  await ctx.close();
+}
+
+// 7c. the primes chapter on a phone: the lab's Chapters drawer, the explainer's tools, no page scroll
+{
+  const ph = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await ph.goto(base + PRIMES); await sceneReady(ph);
+  check(await ph.isVisible('#rail-toggle') && await ph.isVisible('#btn-story') && !(await ph.isVisible('#rail a')), 'phone: primes chapter shows Chapters and the explainer tools, rail hidden');
+  await ph.evaluate(() => new Promise((r) => setTimeout(r, 200)));
+  check(await ph.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'phone: primes chapter does not scroll the page');
+  if (shotDir) await ph.screenshot({ path: join(shotDir, '09-phone-primes.png') });
+  await ph.tap('#rail-toggle'); await ph.waitForTimeout(500);
+  const railTop = await ph.$eval('.lab-rail', (e) => e.getBoundingClientRect().top);
+  const barBottom = await ph.$eval('.topbar', (e) => e.getBoundingClientRect().bottom);
+  check(Math.abs(railTop - barBottom) <= 2, `phone: the Chapters drawer hangs just below the (taller) top bar (${Math.round(railTop)} vs ${Math.round(barBottom)})`);
+  await ph.close();
+}
+
+// 7d. chapter pages use wide screens: TOC + Further reading beside the text, margin notes, capped width
+for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  const wp = await browser.newPage({ viewport: { width: w, height: h } });
+  await wp.goto(base + '#/methods/rho'); await wp.waitForSelector('#rho-svg circle');
+  const g = await wp.evaluate(() => {
+    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const ps = [...document.querySelectorAll('.ch-body > p')];
+    const p = ps.map((e) => e.getBoundingClientRect().width);
+    const em = Math.max(...ps.map((e) => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize)));
+    return { body: r('.ch-body'), aside: r('.ch-aside'), side: r('.ch-body > .side'), page: r('.lab-page.ch'), panel: r('.ch-body > .panel-box'), maxP: Math.max(...p), em, toc: document.querySelectorAll('.ch-toc a').length, refs: document.querySelectorAll('.ch-refs a.external').length };
+  });
+  check(g.aside.left > g.body.right && g.aside.top < g.body.top + 80, `${w}px: TOC and Further reading sit beside the text`);
+  check(g.toc >= 4 && g.refs >= 5, `${w}px: "On this page" (${g.toc}) and Further reading (${g.refs} links)`);
+  check(g.em <= 36, `${w}px: prose stays near 65ch (${Math.round(g.maxP)}px, ${g.em.toFixed(1)}em)`);
+  check(g.panel.width >= g.body.width - 2, `${w}px: the Watch-it panel spans the body (${Math.round(g.panel.width)}px)`);
+  if (w >= 1920) check(g.side.left > g.body.left + g.maxP - 2, `${w}px: the side note sits in the margin beside the prose`);
+  check(g.page.width <= 1762, `${w}px: chapter is capped (${Math.round(g.page.width)}px)`);
+  check(await wp.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${w}px: only the chapter column scrolls`);
+  if (shotDir) await wp.screenshot({ path: join(shotDir, `10-rho-${w}.png`) });
+  await wp.close();
+}
+for (const hash of ['#/methods/trial', '#/methods/qs', '#/weak-keys/batch-gcd', '#/graveyard/gaps']) {
+  await page.goto(base + hash); await page.waitForSelector('#page h2');
+  const n = await page.$$eval('.ch-refs a.external', (a) => a.length);
+  check(n >= 3, `${hash} has Further reading (${n} links)`);
+}
 
 // 8. the 2018 page, not isolated, jQuery from its CDN still allowed
 await page.goto(base + 'primes/legacy/');
 check(!(await page.evaluate(() => crossOriginIsolated)), '/primes/legacy/ is not isolated (needs CDN jQuery)');
 
-check(consoleErrors.filter((e) => !/legacy|jquery|favicon/i.test(e)).length === 0, `no console errors (${consoleErrors.join(' | ') || 'none'})`);
+check(consoleErrors.filter((e) => !/legacy|jquery|favicon|\/primes\/old\/path/i.test(e)).length === 0, `no console errors (${consoleErrors.join(' | ') || 'none'})`);
 await browser.close();
-child?.kill();
 if (errors.length) { console.error('\nFAILED:\n - ' + errors.join('\n - ')); process.exit(1); }
 console.log('\nFactoring Lab checks passed.');
+process.exit(0);

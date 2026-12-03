@@ -361,7 +361,7 @@ function decorate(el: HTMLElement, c: Card) {
   linkTerms(out);
 }
 
-export function mountLab(root: HTMLElement, engine: Engine) {
+export function mountLab(root: HTMLElement, engine: Engine): () => void {
   const CARDS = allCards();
   root.innerHTML = CARDS.map((c) => `
     <article class="lab-card" id="lab-${c.id}" aria-labelledby="lab-${c.id}-h">
@@ -379,7 +379,7 @@ export function mountLab(root: HTMLElement, engine: Engine) {
     }
   };
   for (const h of root.querySelectorAll<HTMLElement>('.card-head')) linkTerms(h);
-  onLevel(refresh);
+  const off = onLevel(refresh);
   for (const c of CARDS) {
     const el = root.querySelector<HTMLElement>(`#lab-${c.id}`)!;
     el.querySelector('form')!.addEventListener('submit', async (e) => {
@@ -391,6 +391,7 @@ export function mountLab(root: HTMLElement, engine: Engine) {
       finally { btn.disabled = false; btn.textContent = 'Run again'; }
     });
   }
+  return () => { off(); };
 }
 
 /** Scroll to a card and run it (used by the story's "Run it live") */

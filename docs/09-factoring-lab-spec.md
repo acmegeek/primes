@@ -47,6 +47,14 @@ wrangler.jsonc      Cloudflare Worker "factoringlab": static assets from dist-la
 scripts/build-lab.mjs   builds the shell, then the primes chapter into dist-lab/primes/
 ```
 
+### Chapter A1 inside the lab (2026-12-02)
+
+The primes explainer is chapter A1 at `/chapters/primes/`, mounted into the lab shell with `mountPrimes()`
+(`app/src/primes/app.ts`), the same module the GitHub Pages build mounts standalone. `/primes/` redirects there
+with the query and hash kept. Lab pages stay `#/` routes on `/`; moving between them and A1 is a same-document
+navigation, and leaving A1 unmounts it (workers, WebGL, listeners and tooltips released). Every chapter has
+Further reading from `lab/src/references.ts`. Layout and rail decisions: docs/10 §8–9.
+
 ## 2. Information architecture
 
 Top-level navigation (a persistent left rail on desktop, a menu on phones), hash-routed so every

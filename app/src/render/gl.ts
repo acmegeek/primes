@@ -101,6 +101,15 @@ export class MarkRenderer {
     gl.bindVertexArray(null);
   }
 
+  /** Free the GPU objects and give the context back (browsers cap live WebGL contexts at ~16). */
+  dispose() {
+    const gl = this.gl;
+    for (const b of [this.bufPos, this.bufSize, this.bufColor, this.bufDepth]) gl.deleteBuffer(b);
+    gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    this.count = 0;
+  }
+
   private attr(name: string, size: number, type: number, norm: boolean, divisor: number) {
     const gl = this.gl; const loc = gl.getAttribLocation(this.prog, name);
     gl.enableVertexAttribArray(loc);

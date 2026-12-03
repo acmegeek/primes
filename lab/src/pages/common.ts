@@ -1,9 +1,13 @@
 import { CHAPTERS, HALVES, VERDICTS, type Half, type LabChapter } from '../chapters';
 import { lv } from '../text';
 
-/** The primes explainer: its own page on this site (/primes/); in dev it runs from `pnpm dev`. */
-export const PRIMES_URL = import.meta.env.DEV ? 'http://localhost:5178/' : '/primes/';
-export const hrefOf = (c: LabChapter) => (c.href === '/primes/' ? PRIMES_URL : c.href);
+/** Chapter A1, the primes explainer, mounted inside the lab shell (the old /primes/ URL redirects here). */
+export const PRIMES_ROUTE = '/chapters/primes';
+export const PRIMES_URL = `${PRIMES_ROUTE}/`;
+/** Absolute links, so they work from /chapters/primes/ as well as from / */
+export const hrefOf = (c: LabChapter) => (c.href.startsWith('#') ? `/${c.href}` : c.href);
+/** The rail's data-route for a chapter: its #/ path, or its own path */
+export const routeOf = (c: LabChapter) => (c.href.startsWith('#') ? c.href.slice(1) : c.href.replace(/\/+$/, ''));
 
 export const verdictChip = (v: LabChapter['verdict']) =>
   `<span class="fate fate-${v}" title="${VERDICTS[v].blurb}">${VERDICTS[v].label}</span>`;

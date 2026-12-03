@@ -52,7 +52,7 @@ export interface LabChapter {
   verdict: Verdict;
   status: 'live' | 'planned';
   milestone: string;
-  /** Route; an absolute path (like /primes/) means a separate page on this site. */
+  /** Route: a #/ path on /, or an absolute path for a chapter with its own URL (A1: /chapters/primes/). */
   href: string;
   summary: Leveled;
 }
@@ -61,7 +61,7 @@ const same = (s: string): Leveled => ({ kid: s, teen: s, uni: s, pro: s });
 
 export const CHAPTERS: LabChapter[] = [
   {
-    id: 'patterns', half: 'A', code: 'A1', title: 'Prime spirals and “new patterns”', verdict: 'divisibility', status: 'live', milestone: 'FL-1', href: '/primes/',
+    id: 'patterns', half: 'A', code: 'A1', title: 'Prime spirals and “new patterns”', verdict: 'divisibility', status: 'live', milestone: 'FL-1', href: '/chapters/primes/',
     summary: {
       kid: 'The Parallax Primes triangle, Ulam’s spiral and friends look like secret maps of the primes. They are pictures of “skip the multiples”.',
       teen: 'Triangles, spirals, hexes and wheels all draw the same small-prime divisibility. Fake primes make the same pictures, and the pattern can’t find the secret prime in N = p × q.',

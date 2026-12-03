@@ -26,7 +26,8 @@
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
     "bench": "tsx scripts/bench.mts",
-    "cli": "node scripts/cli.mjs"
+    "cli": "node scripts/cli.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

@@ -129,13 +129,13 @@ a.ch-card.live:hover { border-color: var(--gold-line); }
 .progress-line { height: 2px; background: var(--hair); border-radius: 2px; overflow: hidden; margin: 8px 0; }
 .progress-line div { height: 100%; width: 0; background: var(--gold-line); transition: width .1s; }
 
-@media (max-width: 1100px) { .rho-wrap { grid-template-columns: 1fr; } .hero { grid-template-columns: 1fr; } .hero-fig { max-width: 420px; } }
+@media (max-width: 1100px) { .hero { grid-template-columns: 1fr; } .hero-fig { max-width: 420px; } }
 /* narrow: the rail becomes a drawer behind a "Chapters" button; the section buttons live in the rail */
 @media (max-width: 860px) {
   .lab-layout { grid-template-columns: 1fr; }
   #rail-toggle { display: inline-flex; }
   .top-actions a[data-nav]:not([data-nav="about"]) { display: none; }
-  .lab-rail { position: fixed; z-index: 35; top: 56px; left: 0; bottom: 0; width: min(320px, 86vw); border-right: 1px solid var(--hair-2); box-shadow: var(--shadow); transform: translateX(-102%); visibility: hidden; transition: transform var(--calm) var(--ease), visibility 0s linear var(--calm); }
+  .lab-rail { position: fixed; z-index: 35; top: var(--bar-h, 56px); left: 0; bottom: 0; width: min(320px, 86vw); border-right: 1px solid var(--hair-2); box-shadow: var(--shadow); transform: translateX(-102%); visibility: hidden; transition: transform var(--calm) var(--ease), visibility 0s linear var(--calm); }
   body.rail-open .lab-rail { transform: none; visibility: visible; transition: transform var(--calm) var(--ease); }
   body.rail-open .rail-scrim { display: block; }
   .tagline { display: none; }
@@ -143,9 +143,83 @@ a.ch-card.live:hover { border-color: var(--gold-line); }
   .hero h2 { font-size: var(--t-hero-sm); }
   .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.rail-scrim { display: none; position: fixed; inset: 56px 0 0 0; z-index: 34; background: var(--scrim); border: 0; padding: 0; }
+.rail-scrim { display: none; position: fixed; inset: var(--bar-h, 56px) 0 0 0; z-index: 34; background: var(--scrim); border: 0; padding: 0; }
 @media (max-width: 1000px) { body.lab .brand h1 { display: block; } }
 @media (max-width: 420px) { body.lab .brand h1 { display: none; } }
 .steps-table th { white-space: nowrap; }
 @media (max-width: 860px) { body.lab .topbar { flex-wrap: nowrap; padding: 8px 12px; } body.lab .top-actions { flex-wrap: nowrap; gap: 6px; } }
 @media (max-width: 420px) { body.lab .level-switch select { max-width: 116px; } }
+
+/* ── rail: full names, or (in the primes chapter) a strip of codes with » to show the names ─────────────────────
+   The strip keeps where-am-I and one-click chapter switching while the explainer's own controls column, picture
+   and inspector get the width. Names stay in the DOM (visually hidden) so screen readers still read them. */
+.rail-expand { display: none; }
+.lab-rail .code.icon-only { display: none; }
+@media (min-width: 861px) {
+  body.rail-compact .lab-layout { grid-template-columns: 56px minmax(0, 1fr); }
+  body.rail-compact .lab-rail { padding: 8px 6px 24px; scrollbar-width: none; }
+  body.rail-compact .rail-expand { display: flex; width: 100%; justify-content: center; align-items: center; height: 32px; margin: 0 0 4px; border: 1px solid var(--hair); border-radius: var(--r-s); background: var(--surface-1); color: var(--ink-2); font: var(--w-ui) var(--t-body)/1 var(--sans); cursor: pointer; }
+  body.rail-compact .rail-expand:hover { color: var(--ink-1); background: var(--fill); }
+  body.rail-compact:not(.rail-open) .lab-rail .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.rail-compact:not(.rail-open) .lab-rail a { justify-content: center; padding: 8px 0; }
+  body.rail-compact:not(.rail-open) .lab-rail .code { min-width: 0; text-align: center; }
+  body.rail-compact:not(.rail-open) .lab-rail .code.icon-only { display: inline; font-size: var(--t-small); }
+  body.rail-compact:not(.rail-open) .lab-rail h2 { text-align: center; margin: 16px 0 2px; }
+  body.rail-compact:not(.rail-open) .lab-rail h2.more-h { border-top: 1px solid var(--hair); margin: 12px 8px 4px; height: 0; }
+  /* » open: the full rail slides over the chapter as a drawer, like the phone rail */
+  body.rail-compact.rail-open .lab-rail { position: fixed; z-index: 35; top: var(--bar-h, 56px); left: 0; bottom: 0; width: 300px; padding: 8px 8px 32px; border-right: 1px solid var(--hair-2); box-shadow: var(--shadow); }
+  body.rail-compact.rail-open .rail-expand { transform: scaleX(-1); width: 40px; margin-left: auto; }
+  body.rail-compact.rail-open .rail-scrim { display: block; }
+  body.rail-compact .lab-main { grid-column: 2; }
+}
+
+/* ── the primes explainer mounted as chapter A1: it fills the chapter area, never scrolls the page ─────────────── */
+.chapter-actions { display: contents; }
+body.chapter-app .lab-main { overflow: hidden; display: flex; flex-direction: column; }
+body.chapter-app #page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.lab .ppr-root { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+body.lab .ppr-root > .layout { flex: 1 1 auto; min-height: 0; }
+body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+@media (max-width: 1180px) { body.lab.chapter-app .tagline { display: none; } }
+@media (max-width: 860px) {
+  body.lab.chapter-app .topbar { flex-wrap: wrap; }
+  body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-start; }
+  body.lab.chapter-app #about-link { display: none; }
+}
+
+/* ── chapter pages: a reading column (~65ch), wide figures, and a right column with the TOC and Further reading ── */
+.lab-page.ch .ch-body > p, .lab-page.ch .ch-body > .lede { max-width: 65ch; }
+.panel-box { container-type: inline-size; }
+@container (max-width: 720px) { .rho-wrap { grid-template-columns: 1fr; } }
+.side { border-left: 2px solid var(--gold-line); padding: 2px 0 2px 16px; margin: 24px 0; max-width: 65ch; color: var(--ink-2); font-size: var(--t-small); }
+.side p { margin: 0 0 6px; font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz-text); line-height: var(--lh-read); }
+.side .side-h { font: var(--w-ui) var(--t-micro)/var(--lh-ui) var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.fig-row { display: grid; gap: 16px; }
+.ch-aside { margin-top: 56px; border-top: 1px solid var(--hair); padding-top: 8px; }
+.lab-page .ch-aside .aside-h { font: var(--w-ui) var(--t-micro)/var(--lh-ui) var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 16px 0 8px; }
+.ch-toc { display: none; }
+.ch-toc ol { list-style: none; margin: 0; padding: 0; }
+.ch-toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--hair); color: var(--ink-2); text-decoration: none; font-size: var(--t-small); }
+.lab-page .ch-toc a { color: var(--ink-2); }
+.lab-page .ch-toc a:hover { color: var(--ink-1); border-left-color: var(--hair-2); }
+.lab-page .ch-toc a[aria-current] { color: var(--gold-ink); border-left-color: var(--gold-line); font-weight: var(--w-ui); }
+.refs h4 { font: var(--w-ui) var(--t-small)/var(--lh-ui) var(--sans); color: var(--ink-1); margin: 14px 0 4px; }
+.refs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.refs li { font-size: var(--t-small); line-height: 1.4; }
+.refs .note { display: block; color: var(--ink-2); font-size: var(--t-micro); line-height: 1.45; margin-top: 2px; }
+.refs .ext-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.refs a.external::after { content: " ↗"; font-size: .85em; color: var(--ink-3); }
+@media (max-width: 1279px) { .ch-aside .refs { columns: 2 280px; column-gap: 32px; } .refs h4 { break-after: avoid; } .refs li { break-inside: avoid; } }
+@media (min-width: 1280px) {
+  .lab-page.ch { max-width: 1760px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(232px, 16vw, 288px); column-gap: clamp(40px, 3.5vw, 72px); align-items: start; }
+  .ch-aside { position: sticky; top: 0; margin: 0; border-top: 0; padding: 32px 0 24px 24px; border-left: 1px solid var(--hair); max-height: calc(100dvh - var(--bar-h, 56px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .ch-toc { display: block; }
+  .ch-body > h3 { scroll-margin-top: 24px; }
+  .fig-row { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; }
+}
+/* wide: side notes leave the reading column for the margin beside it; figures and panels stay full width */
+@media (min-width: 1680px) {
+  .ch-body::after { content: ""; display: block; clear: both; }
+  .ch-body > .side { float: right; clear: right; width: clamp(260px, 22%, 340px); margin: 4px 0 24px 48px; }
+  .ch-body > h3, .ch-body > .panel-box, .ch-body > .fig-row, .ch-body > .fig-cap, .ch-body > .factor-box, .ch-body > section { clear: both; }
+}

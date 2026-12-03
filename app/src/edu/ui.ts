@@ -21,7 +21,10 @@ function tipContent(id: string): HTMLElement {
   return el;
 }
 
-let openGlossary: (id?: string) => void = () => {};
+/** What "Full entry" does when no Glossary panel is mounted (Factoring Lab: go to its glossary page). */
+let glossaryFallback: (id?: string) => void = () => {};
+let openGlossary: (id?: string) => void = (id) => glossaryFallback(id);
+export function setGlossaryFallback(fn: (id?: string) => void) { glossaryFallback = fn; }
 
 /** One delegated Tippy for every `.term` button now and later. Esc closes an open tip before anything else. */
 export function initTooltips(root: HTMLElement = document.body) {
@@ -68,31 +71,40 @@ export function mountLevelSwitch(sel: HTMLSelectElement, announce: (msg: string)
 }
 
 /** Explainer steps; buttons keep data-step so main.ts can handle them by delegation */
-export function renderExplain(ol: HTMLElement) {
+export function renderExplain(ol: HTMLElement): () => void {
   const draw = () => {
     ol.innerHTML = EXPLAIN_STEPS.map((s) => `<li><p><strong>${t(s.title)}</strong> ${t(s.body)}</p>
       <button type="button" class="btn small" data-step="${s.step}">${s.button}</button></li>`).join('');
     linkTerms(ol);
   };
-  draw(); onLevel(draw);
+  draw();
+  const off = onLevel(draw);
+  return () => { off(); };
 }
 
 /** A–Z glossary at the current level, anchors #glossary/<id> */
-export function mountGlossary(host: HTMLElement, open: () => void) {
+export function mountGlossary(host: HTMLElement, open: () => void): { open: (id?: string) => void; dispose: () => void } {
   const draw = () => {
     const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
     host.innerHTML = `<p class="hint">Every term is defined once, here and in the tooltips. Wording follows your reading level; links open in a new tab.</p>
       <dl class="glossary">${sorted.map((g) => `<div class="glossary-entry" id="glossary-${g.id}">
         <dt>${g.term}</dt><dd><p>${t(g.def)}</p><p class="tip-links">${g.links.map((l) => ext(l.label, l.url)).join(' · ')}</p></dd></div>`).join('')}</dl>`;
   };
-  draw(); onLevel(draw);
-  openGlossary = (id?: string) => {
+  draw();
+  const off = onLevel(draw);
+  const prev = openGlossary;
+  const mine = (id?: string) => {
     open();
     if (!id) return;
     const el = host.querySelector<HTMLElement>(`#glossary-${CSS.escape(id)}`);
     if (el) { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
   };
-  return openGlossary;
+  openGlossary = mine;
+  return {
+    open: mine,
+    /** stop following the level, empty the panel and hand "Full entry" back to whoever had it */
+    dispose: () => { off(); host.innerHTML = ''; if (openGlossary === mine) openGlossary = prev; },
+  };
 }
 
 export interface StoryHooks { show: (s: Show) => void; runLab: (cardId: string) => void; onChapter?: (i: number) => void }
@@ -143,7 +155,7 @@ export function mountStory(host: HTMLElement, hooks: StoryHooks) {
     if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); }
     if (e.key === 'ArrowLeft') { go(i - 1); e.preventDefault(); }
   });
-  onLevel(() => draw());
+  const off = onLevel(() => draw());
   draw();
-  return { go: (k: number) => go(k, false), get index() { return i; } };
+  return { go: (k: number) => go(k, false), get index() { return i; }, dispose: () => { off(); } };
 }

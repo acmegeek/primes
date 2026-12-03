@@ -24,6 +24,7 @@ explanatory colour modes and a number inspector with factorisation.
 | `pnpm dev` | dev server on port 5178 (new app at `/`, 2018 app at `/legacy/`) |
 | `pnpm build` | type-check, then build to `dist/` (includes `dist/legacy/`) |
 | `pnpm preview` | serve the production build at http://localhost:5179/primes/ |
+| `pnpm check:links` | optional: every Further reading link in `lab/src/references.ts` still answers (skips offline) |
 | `pnpm check:pages` | production-build check: serve `dist/` under `/primes/` and smoke-test WASM, Lab, and legacy |
 | `pnpm serve:pages` | serve `dist/` at http://127.0.0.1:4173/primes/ (run `pnpm build` first) |
 | `pnpm dev:lab` | Factoring Lab shell dev server on port 5180 (the primes chapter runs from `pnpm dev`) |

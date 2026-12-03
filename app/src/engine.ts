@@ -53,6 +53,13 @@ export class Engine {
     });
   }
 
+  /** Stop every worker (and the sieve helpers they started). Pending promises are dropped, not rejected,
+   *  so nothing on an unmounted page logs an error. */
+  dispose() {
+    this.sceneWorker.terminate(); this.inspectWorker.terminate(); this.labWorker?.terminate();
+    this.labWorker = null; this.pending.clear();
+  }
+
   /** Lab experiments run on their own lazily-created worker so they never block the picture. */
   lab<T>(req: LabRequest): Promise<{ result: T; engine: 'wasm' | 'js' }> {
     if (!this.labWorker) { this.labWorker = spawn('lab'); this.wire(this.labWorker); }

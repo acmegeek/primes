@@ -326,3 +326,7 @@ button.term:hover, button.term:focus-visible, button.term[aria-expanded="true"] 
   .topbar .top-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 }
 @media (pointer: coarse) { .menu-item { min-height: 40px; } .chip { padding-block: 8px; } }
+/* The explainer's body lives in one root (src/primes/markup.ts). Standalone it is transparent to layout, so the
+   page is laid out exactly as when this markup sat directly in <body>; inside Factoring Lab it is a flex column
+   filling the chapter area (lab/src/lab.css). */
+.ppr-root { display: contents; }

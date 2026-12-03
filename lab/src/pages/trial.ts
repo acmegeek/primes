@@ -7,12 +7,13 @@ import { scalingChart } from '../chart';
 import { link, lv } from '../text';
 import { factorBoxHtml, wireFactorBox } from './factor-box';
 import { verdictChip } from './common';
+import { chapterFrame } from './references';
 
 const state = { seed: 3 };
 
 export function trialPage(): string {
   const ch = chapter('trial')!;
-  return `<article class="lab-page" id="trial-page">
+  return chapterFrame('trial', `
     <p class="eyebrow">B1 · Methods that work</p>
     <h2>Trial division</h2>
     <p>${verdictChip(ch.verdict)}</p>
@@ -24,6 +25,9 @@ export function trialPage(): string {
       uni: 'Divide by 2, 3 and then the 6k ± 1 wheel up to √N. Cost ≈ p/3 divisions for smallest prime factor p; for a balanced semiprime that is ~√N/3, exponential in the bit length. A larger wheel only changes the constant φ(M)/M.',
       pro: 'Θ(p) with a wheel constant φ(M)/M (1/3 for M = 6, 8/30 for M = 30); the baseline every other method is measured against, and the right first pass for factors below ~10⁶.',
     })}
+    <aside class="side" aria-label="Side note"><p class="side-h">Why stop at √N?</p>
+      <p>If N = a × b with both a and b above √N, their product would be bigger than N. So the smaller factor is at most √N,
+      and if nothing up to √N divides, N is prime. For a balanced semiprime that is still about √N / 3 divisions.</p></aside>
     <h3>Watch it</h3>
     <div class="panel-box">
       <div class="controls-row"><button class="btn" type="button" id="trial-new">New toy number</button></div>
@@ -41,11 +45,11 @@ export function trialPage(): string {
     })}
     <div class="progress-line" id="race-progress"><div></div></div>
     <p class="fig-cap"><span class="fig-no">Fig. B1.2</span>Divisions needed as the smallest factor grows</p>
-    <div id="trial-chart"></div>
-    <section class="receipt" aria-label="Receipt" id="trial-receipt"><p class="hint">Running the race…</p></section>
+    <div class="fig-row"><div id="trial-chart"></div>
+    <section class="receipt" aria-label="Receipt" id="trial-receipt"><p class="hint">Running the race…</p></section></div>
     <h3>Try your own number</h3>
     ${factorBoxHtml('trial-factor', '1e12+39')}
-  </article>`;
+  `, 'trial-page');
 }
 
 /** Candidates the 6k ± 1 walk divides by, in order: 2, 3, 5, 7, 11, 13, 17, 19, … */

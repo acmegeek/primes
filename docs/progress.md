@@ -30,6 +30,28 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: the primes explainer as a native Factoring Lab chapter; wide chapter pages; Further reading
+
+- The explainer is now a mountable module (`app/src/primes/app.ts` + `markup.ts`, `mountPrimes()` → `unmount()`),
+  shared by both builds. The GitHub Pages entry (`app/src/main.ts`) just mounts it standalone: same pages.yml,
+  same build, pixel-identical on all 34 regression shots (desk/wide/phone × light/dark × six views).
+- In the lab it is chapter A1 at `/chapters/primes/` inside the lab shell. The top bar is a shared shell plus a
+  per-chapter action slot (`#chapter-actions`); A1 puts Story, Why this shape?, Lab, Glossary and More there,
+  while the lab keeps one level select, the theme button and About. `/primes/` redirects (query + hash kept).
+- Rail decision (docs/10 §9): in A1 the lab rail collapses to a 56px strip of chapter codes; » shows the full
+  rail as an overlay drawer. Phones keep "☰ Chapters".
+- Unmount releases everything: workers terminated, WebGL context lost, listeners via an AbortController,
+  tooltips hidden, globals and body classes removed. check:lab drives seven home ↔ A1 (incl. 3-D) ↔ rho
+  round trips and requires workers, live WebGL contexts and window/document listeners back at baseline.
+- Chapter pages: ~65ch prose, wide figures, chart + receipt side by side, a sticky right column (On this page +
+  Further reading) from 1280px, side notes in the margin from 1680px, capped at 1760px.
+- Further reading on every chapter from one file (`lab/src/references.ts`: Wikipedia, MathWorld, OEIS, original
+  papers by DOI). `tests/references.test.ts` checks coverage and URL form; `pnpm check:links` is the optional
+  live check (78 links: 75 ok; ams.org 403s robots, gibney.de 500s, cr.yp.to times out: warnings only).
+- Eight lab-only glossary terms (smooth number, Dickman ρ, p − 1, Fermat’s method, quadratic sieve, ECM,
+  batch GCD, Brent) at all four levels; the Pages build does not include them (`tests/lab-glossary.test.ts`).
+- Known: `scripts/explainer.mjs` (not part of the check suite) is stale since the Story gained Origins.
+
 ### 2026-12-02: M1 build
 
 - Stack: Vite 8 + TypeScript (strict), no UI framework yet (Q3 is still open: Svelte vs React).

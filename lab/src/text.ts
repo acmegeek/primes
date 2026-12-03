@@ -22,7 +22,8 @@ export function refreshLeveled(root: ParentNode = document) {
 /** Auto-link glossary terms in a freshly rendered page. */
 export function link(root: HTMLElement) { linkTerms(root); }
 
-onLevel(() => { refreshLeveled(); const page = document.getElementById('page'); if (page) linkTerms(page); });
+// chapter A1 links its own terms (and its controls must never get term buttons)
+onLevel(() => { refreshLeveled(); const page = document.getElementById('page'); if (page && !document.body.classList.contains('chapter-app')) linkTerms(page); });
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 

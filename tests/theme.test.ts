@@ -45,7 +45,7 @@ describe('theme preference', () => {
   it('uses one storage key for both sites', () => {
     expect(THEME_KEY).toBe('fl-theme');
     expect(readFileSync('lab/src/main.ts', 'utf8')).toContain('mountThemeMenu');
-    expect(readFileSync('app/src/main.ts', 'utf8')).toContain('mountThemeMenu');
+    expect(readFileSync('app/src/primes/app.ts', 'utf8')).toContain('mountThemeMenu');
   });
 });
 

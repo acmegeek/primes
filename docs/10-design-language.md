@@ -216,3 +216,27 @@ The WebGL stage, charts and tooltips follow; classic 2018 colours stay on white.
 
 Final light screenshots (DPR 2): lab home, the rho chapter, and the primes Story, under
 `/workspace/primes-ff1/type-final/`.
+
+## 8. Chapter pages on wide screens
+
+- Prose stays at about 65ch (`.ch-body > p`); figures and "Watch it" panels span the body column, and the
+  scaling chart and its receipt sit side by side from 1280px (`.fig-row`).
+- A right column (`.ch-aside`): "On this page" (built from the chapter's h3s, the section being read is
+  highlighted) and Further reading. Sticky beside the body from 1280px; below that it follows the text,
+  with the references in two columns.
+- From 1680px, side notes (`.side`) leave the reading column for the margin next to it.
+- The chapter is capped at 1760px and centred, so 1920 and 2560 fill without stretching the measure.
+- The rho figure stacks by its panel's width (a container query), not the window's.
+
+## 9. Rail and chapter tools (chapter A1, the primes explainer)
+
+The explainer brings its own left column (controls, 288px) and an inspector (328px). Two left columns would
+leave the picture too little room, and folding chapter navigation into the controls column would mix
+wayfinding with manipulation in one long scroll. So in A1 the lab rail collapses to a 56px strip of chapter
+codes (⌂, A1…C4, Aa, i). It keeps "where am I" and one-click switching. » opens the full rail as an overlay
+drawer (the same pattern as the phone drawer, closed by Escape or the scrim, with focus returned). The names
+stay in the DOM, visually hidden, so screen readers still read them. Phones keep "☰ Chapters".
+
+The top bar is one shell with a per-chapter slot (`#chapter-actions`). Other pages show the section links;
+A1 shows Story, Why this shape?, Lab, Glossary and More (Further reading, Copy link, Save PNG, the 2018
+version). The reading level, theme and About are global and appear once.

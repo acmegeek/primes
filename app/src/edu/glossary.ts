@@ -4,13 +4,14 @@
  * `aliases` are matched case-insensitively on word boundaries by the auto-linker; keep them specific.
  */
 import type { Leveled } from './levels';
+import { SITE } from '../site';
 
 export interface Source { label: string; url: string }
 export interface GlossaryTerm { id: string; term: string; aliases: string[]; def: Leveled; links: Source[] }
 
 const W = (page: string, label = 'Wikipedia'): Source => ({ label, url: `https://en.wikipedia.org/wiki/${page}` });
 
-export const GLOSSARY: GlossaryTerm[] = [
+const BASE: GlossaryTerm[] = [
   {
     id: 'prime', term: 'Prime number', aliases: ['prime number', 'prime numbers'],
     def: {
@@ -373,5 +374,94 @@ export const GLOSSARY: GlossaryTerm[] = [
   },
 ];
 
-const byId = new Map(GLOSSARY.map((g) => [g.id, g]));
+const M = (page: string): Source => ({ label: 'MathWorld', url: `https://mathworld.wolfram.com/${page}.html` });
+
+/** Terms for Factoring Lab's later chapters. Only the lab build shows them, so the GitHub Pages explainer stays as it was. */
+export const LAB_TERMS: GlossaryTerm[] = [
+  {
+    id: 'smooth', term: 'Smooth number', aliases: ['smooth numbers', 'smooth number', 'b-smooth', 'smoothness'],
+    def: {
+      kid: 'A number made only of small primes, like 360 = 2 · 2 · 2 · 3 · 3 · 5. They are easy to split up.',
+      teen: 'N is B-smooth when every prime factor of N is at most B. 360 is 5-smooth. Smooth numbers get rarer as numbers grow, and how fast they thin out decides how fast factoring can be.',
+      uni: 'Ψ(x, y) counts y-smooth integers up to x; Ψ(x, x^{1/u}) ≈ x·ρ(u) with ρ Dickman’s function. Every sub-exponential factoring method searches for smooth values.',
+      pro: 'Canfield–Erdős–Pomerance: Ψ(x, L_x[1/2, a]) = x·L_x[1/2, −1/(2a) + o(1)], which balances the cost in QS/NFS and gives their L[1/2] and L[1/3] running times.',
+    },
+    links: [W('Smooth_number'), M('SmoothNumber')],
+  },
+  {
+    id: 'dickman', term: 'Dickman’s ρ function', aliases: ['dickman’s ρ', "dickman's ρ", 'dickman function', 'dickman rho', 'dickman'],
+    def: {
+      kid: 'A curve that tells you how rare numbers made only of small primes are. It drops fast.',
+      teen: 'ρ(u) is the chance that a random number up to x has all its prime factors below x^{1/u}. ρ(2) ≈ 0.31, ρ(3) ≈ 0.049, ρ(5) ≈ 0.00035.',
+      uni: 'ρ(u) = 1 on [0, 1] and uρ′(u) = −ρ(u − 1); Ψ(x, x^{1/u}) ~ x·ρ(u). It decays roughly like u^{−u}.',
+      pro: 'Dickman (1930); ρ(u) = exp(−u(log u + log log u − 1 + o(1))). Hildebrand and Tenenbaum give uniform ranges for Ψ(x, y) ≈ xρ(u).',
+    },
+    links: [W('Dickman_function'), M('DickmanFunction')],
+  },
+  {
+    id: 'pm1', term: 'Pollard’s p − 1', aliases: ['pollard’s p − 1', "pollard's p − 1", 'pollard p − 1', 'p − 1 method', 'pollard’s p-1', "pollard's p-1", 'p-1 method'],
+    def: {
+      kid: 'A factoring trick that works when one secret prime, minus 1, is made only of small numbers.',
+      teen: 'Raise a number to a power built from many small primes, mod N. If p − 1 divides that power, Fermat’s little theorem makes the result 1 mod p, and a gcd with N pops out p.',
+      uni: 'Compute a^M mod N with M = lcm(1..B); if p − 1 is B-smooth then p | gcd(a^M − 1, N). Cost ~ B log B multiplications; useless when p − 1 has a large prime factor.',
+      pro: 'Pollard (1974). Stage 2 allows one prime of p − 1 up to B₂. It motivated the “strong primes” advice, which random large primes make moot (Rivest–Silverman).',
+    },
+    links: [W('Pollard%27s_p_%E2%88%92_1_algorithm'), { label: 'Pollard (1974)', url: 'https://doi.org/10.1017/S0305004100049252' }],
+  },
+  {
+    id: 'fermat-method', term: 'Fermat’s factorization method', aliases: ['fermat’s method', "fermat's method", 'fermat factorization', 'fermat’s factorization', "fermat's factorization"],
+    def: {
+      kid: 'If the two secret primes are close together, start at the square root of N and step up until N shows up as a difference of two squares.',
+      teen: 'Write N = a² − b² = (a − b)(a + b). Start with a = ⌈√N⌉ and step up until a² − N is a perfect square. Fast only when p and q are close.',
+      uni: 'Steps needed ≈ (q − p)² / (8√N), so it finds p and q at once when |p − q| is below about N^{1/4}; otherwise it is slower than trial division.',
+      pro: 'Lehman and Hart’s variants make it a sound O(N^{1/3}) method; in practice it catches keys whose primes are too close (Böck 2022: “Fermat factorization in the wild”).',
+    },
+    links: [W('Fermat%27s_factorization_method'), M('FermatsFactorizationMethod')],
+  },
+  {
+    id: 'qs', term: 'Quadratic sieve', aliases: ['quadratic sieve', 'quadratic sieves', 'factor base'],
+    def: {
+      kid: 'A big factoring machine: it collects lots of numbers made of small primes and combines them so two squares match.',
+      teen: 'Look at (x² − N) for x near √N, keep the ones made only of small primes (the factor base), then combine some so their product is a perfect square. That gives X² ≡ Y² mod N, and gcd(X − Y, N) is often a factor.',
+      uni: 'Sieve Q(x) = (x + ⌈√N⌉)² − N over a factor base of primes with (N/p) = 1, collect slightly more smooth relations than primes, find a dependency mod 2 with linear algebra, take gcd. Cost L_N[1/2, 1].',
+      pro: 'Pomerance (1981); MPQS and SIQS variants. Fastest general method below roughly 100 digits; the number field sieve wins beyond.',
+    },
+    links: [W('Quadratic_sieve'), M('QuadraticSieve')],
+  },
+  {
+    id: 'ecm', term: 'Elliptic curve method', aliases: ['elliptic curve method', 'elliptic-curve method', 'lenstra ecm', 'ecm', 'elliptic curve', 'elliptic curves'],
+    def: {
+      kid: 'Like p − 1, but with lots of different curvy shapes to try. One of them is likely to be lucky.',
+      teen: 'Do arithmetic on points of a random elliptic curve mod N. If the curve’s size mod p happens to be made of small primes, an impossible division appears, and the gcd that blocked it is a factor. Unlucky? Pick another curve.',
+      uni: 'Lenstra (1987): the group order #E(F_p) varies in [p + 1 − 2√p, p + 1 + 2√p]; a B-smooth order lets kP hit the identity mod p. Expected cost L_p[1/2, √2], depending on the smallest factor p.',
+      pro: 'Montgomery and Edwards curves, stage 2 with FFT continuation; the record finds factors of about 80 digits. Best when N has a medium-sized factor.',
+    },
+    links: [W('Lenstra_elliptic-curve_factorization'), M('EllipticCurveFactorizationMethod')],
+  },
+  {
+    id: 'batch-gcd', term: 'Batch GCD', aliases: ['batch gcd', 'batch-gcd', 'shared factors', 'shared factor'],
+    def: {
+      kid: 'Compare a huge pile of locks at once and find any two that were made with the same secret prime.',
+      teen: 'If two RSA keys share a prime, gcd(N₁, N₂) reveals it instantly. Batch GCD checks millions of keys against each other without trying every pair.',
+      uni: 'Product tree of all moduli, then a remainder tree computing P mod N_i², then gcd(N_i, (P mod N_i²)/N_i). Quasi-linear in the total size.',
+      pro: 'Bernstein’s batch method; Heninger et al. (2012) and Lenstra et al. (2012) factored tens of thousands of real TLS and SSH keys this way, caused by poor entropy at boot.',
+    },
+    links: [W('RSA_(cryptosystem)#Faulty_key_generation'), { label: 'Heninger et al., “Mining your Ps and Qs” (2012)', url: 'https://factorable.net/' }],
+  },
+  {
+    id: 'brent', term: 'Brent’s cycle detection', aliases: ['brent’s variant', "brent's variant", 'brent’s cycle', "brent's cycle"],
+    def: {
+      kid: 'A faster way to notice a loop: the tortoise waits and teleports to the hare at 1, 2, 4, 8… steps.',
+      teen: 'Instead of a tortoise and hare both moving, Brent keeps one point fixed and jumps it forward at powers of two. Fewer steps find the same loop.',
+      uni: 'Brent (1980) moves the saved point at powers of two and batches many differences into one gcd; about 24% faster than Floyd for rho.',
+      pro: 'Brent, BIT 20 (1980); with product-of-differences batching, rho costs one modular multiplication per step plus rare gcds.',
+    },
+    links: [W('Cycle_detection#Brent%27s_algorithm'), { label: 'Brent (1980), BIT', url: 'https://doi.org/10.1007/BF01933190' }],
+  },
+];
+
+export const GLOSSARY: GlossaryTerm[] = SITE === 'lab' ? [...BASE, ...LAB_TERMS] : BASE;
+export const ALL_TERMS: GlossaryTerm[] = [...BASE, ...LAB_TERMS];
+
+const byId = new Map(ALL_TERMS.map((g) => [g.id, g]));
 export function term(id: string): GlossaryTerm | undefined { return byId.get(id); }

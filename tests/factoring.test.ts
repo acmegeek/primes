@@ -105,10 +105,10 @@ describe('chapters and site wiring', () => {
     for (const c of CHAPTERS) expect(VERDICTS[c.verdict]).toBeDefined();
     expect(CHAPTERS.length).toBe(15);
   });
-  it('trial division and rho are live; the primes chapter links to /primes/', () => {
+  it('trial division and rho are live; the primes chapter lives at /chapters/primes/', () => {
     expect(chapter('trial')!.status).toBe('live');
     expect(chapter('rho')!.status).toBe('live');
-    expect(chapter('patterns')!.href).toBe('/primes/');
+    expect(chapter('patterns')!.href).toBe('/chapters/primes/');
   });
   it('the primes app defaults to the Pages site and links out to factoringlab.dev', () => {
     expect(SITE).toBe('pages');

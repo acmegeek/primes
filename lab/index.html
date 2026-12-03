@@ -19,22 +19,23 @@
   <a class="skip" href="#lab-main">Skip to content</a>
   <header class="topbar">
     <div class="brand">
-      <a class="logo lab-logo" href="#/" aria-label="Factoring Lab home">ρ</a>
+      <a class="logo lab-logo" href="/#/" aria-label="Factoring Lab home">ρ</a>
       <div>
-        <h1><a href="#/" class="brand-link">Factoring Lab</a></h1>
+        <h1><a href="/#/" class="brand-link">Factoring Lab</a></h1>
         <p class="tagline">Receipts for factoring ideas: which work, which don’t, and how fast they stop working.</p>
       </div>
     </div>
     <nav class="top-actions" aria-label="Sections">
       <button type="button" class="btn" id="rail-toggle" aria-expanded="false" aria-controls="rail">☰ Chapters</button>
-      <a class="btn" href="#/graveyard" data-nav="graveyard">Graveyard</a>
-      <a class="btn" href="#/methods" data-nav="methods">Methods</a>
-      <a class="btn" href="#/weak-keys" data-nav="weak-keys">Weak keys</a>
-      <a class="btn" href="#/glossary" data-nav="glossary">Glossary</a>
+      <!-- chapter actions: the section links by default; a chapter with its own tools (A1) swaps in its buttons -->
+      <span class="chapter-actions" id="chapter-actions"><a class="btn" href="/#/graveyard" data-nav="graveyard">Graveyard</a>
+      <a class="btn" href="/#/methods" data-nav="methods">Methods</a>
+      <a class="btn" href="/#/weak-keys" data-nav="weak-keys">Weak keys</a>
+      <a class="btn" href="/#/glossary" data-nav="glossary">Glossary</a></span>
       <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
       <span id="level-hint" class="sr-only">Changes the wording of explanations and tooltips. The numbers stay the same.</span>
       <span id="theme-slot"></span>
-      <a class="btn ghost" href="#/about" data-nav="about">About</a>
+      <a class="btn ghost" href="/#/about" data-nav="about" id="about-link">About</a>
     </nav>
   </header>
   <div class="lab-layout">
@@ -42,10 +43,10 @@
     <button type="button" class="rail-scrim" id="rail-scrim" tabindex="-1" aria-label="Close the chapter list"></button>
     <main class="lab-main" id="lab-main" tabindex="-1">
       <div id="page"></div>
-      <section id="glossary-page" class="lab-page" hidden aria-labelledby="glossary-title">
+      <section id="glossary-page" class="lab-page" hidden aria-labelledby="lab-glossary-title">
         <p class="eyebrow">Shared with the primes explainer</p>
-        <h2 id="glossary-title">Glossary</h2>
-        <div id="glossary-body"></div>
+        <h2 id="lab-glossary-title">Glossary</h2>
+        <div id="lab-glossary-body"></div>
       </section>
     </main>
   </div>
