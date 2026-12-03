@@ -30,7 +30,7 @@ count, a fixed test and a one-line verdict, grouped by *how things die*.
   serves the 2018 page.
 - The GitHub Pages build is untouched: `pnpm build` → `dist/` with base `/primes/`, deployed by the
   existing workflow on push to `master`. The Factoring Lab build is separate: `pnpm build:lab` →
-  `dist-lab/`, deployed only when Sam runs `pnpm deploy:lab`. Neither build reads the other's output.
+  `dist-lab/`, deployed only when Sam runs `pnpm ship`. Neither build reads the other's output.
 - If Factoring Lab later outgrows this repo, `lab/` + `engine/` + `app/src/edu/` can be split out
   with `git subtree split`; nothing in the layout blocks that.
 
@@ -164,7 +164,7 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
   for the apex must be removed first).
 - **Commands**: `pnpm build:lab` (build), `pnpm dev:lab` (Vite dev server for the shell),
   `pnpm preview:lab` (`wrangler dev` on the built output, with the real headers),
-  `pnpm deploy:lab` (build + `wrangler deploy`). Exact steps in [deploy.md](deploy.md).
+  `pnpm ship` (build + `wrangler deploy`; `pnpm deploy:lab` is an alias). Exact steps in [deploy.md](deploy.md).
 - GitHub Pages keeps serving the primes app from `pages.yml`. No CI deploy to Cloudflare in FL-1;
   a later GitHub Action can use `cloudflare/wrangler-action` with an API token secret.
 

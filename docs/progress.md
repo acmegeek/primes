@@ -30,6 +30,10 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: `pnpm ship` for the Factoring Lab deploy
+
+- Matches the other projects: `pnpm ship` builds `dist-lab/` and runs `wrangler deploy`. `pnpm deploy:lab` is kept as an alias.
+
 ### 2026-12-02: Weak keys C1–C4 live (every chapter is now live)
 
 - C1 batch GCD: 1,600 toy keys, 80 from a generator drawing primes from a pool of 60. All 80 sharing keys found,

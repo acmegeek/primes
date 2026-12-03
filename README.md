@@ -45,7 +45,7 @@ primes (Heninger et al., 2012). The standard reference for all of them is Cranda
 | `pnpm build:lab` | build Factoring Lab into `dist-lab/` (shell + the primes app at `/primes/`) |
 | `pnpm preview:lab` | `wrangler dev` on `dist-lab/` with the real Cloudflare headers, http://localhost:8787/ |
 | `pnpm check:lab` | headless check of the Factoring Lab build under `wrangler dev` (headers, routes, rho, primes chapter) |
-| `pnpm deploy:lab` | build, then `wrangler deploy` to factoringlab.dev (needs `wrangler login`; see docs/deploy.md) |
+| `pnpm ship` | build Factoring Lab, then `wrangler deploy` to factoringlab.dev (needs `wrangler login`; see docs/deploy.md). `pnpm deploy:lab` is an alias |
 | `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |

@@ -1,5 +1,5 @@
 // Factoring Lab (factoringlab.dev): a static-assets-only Cloudflare Worker.
-// Build first with `pnpm build:lab` (writes dist-lab/), then `pnpm preview:lab` or `pnpm deploy:lab`.
+// Build first with `pnpm build:lab` (writes dist-lab/), then `pnpm preview:lab` or `pnpm ship`.
 // The primes explainer on GitHub Pages is unaffected (.github/workflows/pages.yml).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",

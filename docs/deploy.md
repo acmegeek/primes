@@ -113,12 +113,12 @@ except `/primes/legacy/`, which loads jQuery from a CDN) and the 404 page behave
 2. `npx wrangler login` and approve in the browser.
 3. In the Cloudflare dashboard, make sure the **factoringlab.dev** zone is in the same account you just
    logged into, and that the apex has no existing A, AAAA or CNAME record (a Custom Domain creates its own).
-4. `pnpm deploy:lab`. This builds `dist-lab/` and runs `wrangler deploy`, which uploads the assets,
+4. `pnpm ship`. This builds `dist-lab/` and runs `wrangler deploy`, which uploads the assets,
    creates the `factoringlab` Worker, and attaches `factoringlab.dev` as a Custom Domain (DNS record and
    certificate included; allow a few minutes).
 5. Open https://factoringlab.dev/ and https://factoringlab.dev/chapters/primes/ (and /primes/, which redirects there) and check the lab, a method page,
    and the 2018 page at `/primes/legacy/`. `https://factoringlab.<your-subdomain>.workers.dev` also works
    immediately (`workers_dev` is on) if DNS is slow.
 
-Later deploys are just `pnpm deploy:lab`. To add `www`, add a second `routes` entry in `wrangler.jsonc`
+Later deploys are just `pnpm ship` (`pnpm deploy:lab` is an alias). To add `www`, add a second `routes` entry in `wrangler.jsonc`
 or a redirect rule in the dashboard.
