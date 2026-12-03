@@ -34,6 +34,13 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 - Matches the other projects: `pnpm ship` builds `dist-lab/` and runs `wrangler deploy`. `pnpm deploy:lab` is kept as an alias.
 
+### 2026-12-02: compact chapter heads; idea and side note side by side
+
+- Eyebrow + verdict chip on one row, tighter title and lede, smaller section gaps, so "Watch it" starts
+  higher. When the main column is ≥ 760px, The idea and the side note share a 60/40 grid (stacked when
+  narrower). check:layout and check:lab assert the demo is above the fold at 1440×900 and that the two
+  columns appear when the body is wide.
+
 ### 2026-12-02: US spelling; chapter side notes stay in the reading flow
 
 - User-facing text and docs use US English (color, defense, analyze, center, factorization). Quoted paper

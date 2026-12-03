@@ -31,7 +31,7 @@ export function wireChapter(page: HTMLElement, scroller: HTMLElement) {
   const art = page.querySelector<HTMLElement>('article.ch');
   const ol = art?.querySelector<HTMLOListElement>('.ch-toc ol');
   if (!art || !ol) return;
-  const hs = [...art.querySelectorAll<HTMLElement>('.ch-body > h3')];
+  const hs = [...art.querySelectorAll<HTMLElement>('.ch-body h3')];
   hs.forEach((h) => { h.id ||= `sec-${slug(h.textContent ?? '')}`; });
   ol.innerHTML = hs.map((h) => `<li><a href="#${h.id}" data-toc="${h.id}">${esc(h.textContent ?? '')}</a></li>`).join('')
     + `<li><a href="#refs-h-${art.dataset.chapter}" data-toc="refs-h-${art.dataset.chapter}">Further reading</a></li>`;

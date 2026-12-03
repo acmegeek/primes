@@ -219,12 +219,16 @@ a local screenshot folder (not in the repo).
 
 ## 8. Chapter pages on wide screens
 
-- Prose stays at about 65ch (`.ch-body > p`); figures and "Watch it" panels span the body column, and the
-  scaling chart and its receipt sit side by side from 1280px (`.fig-row`).
+- The chapter head is compact: the eyebrow and the verdict chip share a row, the title follows tightly,
+  and the lede is `--t-read` (16px) rather than `--t-lede`. Section headings (`h3`) use a 28px top
+  margin instead of 48px, so "Watch it" and its demo start higher on the page.
+- When the main column is at least 760px, "The idea" and the side note sit side by side in a 60/40
+  grid (`.idea-block`, a container query on `.ch-body`). Narrower columns stack them. No floats.
+- Prose stays at about 65ch when it is in a single column; figures and "Watch it" panels span the body
+  column, and the scaling chart and its receipt sit side by side from 1680px (`.fig-row`).
 - A right column (`.ch-aside`): "On this page" (built from the chapter's h3s, the section being read is
   highlighted) and Further reading. Sticky beside the body from 1280px; below that it follows the text,
   with the references in two columns.
-- From 1680px, side notes (`.side`) leave the reading column for the margin next to it.
 - The chapter is capped at 1760px and centered, so 1920 and 2560 fill without stretching the measure.
 - The rho figure stacks by its panel's width (a container query), not the window's.
 

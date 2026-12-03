@@ -266,7 +266,12 @@ if (existsSync('dist-lab/index.html')) {
   const lab = `http://127.0.0.1:${port}/`;
   const asidePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await asidePage.addInitScript(() => { try { localStorage.setItem('fl-theme', 'light'); } catch { /* */ } });
-  for (const w of [1024, 1280, 1440, 1920]) await checkChapterAside(asidePage, lab, w, check);
+  for (const hash of ['#/methods/rho', '#/methods/qs']) {
+    await checkChapterAside(asidePage, lab, 1024, check, hash, 690);
+    await checkChapterAside(asidePage, lab, 1280, check, hash, 900);
+    await checkChapterAside(asidePage, lab, 1440, check, hash, 900);
+    await checkChapterAside(asidePage, lab, 1920, check, hash, 900);
+  }
   await asidePage.close();
   stop();
 } else {

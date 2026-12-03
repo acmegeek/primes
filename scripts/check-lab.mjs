@@ -425,16 +425,16 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
   await wp.goto(base + '#/methods/rho'); await wp.waitForSelector('#rho-svg circle');
   const g = await wp.evaluate(() => {
     const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-    const ps = [...document.querySelectorAll('.ch-body > p')];
+    const ps = [...document.querySelectorAll('.ch-head .lede, .idea-prose p, .ch-body > p')];
     const p = ps.map((e) => e.getBoundingClientRect().width);
     const em = Math.max(...ps.map((e) => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize)));
-    return { body: r('.ch-body'), aside: r('.ch-aside'), side: r('.ch-body > .side'), page: r('.lab-page.ch'), panel: r('.ch-body > .panel-box'), maxP: Math.max(...p), em, toc: document.querySelectorAll('.ch-toc a').length, refs: document.querySelectorAll('.ch-refs a.external').length };
+    const idea = document.querySelector('.idea-prose'); return { body: r('.ch-body'), aside: r('.ch-aside'), side: r('.ch-body .side'), ideaRight: idea?.getBoundingClientRect().right, page: r('.lab-page.ch'), panel: r('.ch-body > .panel-box'), maxP: Math.max(...p), em, toc: document.querySelectorAll('.ch-toc a').length, refs: document.querySelectorAll('.ch-refs a.external').length };
   });
   check(g.aside.left > g.body.right && g.aside.top < g.body.top + 80, `${w}px: TOC and Further reading sit beside the text`);
   check(g.toc >= 4 && g.refs >= 5, `${w}px: "On this page" (${g.toc}) and Further reading (${g.refs} links)`);
   check(g.em <= 36, `${w}px: prose stays near 65ch (${Math.round(g.maxP)}px, ${g.em.toFixed(1)}em)`);
   check(g.panel.width >= g.body.width - 2, `${w}px: the Watch-it panel spans the body (${Math.round(g.panel.width)}px)`);
-  if (w >= 1920) check(g.side.left < g.body.left + 40, `${w}px: the side note stays in the reading flow (not floated into the margin)`);
+  if (w >= 1440) check(g.side && g.side.left > (g.ideaRight ?? g.body.left) - 2, `${w}px: the side note sits beside The idea`);
   check(g.page.width <= 1762, `${w}px: chapter is capped (${Math.round(g.page.width)}px)`);
   check(await wp.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${w}px: only the chapter column scrolls`);
   if (shotDir) await wp.screenshot({ path: join(shotDir, `10-rho-${w}.png`) });
@@ -481,7 +481,12 @@ check(!(await page.evaluate(() => crossOriginIsolated)), '/primes/legacy/ is not
 // Side notes on chapter pages: no floated hole, Watch it follows the idea (1024–1920).
 await page.emulateMedia({ colorScheme: 'light' });
 await page.evaluate(() => { try { localStorage.setItem('fl-theme', 'light'); } catch {} document.documentElement.dataset.theme = 'light'; });
-for (const w of [1024, 1280, 1440, 1920]) await checkChapterAside(page, base, w, check);
+for (const hash of ['#/methods/rho', '#/methods/qs']) {
+  await checkChapterAside(page, base, 1024, check, hash, 690);
+  await checkChapterAside(page, base, 1280, check, hash, 900);
+  await checkChapterAside(page, base, 1440, check, hash, 900);
+  await checkChapterAside(page, base, 1920, check, hash, 900);
+}
 
 check(offsite.length === 0, `privacy: no request leaves the site (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin'})`);
 await page.goto(base + '#/about'); await page.waitForSelector('#privacy');

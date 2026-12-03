@@ -17,13 +17,18 @@ export interface PageSpec {
 export function chapterPage(s: PageSpec): string {
   const ch = chapter(s.id)!;
   return chapterFrame(s.id, `
-    <p class="eyebrow">${ch.code} · ${HALVES[ch.half].title}</p>
-    <h2>${ch.title}</h2>
-    <p>${verdictChip(ch.verdict)}</p>
-    ${lv(ch.summary, 'p', 'lede')}
-    <h3>The idea</h3>
-    ${lv(s.idea)}
-    ${s.side ? `<aside class="side" aria-label="Side note"><p class="side-h">${s.side.h}</p><p>${s.side.body}</p></aside>` : ''}
+    <header class="ch-head">
+      <p class="ch-kicker"><span class="eyebrow">${ch.code} · ${HALVES[ch.half].title}</span>${verdictChip(ch.verdict)}</p>
+      <h2>${ch.title}</h2>
+      ${lv(ch.summary, 'p', 'lede')}
+    </header>
+    <div class="idea-block">
+      <div class="idea-prose">
+        <h3>The idea</h3>
+        ${lv(s.idea)}
+      </div>
+      ${s.side ? `<aside class="side" aria-label="Side note"><p class="side-h">${s.side.h}</p><p>${s.side.body}</p></aside>` : ''}
+    </div>
     <h3>Watch it</h3>
     <div class="panel-box">${s.watch}</div>
     <h3>${s.testTitle ?? 'The test'}</h3>

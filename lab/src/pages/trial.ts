@@ -14,10 +14,13 @@ const state = { seed: 3 };
 export function trialPage(): string {
   const ch = chapter('trial')!;
   return chapterFrame('trial', `
-    <p class="eyebrow">B1 · Methods that work</p>
-    <h2>Trial division</h2>
-    <p>${verdictChip(ch.verdict)}</p>
-    ${lv(ch.summary, 'p', 'lede')}
+    <header class="ch-head">
+      <p class="ch-kicker"><span class="eyebrow">B1 · Methods that work</span>${verdictChip(ch.verdict)}</p>
+      <h2>Trial division</h2>
+      ${lv(ch.summary, 'p', 'lede')}
+    </header>
+    <div class="idea-block">
+      <div class="idea-prose">
     <h3>The idea</h3>
     ${lv({
       kid: 'To split N into primes, try dividing by 2, then 3, then 5, 7, 11… The first one that divides evenly is a prime factor. You never need to try past √N: if nothing up to there works, N itself is prime.',
@@ -25,9 +28,11 @@ export function trialPage(): string {
       uni: 'Divide by 2, 3 and then the 6k ± 1 wheel up to √N. Cost ≈ p/3 divisions for smallest prime factor p; for a balanced semiprime that is ~√N/3, exponential in the bit length. A larger wheel only changes the constant φ(M)/M.',
       pro: 'Θ(p) with a wheel constant φ(M)/M (1/3 for M = 6, 8/30 for M = 30); the baseline every other method is measured against, and the right first pass for factors below ~10⁶.',
     })}
+      </div>
     <aside class="side" aria-label="Side note"><p class="side-h">Why stop at √N?</p>
       <p>If N = a × b with both a and b above √N, their product would be bigger than N. So the smaller factor is at most √N,
       and if nothing up to √N divides, N is prime. For a balanced semiprime that is still about √N / 3 divisions.</p></aside>
+    </div>
     <h3>Watch it</h3>
     <div class="panel-box">
       <div class="controls-row"><button class="btn" type="button" id="trial-new">New toy number</button></div>

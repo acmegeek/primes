@@ -187,7 +187,24 @@ body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; 
   body.lab.chapter-app #about-link { display: none; }
 }
 
-/* ── chapter pages: a reading column (~65ch), wide figures, and a right column with the TOC and Further reading ── */
+/* ── chapter pages: a compact head, idea + side note in a grid when the body is wide, Watch it higher ── */
+.lab-page.ch { padding: 24px 28px 64px; }
+.lab-page.ch .ch-body { container-type: inline-size; container-name: chbody; }
+.lab-page.ch .ch-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 2px; }
+.lab-page.ch .ch-kicker .eyebrow { margin: 0; }
+.lab-page.ch .ch-head h2 { margin: 0 0 8px; }
+.lab-page.ch .ch-head .lede { font-size: var(--t-read); line-height: var(--lh-read); margin: 0; max-width: 65ch; }
+.lab-page.ch .ch-head p { margin: 0; }
+.lab-page.ch .ch-body > h3 { margin: 28px 0 8px; }
+.idea-block { margin: 18px 0 0; }
+.idea-block .idea-prose > h3 { margin: 0 0 8px; }
+.idea-block .idea-prose p { margin: 0; max-width: 65ch; font-family: var(--serif); font-size: var(--t-read); font-variation-settings: 'opsz' var(--serif-opsz-text); line-height: var(--lh-read); }
+.idea-block .side { margin: 14px 0 0; max-width: 65ch; }
+/* When the main column is wide enough, The idea and the side note share a row (no floats). */
+@container chbody (min-width: 760px) {
+  .idea-block { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); column-gap: 32px; align-items: start; }
+  .idea-block .side { margin: 0; max-width: none; }
+}
 .lab-page.ch .ch-body > p, .lab-page.ch .ch-body > .lede { max-width: 65ch; }
 .panel-box { container-type: inline-size; }
 @container (max-width: 720px) { .rho-wrap { grid-template-columns: 1fr; } }

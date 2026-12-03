@@ -15,10 +15,13 @@ const state = { bits: 10, c: 1, seed: 1, k: 0 };
 export function rhoPage(): string {
   const ch = chapter('rho')!;
   return chapterFrame('rho', `
-    <p class="eyebrow">B2 · Methods that work</p>
-    <h2>Pollard’s rho</h2>
-    <p>${verdictChip(ch.verdict)}</p>
-    ${lv(ch.summary, 'p', 'lede')}
+    <header class="ch-head">
+      <p class="ch-kicker"><span class="eyebrow">B2 · Methods that work</span>${verdictChip(ch.verdict)}</p>
+      <h2>Pollard’s rho</h2>
+      ${lv(ch.summary, 'p', 'lede')}
+    </header>
+    <div class="idea-block">
+      <div class="idea-prose">
     <h3>The idea</h3>
     ${lv({
       kid: 'Pick a number and keep doing the same thing to it: square it, add 1, and keep only the remainder after dividing by N. The numbers jump around. Hidden inside, the remainders after dividing by the secret prime p have only p choices, so they must start repeating, and they repeat surprisingly soon. When they do, a quick gcd pulls p out.',
@@ -26,10 +29,12 @@ export function rhoPage(): string {
       uni: 'With f(x) = x² + c mod N, the reductions f mod p and f mod q are independent random-looking maps. The orbit mod p is eventually periodic with tail μ and cycle λ, each ~√(πp/8). Floyd compares x_k with x_{2k}; the first k with x_k ≡ x_{2k} (mod p) is the least multiple of λ that is ≥ μ, and gcd(x_k − x_{2k}, N) exposes p unless the orbit mod q closes at the same step.',
       pro: 'Pollard (1975): expected O(√p) iterations for smallest factor p under the random-map heuristic (not proven for x² + c). Brent’s variant batches gcds and is ~24% faster; rho remains the method of choice for factors up to ~20 digits before ECM.',
     })}
+      </div>
     <aside class="side" aria-label="Side note"><p class="side-h">Floyd or Brent?</p>
       <p>Floyd’s tortoise and hare need three evaluations of x² + c per step. Brent (1980) moves the tortoise in jumps of
       powers of two and multiplies many differences together before taking one gcd, which makes rho about a quarter faster.
       The picture and the √p growth are the same.</p></aside>
+    </div>
     <h3>Watch it</h3>
     <div class="panel-box">
       <div class="controls-row">
