@@ -1,13 +1,14 @@
 import { CHAPTERS, HALVES, VERDICTS, type Half, type LabChapter } from '../chapters';
 import { lv } from '../text';
+import { normalizePath } from '../routing';
 
 /** Chapter A1, the primes explainer, mounted inside the lab shell (the old /primes/ URL redirects here). */
 export const PRIMES_ROUTE = '/chapters/primes';
 export const PRIMES_URL = `${PRIMES_ROUTE}/`;
-/** Absolute links, so they work from /chapters/primes/ as well as from / */
-export const hrefOf = (c: LabChapter) => (c.href.startsWith('#') ? `/${c.href}` : c.href);
-/** The rail's data-route for a chapter: its #/ path, or its own path */
-export const routeOf = (c: LabChapter) => (c.href.startsWith('#') ? c.href.slice(1) : c.href.replace(/\/+$/, ''));
+/** Real, absolute links (history routing): '/methods/rho/' */
+export const hrefOf = (c: LabChapter) => c.href;
+/** The router's key for a chapter: its path without the trailing slash, which is also the rail's data-route */
+export const routeOf = (c: LabChapter) => normalizePath(c.href);
 
 export const verdictChip = (v: LabChapter['verdict']) =>
   `<span class="fate fate-${v}" title="${VERDICTS[v].blurb}">${VERDICTS[v].label}</span>`;

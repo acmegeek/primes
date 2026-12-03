@@ -7,6 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { scanContrast } from './lib/contrast-scan.mjs';
 import { checkChapterAside } from './lib/chapter-aside.mjs';
+import { P } from './lib/paths.mjs';
 
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
 let base = process.argv[2];
@@ -89,6 +90,66 @@ for (const [asset, typ] of [['og.png', 'image/png'], ['og-primes.png', 'image/pn
   check(!!s2 && s2.w === 1200 && s2.h === 630, `og-primes.png is a 1200×630 PNG (${s2 ? `${s2.w}×${s2.h}` : 'not a PNG'})`);
 }
 
+// 1b. every route is a real, prerendered page: what a crawler, a link preview or a reader without JavaScript gets
+const ORIGIN = 'https://factoringlab.dev';
+const sitemapXml = await (await fetch(base + 'sitemap.xml')).text();
+const sitemapUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const ROUTE_PATHS = sitemapUrls.map((u) => u.replace(ORIGIN, '')); // '/', '/graveyard/', '/methods/rho/', …
+check(sitemapUrls.length >= 21 && new Set(sitemapUrls).size === sitemapUrls.length && sitemapUrls.every((u) => u.startsWith(`${ORIGIN}/`) && u.endsWith('/')), `sitemap.xml lists ${sitemapUrls.length} unique https://factoringlab.dev/ routes, each with a trailing slash`);
+for (const must of ['/', '/graveyard/', '/methods/', '/weak-keys/', '/glossary/', '/about/', '/chapters/primes/', '/graveyard/digits/', '/methods/rho/', '/methods/qs/', '/weak-keys/batch-gcd/'])
+  if (!ROUTE_PATHS.includes(must)) check(false, `sitemap.xml lists ${must}`);
+{
+  const robots = await (await fetch(base + 'robots.txt')).text();
+  check(/^User-agent: \*\s*$/m.test(robots) && /^Allow: \/\s*$/m.test(robots) && !/^Disallow: \/\S*/m.test(robots) && robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`), 'robots.txt allows all and points to the sitemap');
+}
+const titles = new Map();
+const textOf = (html) => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
+const routeHtml = {};
+for (const path of ROUTE_PATHS) {
+  const r = await fetch(base + path.slice(1));
+  const html = routeHtml[path] = await r.text();
+  const title = (/<title>([^<]*)<\/title>/.exec(html) || [])[1] || '';
+  const desc = (/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || '';
+  const url = ORIGIN + path;
+  const page = /<div id="page"[^>]*>([\s\S]*?)<\/div>\s*<section id="glossary-page"/.exec(html)?.[1] || '';
+  const body = path === '/glossary/' ? (/id="lab-glossary-body">([\s\S]*?)<\/div>\s*<\/section>/.exec(html)?.[1] || '') : page;
+  const coep = r.headers.get('cross-origin-embedder-policy'), coop = r.headers.get('cross-origin-opener-policy');
+  const ok = r.status === 200 && title && !titles.has(title) && desc.length > 40
+    && html.includes(`<link rel="canonical" href="${url}">`) && html.includes(`property="og:url" content="${url}"`) && html.includes('name="twitter:card"')
+    && /property="og:image" content="https:\/\/factoringlab\.dev\/og(-primes)?\.png"/.test(html)
+    && html.includes('application/ld+json') && textOf(body).length > (path === '/glossary/' ? 3000 : 350)
+    && coep === 'require-corp' && coop === 'same-origin';
+  titles.set(title, path);
+  check(ok, `GET ${path} (no JavaScript): 200, own title, description, canonical, og:url, JSON-LD, ${textOf(body).length} chars of article, COOP/COEP${ok ? '' : ` [status ${r.status}, title “${title}”]`}`);
+}
+check(/<h2 id="half-A">The graveyard/.test(routeHtml['/graveyard/']) && /\bdigit/i.test(textOf(routeHtml['/graveyard/'])), '/graveyard/ HTML holds the graveyard article (heading and chapter cards)');
+check(/Pollard/.test(textOf(routeHtml['/methods/rho/'])) && /birthday paradox/.test(textOf(routeHtml['/methods/rho/'])) && /Further reading/.test(routeHtml['/methods/rho/']) && /<ol[^>]*>\s*(<li|<\/ol)/.test(routeHtml['/methods/rho/']) , '/methods/rho/ HTML holds the full chapter: prose, references');
+check((routeHtml['/glossary/'].match(/<dt/g) || []).length >= 40 && /id="glossary-page" class="lab-page"(?! hidden)/.test(routeHtml['/glossary/']) && !/id="glossary-page"[^>]* hidden/.test(routeHtml['/glossary/']), '/glossary/ HTML holds every glossary entry and shows the glossary page');
+check(/<link rel="canonical" href="https:\/\/factoringlab\.dev\/chapters\/primes\/">/.test(routeHtml['/chapters/primes/']) && /og-primes\.png/.test(routeHtml['/chapters/primes/']) && /Further reading/.test(routeHtml['/chapters/primes/']), '/chapters/primes/ HTML is the A1 summary with its own card (og-primes.png)');
+// the no-slash twin redirects to the slash (one canonical form)
+for (const path of ['graveyard', 'methods/rho', 'chapters/primes']) {
+  const r = await fetch(base + path, { redirect: 'manual' });
+  const loc = r.headers.get('location') || '';
+  check([301, 307, 308].includes(r.status) && new URL(loc, base).pathname === `/${path}/`, `/${path} redirects to /${path}/ (${r.status} ${loc})`);
+}
+{
+  const r = await fetch(base + 'graveyard/index.html', { redirect: 'manual' });
+  check(r.status === 200 || [301, 307, 308].includes(r.status), `/graveyard/index.html resolves (${r.status})`);
+}
+for (const path of ['graveyard/nope/', 'methods/rho/extra/', 'glossary/gcd/', 'nope']) {
+  const r = await fetch(base + path);
+  const html = await r.text();
+  check(r.status === 404 && /Not found/.test(textOf(html)) && /name="robots" content="noindex"/.test(html) && !/rel="canonical"/.test(html), `/${path} is a real 404 with the Not found page, noindex, no canonical`);
+}
+{
+  // every internal link in every prerendered page lands on a real page or file
+  const hrefs = new Set();
+  for (const html of Object.values(routeHtml)) for (const m of html.matchAll(/<a [^>]*href="(\/[^"/][^"]*|\/)"/g)) hrefs.add(m[1].replace(/[#?].*$/, '') || '/');
+  const bad = [];
+  for (const h of hrefs) { const r = await fetch(base + h.slice(1)); if (r.status !== 200) bad.push(`${h} (${r.status})`); }
+  check(bad.length === 0 && hrefs.size > 15, `all ${hrefs.size} internal links in the prerendered pages resolve${bad.length ? ': ' + bad.join(', ') : ''}`);
+}
+
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const consoleErrors = [];
@@ -106,6 +167,45 @@ page.on('request', (req) => { const u = new URL(req.url()); if (!/^https?:$/.tes
 const shot = async (name) => { if (shotDir) await page.screenshot({ path: join(shotDir, `${name}.png`) }); };
 const noPageScroll = async (what) => check(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${what}: the page itself does not scroll`);
 
+// 1c. no JavaScript at all: the article, the rail and the links are all there; a hash link from the old site maps to the real path
+{
+  const nojs = await browser.newContext({ javaScriptEnabled: false });
+  const np = await nojs.newPage();
+  await np.goto(base + 'graveyard/digits/');
+  check((await np.title()).startsWith('The digits idea') || /digit/i.test(await np.title()), `JavaScript off: /graveyard/digits/ title is “${await np.title()}”`);
+  check(await np.isVisible('#page h2') && (await np.textContent('#page')).length > 1500 && await np.isVisible('#rail a[data-route="/methods/rho"]'), 'JavaScript off: the article and the rail are visible');
+  await np.click('#rail a[data-route="/methods/rho"]');
+  check(new URL(np.url()).pathname === '/methods/rho/' && /Pollard/.test(await np.textContent('#page')), 'JavaScript off: a rail link is a real link to the next page');
+  await np.goto(base + 'glossary/');
+  check(await np.isVisible('#glossary-page dt'), 'JavaScript off: /glossary/ lists the terms');
+  await nojs.close();
+}
+for (const [from, to] of [['#/methods/rho', '/methods/rho/'], ['#/graveyard', '/graveyard/'], ['#/', '/'], ['#/weak-keys/batch-gcd', '/weak-keys/batch-gcd/'], ['#/about', '/about/']]) {
+  await page.goto(base + from);
+  await page.waitForFunction((p) => location.pathname === p && !location.hash, to, { timeout: 15000 }).then(() => check(true, `old link /${from} lands on ${to}`), () => check(false, `old link /${from} lands on ${to} (at ${page.url()})`));
+}
+{
+  await page.goto(base + '#/glossary/gcd');
+  await page.waitForFunction(() => location.pathname === '/glossary/' && location.hash === '#gcd', null, { timeout: 15000 }).then(() => check(true, 'old link /#/glossary/gcd lands on /glossary/#gcd'), () => check(false, `old link /#/glossary/gcd (at ${page.url()})`));
+}
+// in-app navigation uses the History API: same document, real URL, back button, "On this page" and rail state follow
+{
+  await page.goto(base + 'graveyard/');
+  await page.waitForSelector('#page h2');
+  await page.evaluate(() => { window.__sameDoc = 1; });
+  await page.click('#rail a[data-route="/methods/rho"]');
+  await page.waitForSelector('#rho-svg circle');
+  check(await page.evaluate(() => window.__sameDoc === 1 && location.pathname === '/methods/rho/' && location.hash === ''), 'clicking a rail link is a client-side navigation to the real path (no reload, no hash)');
+  check(await page.$eval('#rail a[data-route="/methods/rho"]', (a) => a.classList.contains('on') && a.getAttribute('aria-current') === 'page'), 'the rail marks the open chapter');
+  await page.goBack();
+  await page.waitForFunction(() => location.pathname === '/graveyard/' && /graveyard/i.test(document.querySelector('#page h2')?.textContent || ''), null, { timeout: 15000 }).then(() => check(true, 'Back returns to /graveyard/ (popstate)'), () => check(false, `Back returns to /graveyard/ (at ${page.url()})`));
+  check(await page.evaluate(() => window.__sameDoc === 1), 'Back stays in the same document');
+  await page.click('#chapter-actions a[data-nav="methods"]');
+  await page.waitForFunction(() => location.pathname === '/methods/', null, { timeout: 15000 }).then(() => check(true, 'a top-bar link navigates to /methods/'), () => check(false, 'a top-bar link navigates to /methods/'));
+  // a link that opens in a new tab or with a modifier key is left to the browser
+  check(await page.$eval('#rail a[data-route="/methods/rho"]', (a) => a.getAttribute('href') === '/methods/rho/'), 'rail links are real hrefs (open in a new tab, copy link, crawlers)');
+}
+
 // 2. home
 await page.goto(base);
 await page.waitForSelector('#page .hero');
@@ -117,21 +217,21 @@ await shot('01-home');
 
 // 3. section pages + planned chapter
 for (const [hash, text] of [['#/graveyard', 'graveyard'], ['#/methods', 'work'], ['#/weak-keys', 'weak']]) {
-  await page.goto(base + hash);
+  await page.goto(base + P(hash));
   await page.waitForSelector('#page h2');
   check((await page.textContent('#page')).toLowerCase().includes(text), `${hash} renders`);
 }
-await page.goto(base + '#/');
+await page.goto(base + P('#/'));
 await page.waitForSelector('a[data-route]');
 {
   const routes = await page.$$eval('a[data-route]', (as) => [...new Set(as.map((a) => a.getAttribute('data-route')))].filter((r) => /^\/(graveyard|methods|weak-keys)\//.test(r)));
   const placeholders = [];
-  for (const r of routes) { await page.goto(base + '#' + r); await page.waitForSelector('#page h2'); if (/planned|coming soon/i.test(await page.textContent('#page')) && !(await page.$('#page .receipt, #page svg'))) placeholders.push(r); }
+  for (const r of routes) { await page.goto(base + P('#' + r)); await page.waitForSelector('#page h2'); if (/planned|coming soon/i.test(await page.textContent('#page')) && !(await page.$('#page .receipt, #page svg'))) placeholders.push(r); }
   check(routes.length >= 13 && placeholders.length === 0, `no placeholder chapters remain (${routes.length} chapter routes${placeholders.length ? '; placeholders: ' + placeholders.join(', ') : ''})`);
 }
 
 // 4. Pollard's rho
-await page.goto(base + '#/methods/rho');
+await page.goto(base + P('#/methods/rho'));
 await page.waitForSelector('#rho-svg circle');
 check(await page.$eval('a[data-route="/methods/rho"]', (a) => a.classList.contains('on')), 'rail highlights the open chapter');
 await page.$eval('#rho-k', (el) => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -160,7 +260,7 @@ check(await page.$eval('#level', (s) => s.value) === 'kid', 'reading level switc
 await page.selectOption('#level', 'teen');
 
 // 5. trial division
-await page.goto(base + '#/methods/trial');
+await page.goto(base + P('#/methods/trial'));
 await page.waitForSelector('#trial-grid .cand.hit');
 await page.waitForSelector('#trial-receipt dl', { timeout: 120000 });
 const trialSlope = await page.$eval('#trial-receipt dd', (e) => Number.parseFloat(e.textContent));
@@ -170,17 +270,17 @@ await page.$eval('#trial-chart', (e) => e.scrollIntoView({ block: 'start' }));
 await shot('05-trial-chart');
 
 // 6. glossary + about
-await page.goto(base + '#/glossary');
+await page.goto(base + P('#/glossary'));
 await page.waitForSelector('#glossary-page:not([hidden]) dt');
 check(await page.isVisible('#glossary-page') && await page.isHidden('#page'), 'glossary page shows');
 check(!!(await page.$('#glossary-pollard-rho')), 'glossary has the new Pollard rho entry');
-await page.goto(base + '#/about');
+await page.goto(base + P('#/about'));
 check(/Gibney/.test(await page.textContent('#page')), 'about credits the 2018 original');
 
 // 6b. phone: one-row top bar, the rail is a drawer behind "Chapters" (keyboard: Escape closes, focus returns)
 {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await phone.goto(base + '#/methods/rho');
+  await phone.goto(base + P('#/methods/rho'));
   await phone.waitForSelector('#page h2');
   const bar = await phone.$eval('.topbar', (e) => e.getBoundingClientRect().height);
   check(bar < 64, `phone: lab top bar is one row (${Math.round(bar)}px)`);
@@ -245,10 +345,10 @@ for (const theme of ['light', 'dark']) {
   seen[theme] = { heroFig };
   await pg.click('#btn-theme'); await contrastAt(pg, `${L} theme menu`); await pg.keyboard.press('Escape');
   for (const [hash, sel, what] of [['#/graveyard', '#page h2', 'graveyard'], ['#/methods/pm1', '#page h2', 'a planned chapter'], ['#/glossary', '#glossary-page:not([hidden]) dt', 'glossary'], ['#/about', '#page h2', 'about']]) {
-    await pg.goto(base + hash); await pg.waitForSelector(sel); await pg.waitForTimeout(80);
+    await pg.goto(base + P(hash)); await pg.waitForSelector(sel); await pg.waitForTimeout(80);
     await contrastAt(pg, `${L} ${what}`);
   }
-  await pg.goto(base + '#/methods/rho'); await pg.waitForSelector('#rho-svg circle');
+  await pg.goto(base + P('#/methods/rho')); await pg.waitForSelector('#rho-svg circle');
   await pg.$eval('#rho-k', (el) => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await pg.waitForSelector('#rho-receipt dl', { timeout: 120000 });
   await contrastAt(pg, `${L} rho chapter (figure, table, chart, receipt)`);
@@ -261,9 +361,9 @@ for (const theme of ['light', 'dark']) {
   if (term) { await term.scrollIntoViewIfNeeded(); await term.hover(); await pg.waitForSelector('[data-tippy-root] .tip', { timeout: 5000 }); await pg.waitForTimeout(250); await contrastAt(pg, `${L} tooltip`);
     const tipBg = await pg.$eval('.tippy-box', (e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
     check(theme === 'light' ? tipBg.every((v) => v > 230) : tipBg.every((v) => v < 60), `${L}: tooltips are ${theme} (${tipBg})`); }
-  await pg.goto(base + '#/methods/trial'); await pg.waitForSelector('#trial-grid .cand.hit');
+  await pg.goto(base + P('#/methods/trial')); await pg.waitForSelector('#trial-grid .cand.hit');
   await contrastAt(pg, `${L} trial division (candidate grid)`);
-  for (const hash of LIVE_ROUTES) { await pg.goto(base + hash); await pg.waitForSelector('.receipt dl', { timeout: 180000 }); await pg.waitForTimeout(80); await contrastAt(pg, `${L} ${hash}`); }
+  for (const hash of LIVE_ROUTES) { await pg.goto(base + P(hash)); await pg.waitForSelector('.receipt dl', { timeout: 180000 }); await pg.waitForTimeout(80); await contrastAt(pg, `${L} ${hash}`); }
   // keyboard ring in this theme
   await pg.goto(base); await pg.waitForSelector('#page .hero');
   await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab');
@@ -278,7 +378,7 @@ for (const theme of ['light', 'dark']) {
   await pp.click('#rail-expand'); await pp.waitForTimeout(450); await contrastAt(pp, `${L} primes chapter with the rail shown`); await pp.keyboard.press('Escape');
   await pp.context().close();
   const ph = await themed(theme, { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-  await ph.goto(base + '#/methods/rho'); await ph.waitForSelector('#page h2');
+  await ph.goto(base + P('#/methods/rho')); await ph.waitForSelector('#page h2');
   await ph.tap('#rail-toggle'); await ph.waitForTimeout(500);
   await contrastAt(ph, `${L} phone chapter drawer`);
   const small = await ph.$$eval('.topbar .btn, .topbar select, #rail-toggle, #btn-theme', (els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 32 || r.width < 32).length);
@@ -394,7 +494,7 @@ await shot('07-primes-rsa-callout');
 await page.click('#story-close');
 await page.click('#rail a[data-route="/methods/rho"]');
 await page.waitForSelector('#rho-svg circle');
-check(await page.evaluate(() => location.pathname === '/' && location.hash === '#/methods/rho' && !window.__ppr && !document.body.classList.contains('chapter-app') && !document.querySelector('#btn-story')), 'leaving the chapter unmounts it and restores the section links');
+check(await page.evaluate(() => location.pathname === '/methods/rho/' && !window.__ppr && !document.body.classList.contains('chapter-app') && !document.querySelector('#btn-story')), 'leaving the chapter unmounts it and restores the section links');
 check(await page.$$eval('#chapter-actions a[data-nav]', (a) => a.length) === 4, 'other chapters get the default top-bar links');
 await page.goBack(); await sceneReady(page);
 check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Back returns to the chapter');
@@ -424,9 +524,9 @@ check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Bac
   await lp.goto(base); await lp.waitForSelector('#page .hero');
   const cycle = async () => {
     await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=ppr&rows=50&density=76')); await sceneReady(lp);
-    await lp.evaluate(() => window.__lab.go('/#/methods/rho')); await lp.waitForSelector('#rho-svg circle');
+    await lp.evaluate(() => window.__lab.go('/methods/rho/')); await lp.waitForSelector('#rho-svg circle');
     await lp.evaluate(() => window.__lab.go('/chapters/primes/?layout=tetra&rows=50#lab')); await sceneReady(lp, 'tetra');
-    await lp.evaluate(() => window.__lab.go('/#/')); await lp.waitForSelector('#page .hero'); await lp.waitForTimeout(300);
+    await lp.evaluate(() => window.__lab.go('/')); await lp.waitForSelector('#page .hero'); await lp.waitForTimeout(300);
   };
   await cycle();
   const first = await lp.evaluate(() => window.__leak.count());
@@ -458,7 +558,7 @@ check(await page.evaluate(() => location.pathname === '/chapters/primes/'), 'Bac
 // 7d. chapter pages use wide screens: TOC + Further reading beside the text, margin notes, capped width
 for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
   const wp = await browser.newPage({ viewport: { width: w, height: h } });
-  await wp.goto(base + '#/methods/rho'); await wp.waitForSelector('#rho-svg circle');
+  await wp.goto(base + P('#/methods/rho')); await wp.waitForSelector('#rho-svg circle');
   const g = await wp.evaluate(() => {
     const r = (s) => document.querySelector(s)?.getBoundingClientRect();
     const ps = [...document.querySelectorAll('.ch-head .lede, .idea-prose p, .ch-body > p')];
@@ -477,7 +577,7 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
   await wp.close();
 }
 for (const hash of ['#/methods/trial', '#/methods/qs', '#/weak-keys/batch-gcd', '#/graveyard/gaps']) {
-  await page.goto(base + hash); await page.waitForSelector('#page h2');
+  await page.goto(base + P(hash)); await page.waitForSelector('#page h2');
   const n = await page.$$eval('.ch-refs a.external', (a) => a.length);
   check(n >= 3, `${hash} has Further reading (${n} links)`);
 }
@@ -500,7 +600,7 @@ const CHAPTER_CHECKS = [
   ['#/weak-keys/smooth', 'C4 smooth numbers: measured shares track Dickman’s ρ (median ratio between ½ and 2)', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 12 && m > 0.5 && m < 2; }],
 ];
 for (const [hash, what, ok] of CHAPTER_CHECKS) {
-  await page.goto(base + hash);
+  await page.goto(base + P(hash));
   await page.waitForSelector('.receipt dl', { timeout: 180000 });
   const r = await rec(page);
   check(ok(r), `${what} (${Object.values(r).slice(0, 3).join(' | ')})`);
@@ -528,7 +628,7 @@ await page.goto(base + 'no/such/page');
 await page.waitForSelector('article.lab-page h2', { timeout: 15000 });
 check(/Not found/i.test(await page.textContent('#page')), 'unknown path shows the Not found article');
 check(offsite.length === 0, `privacy: no unexpected off-site request (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin or allowed'})`);
-await page.goto(base + '#/about'); await page.waitForSelector('#privacy');
+await page.goto(base + P('#/about')); await page.waitForSelector('#privacy');
 {
   const foot = await page.textContent('#lab-foot');
   const about = await page.textContent('#page');

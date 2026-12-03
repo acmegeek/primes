@@ -52,7 +52,7 @@ export interface LabChapter {
   verdict: Verdict;
   status: 'live' | 'planned';
   milestone: string;
-  /** Route: a #/ path on /, or an absolute path for a chapter with its own URL (A1: /chapters/primes/). */
+  /** The chapter's real path, with a trailing slash (A1 lives at /chapters/primes/). */
   href: string;
   summary: Leveled;
 }
@@ -70,23 +70,23 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'digits', half: 'A', code: 'A2', title: 'Last digits and digit patterns', verdict: 'divisibility', status: 'live', milestone: 'FL-2', href: '#/graveyard/digits',
+    id: 'digits', half: 'A', code: 'A2', title: 'Last digits and digit patterns', verdict: 'divisibility', status: 'live', milestone: 'FL-2', href: '/graveyard/digits/',
     summary: same('Primes past 5 end in 1, 3, 7 or 9, so N, p and q have last-digit rules. It is pure remainder arithmetic, and it never narrows p down.'),
   },
   {
-    id: 'ml', half: 'A', code: 'A3', title: 'Machine learning predicts p mod k', verdict: 'noleak', status: 'live', milestone: 'FL-3', href: '#/graveyard/ml',
+    id: 'ml', half: 'A', code: 'A3', title: 'Machine learning predicts p mod k', verdict: 'noleak', status: 'live', milestone: 'FL-3', href: '/graveyard/ml/',
     summary: same('Train a model to guess p mod 3, 5 or 7 from N. It learns the divisibility rules, then sits at chance, while a planted leak is caught.'),
   },
   {
-    id: 'sqrt', half: 'A', code: 'A4', title: 'Searching near √N', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/graveyard/sqrt',
+    id: 'sqrt', half: 'A', code: 'A4', title: 'Searching near √N', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '/graveyard/sqrt/',
     summary: same('Fermat’s method is instant when p and q are close together, and hopeless when they are random. Real keys keep them far apart.'),
   },
   {
-    id: 'gaps', half: 'A', code: 'A5', title: 'Predicting the next prime gap', verdict: 'known', status: 'live', milestone: 'FL-3', href: '#/graveyard/gaps',
+    id: 'gaps', half: 'A', code: 'A5', title: 'Predicting the next prime gap', verdict: 'known', status: 'live', milestone: 'FL-3', href: '/graveyard/gaps/',
     summary: same('Gaps look rhythmic, but their statistics match the Cramér and Hardy–Littlewood models. Totals are predictable; the next gap is not.'),
   },
   {
-    id: 'trial', half: 'B', code: 'B1', title: 'Trial division', verdict: 'works', status: 'live', milestone: 'FL-1', href: '#/methods/trial',
+    id: 'trial', half: 'B', code: 'B1', title: 'Trial division', verdict: 'works', status: 'live', milestone: 'FL-1', href: '/methods/trial/',
     summary: {
       kid: 'Try 2, then 3, then 5… until one divides evenly. Simple and sure, but painfully slow for big secret primes.',
       teen: 'Divide by every candidate up to √N. The work grows in step with the size of the smallest prime factor: double p, double the work.',
@@ -95,7 +95,7 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'rho', half: 'B', code: 'B2', title: 'Pollard’s rho', verdict: 'works', status: 'live', milestone: 'FL-1', href: '#/methods/rho',
+    id: 'rho', half: 'B', code: 'B2', title: 'Pollard’s rho', verdict: 'works', status: 'live', milestone: 'FL-1', href: '/methods/rho/',
     summary: {
       kid: 'Follow a number that hops around until it loops. The loop, shaped like the Greek letter ρ, gives away the secret prime.',
       teen: 'Repeat x → x² + c. Taken mod the hidden prime p, the sequence loops after about √p steps (the birthday paradox), and a gcd reveals p.',
@@ -104,35 +104,35 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'pm1', half: 'B', code: 'B3', title: 'Pollard’s p − 1', verdict: 'works', status: 'live', milestone: 'FL-2', href: '#/methods/pm1',
+    id: 'pm1', half: 'B', code: 'B3', title: 'Pollard’s p − 1', verdict: 'works', status: 'live', milestone: 'FL-2', href: '/methods/pm1/',
     summary: same('Fast exactly when p − 1 is made only of small primes. Success rate against the smoothness bound B.'),
   },
   {
-    id: 'qs', half: 'B', code: 'B4', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/qs',
+    id: 'qs', half: 'B', code: 'B4', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/qs/',
     summary: same('Collect smooth values of x² − N, combine them into x² ≡ y² (mod N), and take a gcd. The first sub-exponential method.'),
   },
   {
-    id: 'ecm', half: 'B', code: 'B5', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/ecm',
+    id: 'ecm', half: 'B', code: 'B5', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/ecm/',
     summary: same('Like p − 1, but every curve is a fresh chance for a smooth group order. Finds medium-size factors of huge numbers.'),
   },
   {
-    id: 'scaling', half: 'B', code: 'B6', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/scaling',
+    id: 'scaling', half: 'B', code: 'B6', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/scaling/',
     summary: same('Every method on one chart, and where RSA-2048 sits: far off the edge.'),
   },
   {
-    id: 'batch-gcd', half: 'C', code: 'C1', title: 'Shared factors: batch GCD', verdict: 'weak', status: 'live', milestone: 'FL-3', href: '#/weak-keys/batch-gcd',
+    id: 'batch-gcd', half: 'C', code: 'C1', title: 'Shared factors: batch GCD', verdict: 'weak', status: 'live', milestone: 'FL-3', href: '/weak-keys/batch-gcd/',
     summary: same('1,000 toy keys from a bad random generator; a product tree finds every pair that shares a prime.'),
   },
   {
-    id: 'close', half: 'C', code: 'C2', title: 'p and q too close', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/weak-keys/close',
+    id: 'close', half: 'C', code: 'C2', title: 'p and q too close', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '/weak-keys/close/',
     summary: same('Fermat’s method on toy keys with shrinking gaps, and the rule in the standards that prevents it.'),
   },
   {
-    id: 'smooth-pm1', half: 'C', code: 'C3', title: 'Smooth p − 1', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/weak-keys/smooth-pm1',
+    id: 'smooth-pm1', half: 'C', code: 'C3', title: 'Smooth p − 1', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '/weak-keys/smooth-pm1/',
     summary: same('Toy keys built with smooth p − 1 fall to Pollard’s p − 1; “safe” primes don’t.'),
   },
   {
-    id: 'smooth', half: 'C', code: 'C4', title: 'Smooth numbers: the pattern that matters', verdict: 'known', status: 'live', milestone: 'FL-2', href: '#/weak-keys/smooth',
+    id: 'smooth', half: 'C', code: 'C4', title: 'Smooth numbers: the pattern that matters', verdict: 'known', status: 'live', milestone: 'FL-2', href: '/weak-keys/smooth/',
     summary: same('How often numbers have only small factors, against Dickman’s ρ. The one “pattern” every modern factoring method runs on.'),
   },
 ];

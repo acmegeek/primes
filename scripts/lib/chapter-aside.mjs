@@ -1,8 +1,9 @@
+import { P } from './paths.mjs';
 /** Assert chapter idea + side note layout: no floats, Watch it follows, and on wide pages
  *  the two sit side by side with Watch it above the fold. */
 export async function checkChapterAside(page, base, width, check, hash = '#/methods/rho', height = 900) {
   await page.setViewportSize({ width, height });
-  await page.goto(base + hash);
+  await page.goto(base + P(hash));
   await page.waitForSelector('.ch-body h3');
   const r = await page.evaluate(() => {
     const hs = [...document.querySelectorAll('.ch-body h3')];

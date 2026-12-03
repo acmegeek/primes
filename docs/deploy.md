@@ -86,11 +86,13 @@ same repo: a static-assets-only Cloudflare Worker named `factoringlab`. `dist-la
 
 | path | what |
 | --- | --- |
-| `/` | the lab shell; pages are `#/` routes (`/#/methods/rho`) |
+| `/` | the lab home (prerendered) |
+| `/graveyard/`, `/graveyard/digits/`, `/methods/`, `/methods/rho/`, `/weak-keys/…`, `/glossary/`, `/about/` (21 routes with A1) | every page is a real path, prerendered by `scripts/prerender-lab.mjs` with its article, title, description, canonical and Open Graph tags (readable without JavaScript); `/x` redirects to `/x/`. Old `/#/methods/rho` links are mapped to `/methods/rho/` in the browser |
+| `/sitemap.xml`, `/robots.txt` | every route; robots allows all and points to the sitemap. Cloudflare's managed robots.txt, if enabled, is prepended to ours |
 | `/chapters/primes/` | chapter A1: the same primes explainer, mounted inside the lab (rail + top bar kept). Its own `?layout=…` and `#story/3`, `#lab`, `#refs` deep links work as on Pages |
 | `/primes/` | a small redirect page to `/chapters/primes/` that keeps `?query` and `#hash` (old links keep working) |
 | `/primes/legacy/` | the untouched 2018 page |
-| `/404.html` | the lab shell with `noindex`; unknown paths return HTTP 404 and show a Not found article. An old `/primes/…` path that lands here still forwards to the chapter |
+| `/404.html` | the Not found page, `noindex`, no canonical; unknown paths return HTTP 404 and show a Not found article. An old `/primes/…` path that lands here still forwards to the chapter |
 
 See `docs/09-factoring-lab-spec.md`.
 
@@ -98,7 +100,7 @@ See `docs/09-factoring-lab-spec.md`.
 
 ```bash
 pnpm install
-pnpm build:lab          # writes dist-lab/ (typechecks first)
+pnpm build:lab          # writes dist-lab/ (typechecks first, then prerenders every route; needs Chrome or Edge)
 pnpm check:lab          # starts `wrangler dev` itself (and always stops it) and drives a headless browser through it
 pnpm check:links        # optional: Further reading links still answer (skips offline; only 404s fail)
 pnpm preview:lab        # or just serve it by hand at http://127.0.0.1:8787

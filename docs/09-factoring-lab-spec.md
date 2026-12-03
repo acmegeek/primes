@@ -51,14 +51,27 @@ scripts/build-lab.mjs   builds the shell, then the primes chapter into dist-lab/
 
 The primes explainer is chapter A1 at `/chapters/primes/`, mounted into the lab shell with `mountPrimes()`
 (`app/src/primes/app.ts`), the same module the GitHub Pages build mounts standalone. `/primes/` redirects there
-with the query and hash kept. Lab pages stay `#/` routes on `/`; moving between them and A1 is a same-document
+with the query and hash kept. Every other lab page is a real path too (see §2); moving between them and A1 is a same-document
 navigation, and leaving A1 unmounts it (workers, WebGL, listeners and tooltips released). Every chapter has
 Further reading from `lab/src/references.ts`. Layout and rail decisions: docs/10 §8–9.
 
 ## 2. Information architecture
 
-Top-level navigation (a persistent left rail on desktop, a menu on phones), hash-routed so every
-chapter is a shareable link (`/#/methods/rho`):
+Top-level navigation (a persistent left rail on desktop, a menu on phones). Every page has a real path with
+a trailing slash (`/graveyard/`, `/graveyard/digits/`, `/methods/`, `/methods/rho/`, `/weak-keys/…`, `/glossary/`,
+`/about/`, `/chapters/primes/`), so each chapter is a shareable, indexable link (`/methods/rho/`). Links are real
+`<a href>`; a plain click is intercepted for a same-document History API transition (`lab/src/main.ts`), so the
+shell, scroll and top bar behave as before. Glossary entries are `/glossary/#id`. Old `/#/methods/rho` links
+are mapped to the real path on load (inline script in `lab/index.html` and `legacyHashToPath` in
+`lab/src/routing.ts`). The route list is `window.__lab.routes()`.
+
+**Prerendering.** `scripts/prerender-lab.mjs` (run by `pnpm build:lab`) loads the built lab in headless Chrome,
+asks it for each route's static page (`__lab.snapshot(path)`: prose, headings, charts' captions, Further reading,
+glossary text; live demos mount on the client) and writes `dist-lab/<path>/index.html` with a per-route
+`<title>`, description, canonical, Open Graph and Twitter tags (the shared `og.png`; A1 keeps `og-primes.png`) and a
+JSON-LD `Article`. It also writes `sitemap.xml` (every route, `https://factoringlab.dev/…/`) and `404.html` (the Not
+found article, `noindex`). `lab/public/robots.txt` allows everything and names the sitemap. Pages read without
+JavaScript; the client re-renders the same content on load.
 
 1. **Home**: what the lab is, the three halves, the tally ("N ideas tested, N buried, N that work
    on weak keys"), and the reading-level switch.
@@ -149,7 +162,8 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
 ## 7. Deploy plan: Wrangler on Cloudflare
 
 - **Worker** `factoringlab` with static assets only (no Worker script): `wrangler.jsonc` points
-  `assets.directory` at `./dist-lab`. `not_found_handling: "404-page"`.
+  `assets.directory` at `./dist-lab`. `not_found_handling: "404-page"`, `html_handling: "auto-trailing-slash"` (a
+  route serves its `index.html`; `/graveyard` redirects to `/graveyard/`, the one canonical form).
 - **Headers** (`lab/public/_headers`, copied into `dist-lab/`):
   - `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on
     the whole site, so `crossOriginIsolated` is true and `SharedArrayBuffer` and real WASM threads

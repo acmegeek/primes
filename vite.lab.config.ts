@@ -3,7 +3,7 @@
  *  Also writes /primes/ (a redirect to the chapter that keeps ?query and #hash) and the untouched 2018 page
  *  at /primes/legacy/. scripts/build-lab.mjs adds 404.html. */
 import type { Plugin } from 'vite';
-import { LAB_PRIMES, retargetSocial, socialHead } from './scripts/lib/social-meta.ts';
+import { LAB_PRIMES, retargetSocial, socialHead } from './scripts/lib/social-meta.mjs';
 import { defineConfig } from 'vite';
 import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';

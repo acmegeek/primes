@@ -13,6 +13,12 @@
     var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     e.setAttribute('data-theme', d ? 'dark' : 'light'); e.setAttribute('data-theme-pref', p); e.style.colorScheme = d ? 'dark' : 'light'; })();
   </script>
+  <script>/* old shared links (/#/methods/rho) → real paths; keep in sync with legacyHashToPath in lab/src/routing.ts */
+  (function () { var h = location.hash; if (h.indexOf('#/') !== 0) return;
+    var p = h.slice(1).replace(/\/+$/, ''), g = /^\/glossary\/(.+)$/.exec(p);
+    location.replace(g ? '/glossary/#' + g[1] : p + '/'); })();
+  </script>
+  <noscript><style>#level { display: none; } /* the reading-level menu is filled in by script */</style></noscript>
   <!-- social-meta -->
   <link rel="canonical" href="https://factoringlab.dev/">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -37,36 +43,37 @@
   <a class="skip" href="#lab-main">Skip to content</a>
   <header class="topbar">
     <div class="brand">
-      <a class="logo lab-logo" href="/#/" aria-label="Factoring Lab home">ρ</a>
+      <a class="logo lab-logo" href="/" aria-label="Factoring Lab home">ρ</a>
       <div>
-        <h1><a href="/#/" class="brand-link">Factoring Lab</a></h1>
+        <h1><a href="/" class="brand-link">Factoring Lab</a></h1>
         <p class="tagline">Receipts for factoring ideas: which work, which don’t, and how fast they stop working.</p>
       </div>
     </div>
     <nav class="top-actions" aria-label="Sections">
       <button type="button" class="btn" id="rail-toggle" aria-expanded="false" aria-controls="rail">☰ Chapters</button>
       <!-- chapter actions: the section links by default; a chapter with its own tools (A1) swaps in its buttons -->
-      <span class="chapter-actions" id="chapter-actions"><a class="btn" href="/#/graveyard" data-nav="graveyard">Graveyard</a>
-      <a class="btn" href="/#/methods" data-nav="methods">Methods</a>
-      <a class="btn" href="/#/weak-keys" data-nav="weak-keys">Weak keys</a>
-      <a class="btn" href="/#/glossary" data-nav="glossary">Glossary</a></span>
+      <span class="chapter-actions" id="chapter-actions"><a class="btn" href="/graveyard/" data-nav="graveyard">Graveyard</a>
+      <a class="btn" href="/methods/" data-nav="methods">Methods</a>
+      <a class="btn" href="/weak-keys/" data-nav="weak-keys">Weak keys</a>
+      <a class="btn" href="/glossary/" data-nav="glossary">Glossary</a></span>
       <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
       <span id="level-hint" class="sr-only">Changes the wording of explanations and tooltips. The numbers stay the same.</span>
       <span id="theme-slot"></span>
-      <a class="btn ghost" href="/#/about" data-nav="about" id="about-link">About</a>
+      <a class="btn ghost" href="/about/" data-nav="about" id="about-link">About</a>
     </nav>
   </header>
   <div class="lab-layout">
     <nav class="lab-rail" id="rail" aria-label="Chapters"></nav>
     <button type="button" class="rail-scrim" id="rail-scrim" tabindex="-1" aria-label="Close the chapter list"></button>
     <main class="lab-main" id="lab-main" tabindex="-1">
+      <noscript><p class="ethics">The text of every chapter is readable without JavaScript. The live demos, charts and measurements need it.</p></noscript>
       <div id="page"></div>
       <section id="glossary-page" class="lab-page" hidden aria-labelledby="lab-glossary-title">
         <p class="eyebrow">Shared with the primes explainer</p>
         <h2 id="lab-glossary-title">Glossary</h2>
         <div id="lab-glossary-body"></div>
       </section>
-      <footer class="lab-foot" id="lab-foot"><p>Every number is computed on your device. No accounts, no uploads. The host counts page views with Cloudflare Web Analytics (no cookies). <a href="#/about">Privacy details</a></p></footer>
+      <footer class="lab-foot" id="lab-foot"><p>Every number is computed on your device. No accounts, no uploads. The host counts page views with Cloudflare Web Analytics (no cookies). <a href="/about/#privacy">Privacy details</a></p></footer>
     </main>
   </div>
   <p id="announce" class="sr-only" aria-live="polite"></p>

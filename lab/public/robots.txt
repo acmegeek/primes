@@ -1,0 +1,5 @@
+# Factoring Lab: everything is public math. Crawl freely.
+User-agent: *
+Allow: /
+
+Sitemap: https://factoringlab.dev/sitemap.xml

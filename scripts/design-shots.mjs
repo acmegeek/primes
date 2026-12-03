@@ -1,3 +1,4 @@
+import { P } from './lib/paths.mjs';
 /** Screenshots of every designed surface (lab + primes app), for before/after design reviews.
  *  Serves dist-lab/ with `wrangler dev` (run `pnpm build:lab` first). Usage: node scripts/design-shots.mjs <outDir> [light|dark|both] (default both → <outDir>/light, <outDir>/dark).
  *  SHOT_DPR=2 for hi-DPI shots. */
@@ -23,14 +24,14 @@ async function shoot(width, height, tag, theme, out) {
   const s = async (n) => { await page.waitForTimeout(550); await page.screenshot({ path: join(out, `${tag}-${n}.png`) }); };
   const go = async (url) => { await page.goto('about:blank'); await page.goto(url); };
   await go(base); await page.waitForSelector('#page h2, #page h1'); await page.waitForTimeout(300); await s('lab-home');
-  await go(base + '#/methods/rho'); await page.waitForSelector('#rho-svg circle');
+  await go(base + P('#/methods/rho')); await page.waitForSelector('#rho-svg circle');
   await page.waitForSelector('#rho-receipt dl', { timeout: 120000 }); await page.waitForTimeout(200); await s('lab-rho');
   await page.$eval('#rho-chart', (e) => e.scrollIntoView({ block: 'start' })); await s('lab-rho-chart');
-  await go(base + '#/methods/trial'); await page.waitForSelector('#trial-grid .cand.hit'); await page.waitForTimeout(200); await s('lab-trial');
-  await go(base + '#/graveyard'); await page.waitForSelector('#page h2'); await s('lab-graveyard');
-  await go(base + '#/methods/pm1'); await page.waitForSelector('#page h2'); await s('lab-planned');
+  await go(base + P('#/methods/trial')); await page.waitForSelector('#trial-grid .cand.hit'); await page.waitForTimeout(200); await s('lab-trial');
+  await go(base + P('#/graveyard')); await page.waitForSelector('#page h2'); await s('lab-graveyard');
+  await go(base + P('#/methods/pm1')); await page.waitForSelector('#page h2'); await s('lab-planned');
   const term = await page.$('#page .term');
-  await go(base + '#/methods/rho'); await page.waitForSelector('#page .term');
+  await go(base + P('#/methods/rho')); await page.waitForSelector('#page .term');
   const t2 = await page.$('#page .term'); if (t2) { await t2.scrollIntoViewIfNeeded(); await t2.hover(); await page.waitForTimeout(400); await s('lab-tooltip'); }
   void term;
   await page.goto(base + 'chapters/primes/?layout=ppr&rows=50&density=76'); await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 }); await page.waitForTimeout(300); await s('primes-main');

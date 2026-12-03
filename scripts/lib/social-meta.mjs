@@ -2,18 +2,7 @@
  *  Used by vite.lab.config.ts when it copies index.html to /chapters/primes/. */
 export const LAB_ORIGIN = 'https://factoringlab.dev';
 
-export type Social = {
-  title: string;
-  description: string;
-  url: string;
-  ogTitle: string;
-  ogDescription: string;
-  image: string;
-  imageAlt: string;
-  siteName: string;
-};
-
-export const LAB_HOME: Social = {
+export const LAB_HOME = {
   title: 'Factoring Lab: which factoring ideas work, which don’t, and how they scale',
   description: 'Receipts for factoring ideas. A graveyard of prime patterns and factoring tricks that don’t work, the methods that do (trial division, Pollard’s rho and more) with live scaling charts, and weak toy keys. Pick your reading level.',
   url: `${LAB_ORIGIN}/`,
@@ -24,7 +13,7 @@ export const LAB_HOME: Social = {
   siteName: 'Factoring Lab',
 };
 
-export const LAB_PRIMES: Social = {
+export const LAB_PRIMES = {
   title: 'Prime spirals and “new patterns” · Factoring Lab',
   description: 'An interactive explainer: why prime numbers look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA. Pick your reading level.',
   url: `${LAB_ORIGIN}/chapters/primes/`,
@@ -35,10 +24,10 @@ export const LAB_PRIMES: Social = {
   siteName: 'Factoring Lab',
 };
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+export const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** Icon links plus the Open Graph / Twitter / canonical block. iconBase is '' for the lab (root-absolute). */
-export function socialHead(s: Social, { iconBase = '' }: { iconBase?: string } = {}) {
+export function socialHead(s, { iconBase = '' } = {}) {
   const i = iconBase;
   return `  <link rel="canonical" href="${esc(s.url)}">
   <link rel="icon" href="${i}/favicon.ico" sizes="32x32">
@@ -60,7 +49,7 @@ export function socialHead(s: Social, { iconBase = '' }: { iconBase?: string } =
 }
 
 /** Replace the marked social-meta block in a built HTML page (lab home → primes chapter). */
-export function retargetSocial(html: string, next: Social): string {
+export function retargetSocial(html, next) {
   const block = `<!-- social-meta -->\n${socialHead(next)}\n  <!-- /social-meta -->`;
   const out = html.replace(/<!-- social-meta -->[\s\S]*?<!-- \/social-meta -->/, block);
   if (out === html) throw new Error('retargetSocial: no social-meta block in HTML');

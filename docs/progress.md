@@ -30,6 +30,20 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: real paths and a prerendered site (reviewer: fetchers only saw the home page)
+
+- Hash routes are gone. Every lab page has a real path (`/graveyard/`, `/graveyard/digits/`, `/methods/rho/`,
+  `/glossary/`, `/about/` …; 21 routes with `/chapters/primes/`), real `<a href>` links, and a History API router
+  (`lab/src/routing.ts`, `lab/src/main.ts`). Plain clicks stay same-document; the rail, "On this page", scroll
+  and top bar behave as before. Old `/#/methods/rho` links are redirected to the real path (inline head script
+  plus `legacyHashToPath`).
+- `pnpm build:lab` now prerenders each route (`scripts/prerender-lab.mjs`, headless Chrome) to
+  `dist-lab/<path>/index.html` with the full article, a per-route title, description, canonical, Open Graph and
+  Twitter tags, and JSON-LD; also `sitemap.xml`, `robots.txt`, and a `404.html` that shows Not found.
+- `check:lab` fetches every sitemap route with no JavaScript (200, unique title, canonical, og:url, article text,
+  COOP/COEP), loads a page with JavaScript off, follows old hash links, checks `/x` → `/x/`, real 404s for unknown
+  paths, every internal link, Back/forward, and the sitemap and robots.
+
 ### 2026-12-02: Open Graph, favicons, 404, analytics disclosure, HSTS
 
 - Social cards: `scripts/make-og.mjs` renders 1200×630 parchment images (Source Serif 4 + Plus Jakarta Sans,
