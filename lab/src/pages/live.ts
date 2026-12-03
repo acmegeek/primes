@@ -2,7 +2,8 @@
 import { ecmPage, mountEcm, mountPm1, mountQs, mountScaling, mountSmooth, pm1Page, qsPage, scalingPage, smoothPage } from './methods-b';
 import { batchGcdPage, closePage, mountBatchGcd, mountClose, mountSmoothPm1, smoothPm1Page } from './weakkeys';
 import { broadcastPage, mountBroadcast, mountWiener, wienerPage } from './weakkeys2';
-import { mountPp1, pp1Page } from './methods-c';
+import { cfracPage, mountCfrac, mountPp1, mountShor, pp1Page, shorPage } from './methods-c';
+import { mountQuantum, quantumPage } from './graveyard2';
 import { digitsPage, gapsPage, mlPage, mountDigits, mountGaps, mountMl, mountSqrt, sqrtPage } from './graveyard';
 
 export const LIVE: Record<string, { id: string; html: () => string; mount: () => Promise<void> }> = {
@@ -13,6 +14,9 @@ export const LIVE: Record<string, { id: string; html: () => string; mount: () =>
   '/methods/smooth': { id: 'smooth', html: smoothPage, mount: mountSmooth },
   '/methods/pm1': { id: 'pm1', html: pm1Page, mount: mountPm1 },
   '/methods/pp1': { id: 'pp1', html: pp1Page, mount: mountPp1 },
+  '/methods/cfrac': { id: 'cfrac', html: cfracPage, mount: mountCfrac },
+  '/methods/shor': { id: 'shor', html: shorPage, mount: mountShor },
+  '/graveyard/quantum': { id: 'quantum', html: quantumPage, mount: mountQuantum },
   '/methods/qs': { id: 'qs', html: qsPage, mount: mountQs },
   '/methods/ecm': { id: 'ecm', html: ecmPage, mount: mountEcm },
   '/methods/scaling': { id: 'scaling', html: scalingPage, mount: mountScaling },

@@ -9,7 +9,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | --- | --- | --- |
 | Plan and sources | Needs review | `docs/11-new-chapters-plan.md` (Crossref-checked DOIs) |
 | 1: Wiener (C4), Håstad broadcast (C5), Williams p + 1 (B5) | Needs review | `tests/toys.test.ts` (10), receipts in `scripts/check-lab.mjs` |
-| 2: CFRAC, Shor simulation, quantum reality check | Not started | |
+| 2: CFRAC, Shor simulation, quantum reality check | Needs review | exact Shor success probabilities match φ(r)/r; `tests/toys.test.ts` (15) |
 | 3: neural net, Benford, twins, magic sequences | Not started | |
 | 4: Coppersmith, ROCA, NFS explainer | Not started | |
 

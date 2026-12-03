@@ -1,8 +1,8 @@
 /** B5–B10 (FL-6): Williams' p + 1, CFRAC, the number field sieve explained, Shor's algorithm simulated. */
 import { getEngine } from '../engine';
-import { rng, randomPrime } from '../factoring';
-import { dickman, factorSmall, smallPrimes } from '../methods';
-import { pp1, pp1Prediction, smoothPrimeMinus, smoothPrimePlus } from '../toys';
+import { rng, randomPrime, toySemiprime, median } from '../factoring';
+import { dickman, factorSmall, quadraticSieve, smallPrimes } from '../methods';
+import { cfrac, orderMod, phiNum, pp1, pp1Prediction, shorPostprocess, shorSpectrum, smoothPrimeMinus, smoothPrimePlus } from '../toys';
 import { link } from '../text';
 import { alive, chapterPage, fmt, receipt, setProgress, tick, xyChart } from './kit';
 
@@ -101,4 +101,181 @@ export async function mountPp1() {
     ['Keys · seed', '200 random + 2 × 100 built · 1982'],
   ], 'The special keys fall to the matching method and, 7 times in 8, to the other one too (the seed’s D is a residue then, and the sequence behaves like p − 1). The “p − 1 method on a p + 1-smooth key” count is luck: at 24 to 26 bits a random neighbor is B-smooth about a third of the time. Random keys follow the Dickman prediction. Stage 1 only; stage 2 and Montgomery chains would push B’s reach further.');
   link(pg('pp1-page'));
+}
+
+// ───────────────────────────────────────────────────────────── B6 · CFRAC
+const cfB = (n: bigint) => Math.max(30, Math.ceil(Math.exp(Math.sqrt(Math.log(Number(n)) * Math.log(Math.log(Number(n)))) / 2)));
+const cf = { seed: 1 };
+export const cfracPage = () => chapterPage({
+  id: 'cfrac', pageId: 'cfrac-page',
+  idea: {
+    kid: 'Write the square root of N as a never-ending staircase of whole numbers (a continued fraction). Every step hands you a square that is almost N. Collect the ones whose leftover is made of small numbers, and they combine into a way to split N.',
+    teen: 'The continued fraction of √N gives fractions A/B with A² − N·B² small: never more than 2√N. So A² ≡ ±Q (mod N) with a small Q. Most Q have a big prime factor and are useless; the few made only of small primes (smooth) are kept. Multiply some so every prime appears an even number of times, and you get X² ≡ Y² (mod N).',
+    uni: 'With P₀ = 0, Q₀ = 1, aₖ = ⌊(a₀ + Pₖ)/Qₖ⌋, Pₖ₊₁ = aₖQₖ − Pₖ, Qₖ₊₁ = (N − Pₖ₊₁²)/Qₖ, the convergents Aₖ satisfy Aₖ² ≡ (−1)^{k+1}Qₖ₊₁ (mod N) with 0 < Qₖ < 2√N. Factor each Q over the primes p ≤ B with (N/p) = 1 (the only primes that can divide a Q), put the exponents mod 2 in a GF(2) matrix with a column for −1, and a dependency gives X² ≡ Y² and gcd(X − Y, N).',
+    pro: 'Lehmer–Powers (1931), made practical by Morrison–Brillhart (1975), who factored F₇ = 2¹²⁸ + 1. Heuristic cost L_N[½, √2] with the early-abort and large-prime variants, the same exponent as the quadratic sieve’s first form; the Q are about √N in size where QS’s x² − N grow, but CFRAC cannot sieve, so each term needs its own trial division.',
+  },
+  side: { h: 'Why the sieve won', body: 'CFRAC’s Q are the smallest numbers any such method can hope for (below 2√N), but each must be tested alone. The quadratic sieve (B7) uses larger numbers, x² − N, but a sieve tests millions of them at once. That trade is why CFRAC held the record until about 1985 and QS then took over.' },
+  watch: `<div class="controls-row"><button class="btn" type="button" id="cfrac-new">New toy number</button></div>
+    <div class="facts" id="cfrac-facts"></div>
+    <div class="steps-scroll"><table class="steps-table" id="cfrac-table"></table></div>
+    <p class="hint no-terms">Each row is one step of the expansion. A row is kept when Q is made only of the small primes in the factor base; the last line shows the dependency that splits N.</p>`,
+  test: {
+    kid: 'We ran this on 60 toy numbers, 40 to 60 bits long, and compared with the quadratic sieve on the same ones.',
+    teen: 'All 60 numbers fall. The leftovers Q never exceed 2√N, and the share of them that is smooth lands close to what the smooth-number theory predicts, within the wide spread you would expect at this size.',
+    uni: 'Seed 1975, B = ⌈exp(½√(ln N ln ln N))⌉. Measured smooth share against ρ(ln Q̄ / ln B), the median ratio; terms against the quadratic sieve’s candidates on the same N and B.',
+    pro: 'Factor base: p ≤ B with (N/p) = 1, plus −1. Relations: base size + 2 before the first elimination, then one per new smooth term. No large-prime variant, no early abort. ρ is an asymptotic estimate, so the ratio is only expected to land within a small factor of 1.',
+  },
+  fig: 'Terms of the expansion CFRAC needed, against the size of N, next to the candidates the quadratic sieve needed',
+});
+
+export async function mountCfrac() {
+  const eng = await getEngine();
+  if (!alive('cfrac-page')) return;
+  const draw = () => {
+    const r = rng(1975 + cf.seed * 17);
+    const { n } = toySemiprime(15, r, eng.isPrime, 0);
+    const B = 100, run = cfrac(n, B);
+    let a0r = BigInt(Math.floor(Math.sqrt(Number(n)))); while (a0r * a0r > n) a0r--; while ((a0r + 1n) ** 2n <= n) a0r++;
+    const base = run.base;
+    let P = 0n, Q = 1n, a = a0r, Aprev = 1n, Acur = a0r % n; const rows: string[] = []; let kept = 0;
+    for (let k = 0; k < Math.min(16, run.terms); k++) {
+      P = a * Q - P; Q = (n - P * P) / Q; a = (a0r + P) / Q;
+      let rest = Q; const f: string[] = [];
+      for (const p of base) { let e = 0; while (rest % BigInt(p) === 0n) { rest /= BigInt(p); e++; } if (e) f.push(e > 1 ? `${p}^${e}` : `${p}`); }
+      const smooth = rest === 1n; if (smooth) kept++;
+      rows.push(`<tr class="${smooth ? 'hit' : ''}"><td>${k}</td><td>${Acur}</td><td>${(k + 1) % 2 ? '−' : '+'}${Q}</td><td>${smooth ? f.join(' · ') : '(has a prime above ' + B + ')'}</td><td>${smooth ? 'kept' : ''}</td></tr>`);
+      const next = (a * Acur + Aprev) % n; Aprev = Acur; Acur = next;
+    }
+    pg('cfrac-facts').innerHTML = `<span><b>N</b> ${n}</span><span><b>factor base</b> −1 and ${base.length} primes up to ${B}</span><span><b>result</b> ${run.factor ? `${run.factor} × ${n / run.factor}` : 'not found'} after ${fmt(run.terms)} terms, ${run.relations} kept relations</span><span><b>kept in the first ${rows.length} rows</b> ${kept}</span>`;
+    pg('cfrac-table').innerHTML = `<thead><tr><th>k</th><th>Aₖ mod N</th><th>±Q</th><th>factors of Q</th><th></th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  };
+  draw();
+  pg('cfrac-new').addEventListener('click', () => { cf.seed++; draw(); });
+
+  const r = rng(1975);
+  const out: Array<{ bits: number; terms: number; rels: number; base: number; qs: number; share: number; pred: number; ratio: number; ok: boolean; qmax: number }> = [];
+  const total = 60;
+  for (let i = 0; i < total; i++) {
+    const { n, p, q } = toySemiprime(20 + (i % 11), r, eng.isPrime, 0);
+    const B = cfB(n), run = cfrac(n, B), qs = quadraticSieve(n, B);
+    const share = run.smooth / run.terms, pred = rho(run.meanLnQ / Math.log(B));
+    out.push({ bits: n.toString(2).length, terms: run.terms, rels: run.relations, base: run.base.length + 1, qs: qs.tried, share, pred, ratio: share / pred, ok: run.factor === p || run.factor === q, qmax: run.maxQRatio });
+    if (i % 5 === 4) { setProgress('cfrac', (i + 1) / total); await tick(); if (!alive('cfrac-page')) return; }
+  }
+  xyChart(pg('cfrac-chart'), [
+    { name: 'CFRAC: terms needed', color: 'var(--teal)', points: out.map((o) => ({ x: o.bits, y: o.terms })), kind: 'dots' },
+    { name: 'quadratic sieve: candidates needed', color: 'var(--gold-line)', points: out.map((o) => ({ x: o.bits, y: o.qs })), kind: 'dots' },
+  ], { title: 'CFRAC against the quadratic sieve on the same numbers', xLabel: 'bits in N', yLabel: 'values tested', yLog: true });
+  const ok = out.filter((o) => o.ok).length;
+  receipt('cfrac', 'works', [
+    ['Toy numbers factored (40–62 bits)', `${ok} of ${total}`],
+    ['Largest Qₖ ÷ √N over every term of every expansion (theory: below 2)', (Math.max(...out.map((o) => o.qmax))).toFixed(3)],
+    ['B-smooth share of Qₖ ÷ ρ(ln Q̄ / ln B) (median, range)', `${median(out.map((o) => o.ratio)).toFixed(2)} (${Math.min(...out.map((o) => o.ratio)).toFixed(2)}–${Math.max(...out.map((o) => o.ratio)).toFixed(2)})`],
+    ['Terms needed · kept relations · factor-base size (medians)', `${fmt(median(out.map((o) => o.terms)))} · ${fmt(median(out.map((o) => o.rels)))} · ${fmt(median(out.map((o) => o.base)))}`],
+    ['Candidates x the toy quadratic sieve (B7) tested on the same numbers (median)', fmt(median(out.map((o) => o.qs)))],
+    ['Numbers · seed', `${total} · 1975`],
+  ], 'Median ratio near 1 with a wide spread: ρ is an asymptotic estimate and these numbers are small, so only “within a small factor” is claimed. Both methods use the same bound B; no large-prime or early-abort tricks. The quadratic sieve count is the number of x it tested in this toy (B7), not a tuned production count.');
+  link(pg('cfrac-page'));
+}
+
+// ───────────────────────────────────────────────────────────── B10 · Shor, simulated
+const sh = { N: 15, a: 7, n: 0 };
+const coprimes = (N: number) => Array.from({ length: N - 3 }, (_, i) => i + 2).filter((a) => { let x = a, y = N; while (y) [x, y] = [y, x % y]; return x === 1; });
+const tOf = (N: number) => Math.ceil(Math.log2(N * N));
+export const shorPage = () => chapterPage({
+  id: 'shor', pageId: 'shor-page',
+  idea: {
+    kid: 'Shor’s trick turns factoring into finding a repeat. Powers of a number, divided by N, start repeating after some steps. A quantum computer could find how long that takes in one go. Here we pretend to be one, slowly, on a tiny number.',
+    teen: 'Pick a, and look at a, a², a³ … mod N. They cycle with some period r. If r is even, then (a^{r/2} − 1)(a^{r/2} + 1) is a multiple of N, and gcds with N give the factors. The quantum part finds r: put every x in superposition, compute aˣ mod N, measure it, and a Fourier transform of what is left has peaks near multiples of Q/r.',
+    uni: 'Register 1 of t ≥ 2 log₂N qubits is Hadamarded to Σₓ|x⟩ and a reversible circuit writes aˣ mod N into register 2. Measuring register 2 leaves Σₖ|x₀ + kr⟩. The QFT sends that to peaks at c ≈ jQ/r (Q = 2ᵗ), each with weight 1/r when r | Q. A continued-fraction expansion of c/Q with denominator < N recovers r when gcd(j, r) = 1. Then gcd(a^{r/2} ± 1, N) unless a^{r/2} ≡ −1.',
+    pro: 'Shor (1994/97). Success per run ≥ φ(r)/r·(1 − o(1)) on the peaks, improvable by trying multiples of the denominator and combining runs. Here the state is an array of 2ᵗ amplitudes and the QFT is an FFT; the modular exponentiation is a lookup table, which is the part a real machine has to build as a reversible arithmetic circuit (Beauregard 2003: 2n + 3 logical qubits).',
+  },
+  side: { h: 'What is, and isn’t, being shown', body: 'This is a classical simulation of the quantum state, not a quantum computer. It uses the order r to build the state (the table of aˣ), then checks that the Fourier step really finds r from peaks alone. That is exactly why it stops at a few dozen bits: the state has 2ᵗ amplitudes, and the Quantum reality check chapter puts that next to real hardware.' },
+  watch: `<div class="controls-row"><label>N <select id="shor-N"><option>15</option><option>21</option></select></label>
+      <label>a <select id="shor-a"></select></label>
+      <button class="btn" type="button" id="shor-run">Run once</button></div>
+    <div class="facts" id="shor-facts"></div>
+    <div id="shor-spectrum" class="lab-chart"></div>
+    <ol class="steps-list no-terms" id="shor-steps"></ol>`,
+  test: {
+    kid: 'For every a that could be picked, we worked out the exact chance that one run gives a factor, then ran it 2,000 times to check the chance is real.',
+    teen: 'Exact success probability for each a at N = 15 and 21, from the simulated spectrum, against the textbook value φ(r)/r. Then simulation time as the number grows.',
+    uni: 'Exact: P(success) = Σ_c P(c)·[post-processing of c yields a nontrivial factor]. Ideal (r | Q): φ(r)/r if a^{r/2} ≢ −1, else 0. Sampling: 2,000 draws per a from the spectrum, compared in σ. Time: FFT of 2^{2n} points for n = 6…10, as growth per extra bit.',
+    pro: 'Seed 1994 for the draws. For r ∤ Q (N = 21) the peaks smear and the continued-fraction step does extra work, so exact values can sit above or below φ(r)/r. Timing is wall clock in this browser.',
+  },
+  fig: 'Time to simulate the quantum Fourier step (an FFT of 2²ⁿ amplitudes) against the bits n of the number being factored',
+});
+
+export async function mountShor() {
+  const eng = await getEngine(); void eng;
+  if (!alive('shor-page')) return;
+  const fill = () => { const sel = pg('shor-a') as HTMLSelectElement; const cs = coprimes(sh.N); if (!cs.includes(sh.a)) sh.a = cs.includes(7) ? 7 : cs[0]; sel.innerHTML = cs.map((a) => `<option${a === sh.a ? ' selected' : ''}>${a}</option>`).join(''); };
+  const run = () => {
+    const { N, a } = sh, r = orderMod(a, N), t = tOf(N), Q = 1 << t;
+    const P = shorSpectrum(r, t);
+    const rand = rng(1994 + 7919 * ++sh.n);
+    let u = rand(), c = 0; for (; c < Q - 1; c++) { u -= P[c]; if (u <= 0) break; }
+    const x0 = Math.floor(rand() * r), y = ((): number => { let v = 1; for (let i = 0; i < x0; i++) v = (v * a) % N; return v; })();
+    const post = shorPostprocess(c, Q, N, a);
+    const seq = Array.from({ length: Math.min(2 * r + 2, 14) }, (_, x) => { let v = 1; for (let i = 0; i < x; i++) v = (v * a) % N; return v; });
+    const K = Math.ceil((Q - x0) / r);
+    pg('shor-facts').innerHTML = `<span><b>N</b> ${N}</span><span><b>a</b> ${a}</span><span><b>register 1</b> t = ${t} qubits, Q = 2^${t} = ${Q} amplitudes</span><span><b>true period r</b> ${r} (used only to build the state and to check the answer)</span>`;
+    xyChart(pg('shor-spectrum'), [{ name: 'probability of measuring c', color: 'var(--teal)', points: Array.from(P, (v, k) => ({ x: k, y: v })), kind: 'bars' }, { name: 'this run', color: 'var(--gold-line)', points: [{ x: c, y: P[c] }], kind: 'dots' }],
+      { title: `Spectrum of register 1 for N = ${N}, a = ${a}`, xLabel: 'measured value c', yLabel: 'probability', yMin: 0, xMin: 0, xMax: Q });
+    const cv = post.convergents.map(([h, k]) => `${h}/${k}`).join(', ');
+    const half = post.d && post.d % 2 === 0 ? ((): number => { let v = 1; for (let i = 0; i < post.d / 2; i++) v = (v * a) % N; return v; })() : 0;
+    const g = (x: number, y: number): number => (y ? g(y, x % y) : x);
+    pg('shor-steps').innerHTML = [
+      `<b>Superpose.</b> Register 1 holds every x from 0 to ${Q - 1} at once.`,
+      `<b>Compute aˣ mod N</b> into register 2 (a lookup table here): ${seq.join(', ')} … It repeats; that repeat is what we want.`,
+      `<b>Measure register 2.</b> It reads ${y} = ${a}^${x0} mod ${N}. Register 1 collapses to the ${K} values x = ${x0}, ${x0 + r}, ${x0 + 2 * r}, … below ${Q}.`,
+      `<b>Fourier transform</b> (an FFT here). The spectrum above has ${r <= 1 ? 1 : r} main peak${r > 1 ? 's' : ''} near multiples of Q/r = ${(Q / r).toFixed(1)}.`,
+      `<b>Measure register 1.</b> This run drew c = ${c}, so c/Q = ${c}/${Q} ≈ ${(c / Q).toFixed(4)}.`,
+      `<b>Continued fractions</b> of c/Q with denominators below ${N}: ${cv || '—'}. ${post.d ? `First denominator d = ${post.d} has ${a}^${post.d} ≡ 1 (mod ${N}), so the period is ${post.d}.` : 'None has a^d ≡ 1, so this run found no period: run it again.'}`,
+      post.d ? (post.factor ? `<b>Factor.</b> ${a}^${post.d / 2} mod ${N} = ${half}; gcd(${half} − 1, ${N}) = ${g(half - 1, N)} and gcd(${half} + 1, ${N}) = ${g(half + 1, N)}, so ${N} = ${post.factor} × ${N / post.factor}.` : post.d % 2 ? '<b>Unlucky:</b> the period is odd. Run it again.' : `<b>Unlucky:</b> ${a}^${post.d / 2} ≡ ${half === N - 1 ? '−1' : '1'} (mod ${N}), which gives only the trivial factors. Run it again.`) : '',
+    ].filter(Boolean).map((s) => `<li>${s}</li>`).join('');
+  };
+  fill(); run();
+  pg('shor-N').addEventListener('change', (e) => { sh.N = +(e.target as HTMLSelectElement).value; fill(); run(); });
+  pg('shor-a').addEventListener('change', (e) => { sh.a = +(e.target as HTMLSelectElement).value; run(); });
+  pg('shor-run').addEventListener('click', run);
+
+  // the exact table, then draws, then the clock
+  const rows: Array<[string, string]> = [];
+  let worst = 0; const means: string[] = []; const ideal: string[] = [];
+  const rand = rng(1994);
+  for (const N of [15, 21]) {
+    const t = tOf(N), Q = 1 << t, orders: number[] = [], exact: number[] = [], th: number[] = [];
+    for (const a of coprimes(N)) {
+      const r = orderMod(a, N); orders.push(r);
+      const P = shorSpectrum(r, t), good = Array.from(P, (_, c) => shorPostprocess(c, Q, N, a).factor !== 0);
+      const e = good.reduce((s, ok, c) => s + (ok ? P[c] : 0), 0); exact.push(e);
+      let pw = 1; for (let i = 0; i < r / 2; i++) pw = (pw * a) % N;
+      th.push(r % 2 === 0 && pw !== N - 1 ? phiNum(r) / r : 0);
+      let hits = 0; const draws = 2000;
+      for (let s = 0; s < draws; s++) { let u = rand(), c = 0; for (; c < Q - 1; c++) { u -= P[c]; if (u <= 0) break; } if (good[c]) hits++; }
+      const sd = Math.sqrt(e * (1 - e) / draws) || 1e-9; worst = Math.max(worst, Math.abs(hits / draws - e) / sd);
+    }
+    rows.push([`N = ${N}: orders r of a = ${coprimes(N).join(', ')}`, orders.join(' · ')]);
+    rows.push([`N = ${N}: one-run chance of a factor, exact`, exact.map((e) => `${(e * 100).toFixed(0)}%`).join(' · ')]);
+    means.push(`${(100 * exact.reduce((s, v) => s + v, 0) / exact.length).toFixed(1)}%`); ideal.push(`${(100 * th.reduce((s, v) => s + v, 0) / th.length).toFixed(1)}%`);
+  }
+  rows.push(['Mean over all a, N = 15 · N = 21: exact · textbook φ(r)/r', `${means[0]} · ${means[1]} against ${ideal[0]} · ${ideal[1]}`]);
+  rows.push(['2,000 simulated runs per a: largest gap from the exact chance', `${worst.toFixed(1)} σ`]);
+  setProgress('shor', 0.5); await tick();
+  const timing: Array<{ x: number; y: number }> = [];
+  for (let n = 6; n <= 10; n++) {
+    const reps = Math.max(1, Math.round(2 ** (21 - 2 * n))), ts: number[] = [];
+    for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < reps; i++) shorSpectrum(6, 2 * n); ts.push((performance.now() - t0) / reps); }
+    timing.push({ x: n, y: median(ts) });
+    setProgress('shor', 0.5 + 0.1 * (n - 5)); await tick(); if (!alive('shor-page')) return;
+  }
+  const per = Math.exp((Math.log(timing[timing.length - 1].y) - Math.log(timing[0].y)) / (timing.length - 1));
+  xyChart(pg('shor-chart'), [{ name: 'simulation time (ms)', color: 'var(--teal)', points: timing, kind: 'dots' }, { name: 'theory: 4ⁿ·n growth', color: 'var(--gold-line)', kind: 'line', points: timing.map((p) => ({ x: p.x, y: timing[0].y * (4 ** (p.x - 6)) * (p.x / 6) })) }],
+    { title: 'Simulating Shor’s Fourier step: time against n', xLabel: 'bits n of the number (state has 2²ⁿ amplitudes)', yLabel: 'milliseconds', yLog: true });
+  rows.push(['Simulation time grows by × per extra bit of n, n = 6…10 · theory 4·(1 + 1/2n)', `${per.toFixed(1)} · ${(4 * (1 + 1 / 16)).toFixed(1)}`]);
+  rows.push(['State vector for RSA-2048 (2⁴⁰⁹⁶ amplitudes; arithmetic, not measured)', `about 10^${Math.floor(4096 * Math.log10(2))} amplitudes; the Universe holds about 10^80 atoms`]);
+  rows.push(['Draws · seed', '2,000 per a · 1994']);
+  receipt('shor', 'works', rows, 'The algorithm is exact; only its cost is the problem. A real quantum computer would not store 2²ⁿ amplitudes, which is the whole point, and why the Quantum reality check chapter compares published hardware estimates with it. Timings are wall-clock in your browser and vary a little from run to run.');
+  link(pg('shor-page'));
 }

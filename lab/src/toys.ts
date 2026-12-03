@@ -2,7 +2,7 @@
  *  later batches, CFRAC, Shor's simulation, LLL/Coppersmith, ROCA and the small statistics of the graveyard pages.
  *  Everything is toy-sized (moduli of at most 64 bits unless a function says otherwise) and runs in the browser on
  *  BigInt. Unit-tested in tests/toys.test.ts. */
-import { gcd, isqrt, modpow } from './methods';
+import { dependencies, factorBase, gcd, isqrt, modpow } from './methods';
 
 // ------------------------------------------------------------------ number theory helpers
 /** [g, x, y] with a·x + b·y = g = gcd(a, b). */
@@ -192,3 +192,101 @@ export const smoothPrimePlus = (bits: number, B: number, rand: () => number, isP
 export const smoothPrimeMinus = (bits: number, B: number, rand: () => number, isPrime: (n: bigint) => boolean) => smoothPrimeNear(bits, B, 1n, rand, isPrime);
 /** The predicted share of primes p with at least one of t seeds P succeeding (stage 1), given ρ = P(p ± 1 smooth). */
 export const pp1Prediction = (rho: number, t: number) => (1 - 2 ** (1 - t)) * (1 - (1 - rho) ** 2) + 2 ** (1 - t) * rho;
+
+// ------------------------------------------------------------------ B6 · CFRAC (Morrison–Brillhart)
+export interface CfracRun {
+  n: bigint; base: number[]; terms: number; smooth: number; relations: number; factor: bigint;
+  /** the share of the first `terms` values Q_k that were B-smooth, and the mean of ln Q_k over those terms */
+  meanLnQ: number; maxQRatio: number;
+}
+/** CFRAC on n: expand √n as a continued fraction; each step gives A² ≡ (−1)^{k+1} Q (mod n) with Q < 2√n. Keep the
+ *  B-smooth Q, find a GF(2) dependency among their exponent vectors (with −1 as a column), take gcd(X − Y, n). */
+export function cfrac(n: bigint, B: number, maxTerms = 400_000): CfracRun {
+  const base = factorBase(n, B);
+  const a0 = isqrt(n);
+  const run: CfracRun = { n, base, terms: 0, smooth: 0, relations: 0, factor: 0n, meanLnQ: 0, maxQRatio: 0 };
+  if (a0 * a0 === n) { run.factor = a0; return run; }
+  const rels: Array<{ A: bigint; q: bigint; exps: number[] }> = [];
+  let P = 0n, Q = 1n, a = a0, Aprev = 1n, Acur = a0 % n, sumLn = 0;
+  const sq = Math.sqrt(Number(n));
+  for (let k = 0; k < maxTerms; k++) {
+    // advance to term k + 1:  A_k² ≡ (−1)^{k+1} Q_{k+1}
+    P = a * Q - P; Q = (n - P * P) / Q; a = (a0 + P) / Q;
+    const sign = (k + 1) % 2 === 1 ? -1 : 1;
+    run.terms++; sumLn += Math.log(Number(Q)); run.maxQRatio = Math.max(run.maxQRatio, Number(Q) / sq);
+    let r = Q; const exps = new Array<number>(base.length + 1).fill(0);
+    if (sign < 0) exps[0] = 1;
+    for (let j = 0; j < base.length && r > 1n; j++) { const p = BigInt(base[j]); while (r % p === 0n) { r /= p; exps[j + 1]++; } }
+    if (r === 1n) {
+      run.smooth++; rels.push({ A: Acur, q: Q, exps });
+      if (rels.length > base.length + 1) {
+        for (const dep of dependencies(rels.map((x) => x.exps))) {
+          let X = 1n; const tot = new Array<number>(base.length + 1).fill(0);
+          for (const i of dep) { X = (X * rels[i].A) % n; rels[i].exps.forEach((e, j) => { tot[j] += e; }); }
+          let Y = 1n; for (let j = 1; j <= base.length; j++) Y = (Y * modpow(BigInt(base[j - 1]), BigInt(tot[j] / 2), n)) % n;
+          const g = gcd((X - Y + n) % n, n);
+          if (g > 1n && g < n) { run.factor = g; run.relations = rels.length; run.meanLnQ = sumLn / run.terms; return run; }
+        }
+      }
+    }
+    const next = (a * Acur + Aprev) % n; Aprev = Acur; Acur = next;
+  }
+  run.relations = rels.length; run.meanLnQ = sumLn / Math.max(1, run.terms);
+  return run;
+}
+
+// ------------------------------------------------------------------ B10 · Shor's algorithm, simulated
+/** In-place radix-2 FFT (forward, e^{−2πi·jk/size}); `re.length` must be a power of two. */
+export function fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+export const orderMod = (a: number, n: number): number => { let x = a % n, r = 1; while (x !== 1) { x = (x * a) % n; r++; if (r > n) return 0; } return r; };
+const powSmall = (a: number, e: number, n: number): number => { let r = 1, b = a % n; for (; e > 0; e >>= 1) { if (e & 1) r = (r * b) % n; b = (b * b) % n; } return r; };
+const gcdNum = (a: number, b: number): number => (b ? gcdNum(b, a % b) : a);
+export const phiNum = (n: number): number => { let r = 0; for (let k = 1; k <= n; k++) if (gcdNum(k, n) === 1) r++; return r; };
+
+/** The measurement distribution of the first register after the second register collapsed to a^x0 (any x0 gives the same
+ *  |amplitude|, since a shift only changes phases): P(c) = |Σ_{x ≡ x0 (mod r), x < Q} e^{−2πi·xc/Q}|² / (Q·|S|). */
+export function shorSpectrum(order: number, tBits: number, x0 = 0): Float64Array {
+  const Q = 1 << tBits, re = new Float64Array(Q), im = new Float64Array(Q);
+  let count = 0; for (let x = x0; x < Q; x += order) { re[x] = 1; count++; }
+  fft(re, im);
+  const P = new Float64Array(Q);
+  for (let c = 0; c < Q; c++) P[c] = (re[c] * re[c] + im[c] * im[c]) / (Q * count);
+  return P;
+}
+/** Continued-fraction convergents of c/Q with denominator below N → the first denominator d with a^d ≡ 1 (mod N), then the factor. */
+export function shorPostprocess(c: number, Q: number, N: number, a: number): { d: number; convergents: Array<[number, number]>; factor: number } {
+  const convergents: Array<[number, number]> = [];
+  let num = c, den = Q, h1 = 1, h0 = 0, k1 = 0, k0 = 1;   // h/k convergents
+  let d = 0;
+  while (den !== 0) {
+    const q = Math.floor(num / den); [num, den] = [den, num - q * den];
+    const h = q * h1 + h0, k = q * k1 + k0; h0 = h1; h1 = h; k0 = k1; k1 = k;
+    if (k >= N) break;
+    convergents.push([h, k]);
+    if (!d && k > 0 && powSmall(a, k, N) === 1) d = k;
+  }
+  let factor = 0;
+  if (d && d % 2 === 0) {
+    const half = powSmall(a, d / 2, N);
+    if (half !== 1 && half !== N - 1) { const g = gcdNum(half - 1, N); factor = g > 1 && g < N ? g : 0; }
+  }
+  return { d, convergents, factor };
+}

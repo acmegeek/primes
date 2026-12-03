@@ -163,6 +163,32 @@ export const REFERENCES: Record<string, Ref[]> = {
     DOI('10.1090/S0002-9904-1931-05271-X', 'D. H. Lehmer and R. E. Powers, “On factoring large numbers”, Bull. Amer. Math. Soc. 37 (1931)', 'Lucas-sequence factoring, 50 years earlier.'),
     CRANDALL,
   ],
+  cfrac: [
+    W('Continued_fraction_factorization', 'Continued fraction factorization'),
+    M('ContinuedFractionFactorizationAlgorithm', 'Continued fraction factorization algorithm'),
+    W('Continued_fraction', 'Continued fraction'),
+    DOI('10.1090/S0025-5718-1975-0371800-5', 'M. A. Morrison and J. Brillhart, “A method of factoring and the factorization of F₇”, Math. Comp. 29 (1975)', 'The method, and the first factoring of F₇.'),
+    DOI('10.1090/S0002-9904-1931-05271-X', 'D. H. Lehmer and R. E. Powers, “On factoring large numbers”, Bull. Amer. Math. Soc. 37 (1931)', 'The idea 44 years earlier.'),
+    CRANDALL,
+  ],
+  shor: [
+    W('Shor%27s_algorithm', 'Shor’s algorithm'),
+    W('Quantum_Fourier_transform', 'Quantum Fourier transform'),
+    W('Fast_Fourier_transform', 'Fast Fourier transform'),
+    DOI('10.1137/S0097539795293172', 'P. W. Shor, “Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer”, SIAM J. Comput. 26 (1997)', 'The algorithm.'),
+    DOI('10.26421/QIC3.2-8', 'S. Beauregard, “Circuit for Shor’s algorithm using 2n + 3 qubits”, Quantum Inf. Comput. 3 (2003)', 'The modular exponentiation a real machine has to build.'),
+  ],
+  quantum: [
+    W('Post-quantum_cryptography', 'Post-quantum cryptography'),
+    W('Shor%27s_algorithm', 'Shor’s algorithm'),
+    DOI('10.1038/414883a', 'L. M. K. Vandersypen et al., “Experimental realization of Shor’s quantum factoring algorithm using nuclear magnetic resonance”, Nature 414 (2001)', 'Factoring 15.'),
+    DOI('10.1038/nphoton.2012.259', 'E. Martín-López et al., “Experimental realization of Shor’s quantum factoring algorithm using qubit recycling”, Nature Photonics 6 (2012)', 'Factoring 21.'),
+    DOI('10.1038/nature12290', 'J. A. Smolin, G. Smith and A. Vargo, “Oversimplifying quantum factoring”, Nature 499 (2013)', 'Why compiled demonstrations say little about difficulty.'),
+    DOI('10.22331/q-2021-04-15-433', 'C. Gidney and M. Ekerå, “How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits”, Quantum 5 (2021)', 'The formulas used for the chart.'),
+    { kind: 'paper', label: 'C. Gidney, “How to factor 2048 bit RSA integers with less than a million noisy qubits”, arXiv:2505.15917 (2025)', url: 'https://arxiv.org/abs/2505.15917', note: 'Preprint; one author’s estimate.' },
+    DOI('10.6028/NIST.FIPS.203', 'NIST FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (2024)', 'ML-KEM.'),
+    DOI('10.6028/NIST.IR.8547', 'NIST IR 8547, Transition to Post-Quantum Cryptography Standards', 'The 2030 and 2035 dates.'),
+  ],
   // ── end FL-6 ──
 };
 

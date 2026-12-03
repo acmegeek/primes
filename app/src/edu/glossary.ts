@@ -559,6 +559,56 @@ export const LAB_TERMS: GlossaryTerm[] = [
     },
     links: [W('Quadratic_residue'), M('QuadraticResidue')],
   },
+  {
+    id: 'cfrac', term: 'CFRAC', aliases: ['cfrac', 'continued fraction factorization', 'continued fraction factoring', 'cfrac method'],
+    def: {
+      kid: 'A way to split a number using the staircase of whole numbers that its square root makes.',
+      teen: 'Expand √N as a continued fraction. Every step gives a square that is almost N, and the leftover is small. Keep the leftovers made of small primes, combine them into X² ≡ Y² (mod N), and take a gcd.',
+      uni: 'Aₖ² ≡ (−1)^{k+1}Qₖ₊₁ (mod N) with Qₖ < 2√N; keep the B-smooth Q, solve the GF(2) system on exponent vectors (with a column for −1), then gcd(X − Y, N). Heuristic cost L_N[½, √2].',
+      pro: 'Lehmer–Powers (1931); Morrison–Brillhart (1975) factored F₇ with it. It cannot sieve, so each Q is tested alone, which is why the quadratic sieve replaced it.',
+    },
+    links: [W('Continued_fraction_factorization'), M('ContinuedFractionFactorizationAlgorithm'), { label: 'Morrison and Brillhart (1975), Math. Comp.', url: 'https://doi.org/10.1090/S0025-5718-1975-0371800-5' }],
+  },
+  {
+    id: 'shor', term: 'Shor’s algorithm', aliases: ['shor’s algorithm', "shor's algorithm", 'shor algorithm', 'period finding'],
+    def: {
+      kid: 'A recipe for a quantum computer that finds how long a pattern of powers takes to repeat, which splits big numbers.',
+      teen: 'Factoring N reduces to finding the period r of aˣ mod N. A quantum computer can look at all x at once and use a Fourier transform to read r off peaks; then gcd(a^{r/2} ± 1, N) gives factors.',
+      uni: 'Superpose x, compute aˣ mod N reversibly, measure the second register, apply the QFT and measure c ≈ jQ/r. Continued fractions of c/Q recover r when gcd(j, r) = 1. Polynomial time in log N.',
+      pro: 'Shor (1994, SIAM J. Comput. 1997). The Fourier step is cheap on a quantum computer and costs 2ᵗ amplitudes to simulate classically; the modular exponentiation is the expensive circuit (Beauregard 2n + 3 qubits).',
+    },
+    links: [W('Shor%27s_algorithm'), { label: 'Shor (1997), SIAM J. Comput.', url: 'https://doi.org/10.1137/S0097539795293172' }],
+  },
+  {
+    id: 'qft', term: 'Quantum Fourier transform', aliases: ['quantum fourier transform', 'qft', 'fft'],
+    def: {
+      kid: 'A way of turning a repeating pattern into a few sharp spikes that show how often it repeats.',
+      teen: 'The Fourier transform splits a signal into its repeat rates. The quantum version does that to all 2ᵗ amplitudes of t qubits using only about t² gates; a classical simulation uses the FFT.',
+      uni: 'QFT_Q|x⟩ = Q^{−1/2} Σ_c e^{2πixc/Q}|c⟩. On a state that is periodic with period r it leaves peaks at multiples of Q/r. The classical FFT does the same on 2ᵗ numbers in O(Q log Q).',
+      pro: 'Coppersmith (1994) gave the approximate QFT with O(t log t) gates. The simulation here is a radix-2 Cooley–Tukey FFT.',
+    },
+    links: [W('Quantum_Fourier_transform'), W('Fast_Fourier_transform')],
+  },
+  {
+    id: 'logical-qubit', term: 'Logical qubit', aliases: ['logical qubit', 'logical qubits', 'noisy qubit', 'noisy qubits', 'physical qubit', 'physical qubits'],
+    def: {
+      kid: 'A quantum bit you can trust, built out of many shaky ones that check each other.',
+      teen: 'Real qubits make mistakes constantly. Error correction spreads one reliable (logical) qubit over many noisy (physical) ones. Estimates for breaking RSA count both kinds.',
+      uni: 'In a surface code a logical qubit of distance d uses about 2d² physical qubits; the Gidney–Ekerå and Gidney estimates for RSA-2048 assume a 10⁻³ gate error, a 1 µs cycle and a 10 µs reaction time.',
+      pro: 'Counts of logical qubits (abstract circuit model) and of physical qubits (with distillation, routing and idle storage) differ by a factor of hundreds; the estimates here are the authors’ own and unreplicated by hardware.',
+    },
+    links: [W('Logical_qubit'), W('Surface_code'), { label: 'Gidney and Ekerå (2021), Quantum', url: 'https://doi.org/10.22331/q-2021-04-15-433' }],
+  },
+  {
+    id: 'pqc', term: 'Post-quantum cryptography', aliases: ['post-quantum cryptography', 'post-quantum', 'pqc', 'harvest now, decrypt later', 'ml-kem', 'ml-dsa'],
+    def: {
+      kid: 'Locks designed so that even a quantum computer would not know a fast way to pick them.',
+      teen: 'Post-quantum schemes rest on problems like lattices and hash functions, not on factoring. NIST published the first standards in August 2024 (ML-KEM, ML-DSA, SLH-DSA).',
+      uni: 'FIPS 203 (ML-KEM, lattice key encapsulation), FIPS 204 (ML-DSA, lattice signatures), FIPS 205 (SLH-DSA, hash-based signatures); HQC chosen in 2025 as a backup KEM. Harvest-now-decrypt-later is the reason for moving long-lived secrets early.',
+      pro: 'NIST IR 8547 sets deprecation after 2030 and disallowance after 2035 for RSA and elliptic-curve public-key algorithms.',
+    },
+    links: [W('Post-quantum_cryptography'), { label: 'FIPS 203 (ML-KEM)', url: 'https://doi.org/10.6028/NIST.FIPS.203' }],
+  },
   // ── end FL-6 terms ──
 ];
 

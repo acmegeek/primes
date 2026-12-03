@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rng } from '../lab/src/factoring';
-import { commonModulus, convergents, crt, egcd, factorFromD, hastadBroadcast, iroot, lucasV, modinv, pp1, pp1Prediction, smoothPrimePlus, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../lab/src/toys';
+import { rng, toySemiprime } from '../lab/src/factoring';
+import { cfrac, fft, orderMod, shorPostprocess, shorSpectrum, commonModulus, convergents, crt, egcd, factorFromD, hastadBroadcast, iroot, lucasV, modinv, pp1, pp1Prediction, smoothPrimePlus, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../lab/src/toys';
 import { gcd, modpow } from '../lab/src/methods';
 
 const isPrime = (n: bigint): boolean => {
@@ -91,5 +91,49 @@ describe('Williams p + 1 (B5)', () => {
   });
   it('prediction formula limits', () => {
     expect(pp1Prediction(0, 3)).toBe(0); expect(pp1Prediction(1, 3)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('CFRAC (B6)', () => {
+  it('factors toy semiprimes and every Q stays below 2√N', () => {
+    const r = rng(1975);
+    let ok = 0;
+    for (let i = 0; i < 12; i++) {
+      const { n, p, q } = toySemiprime(18 + (i % 6), r, isPrime, 0);
+      const B = Math.max(30, Math.ceil(Math.exp(Math.sqrt(Math.log(Number(n)) * Math.log(Math.log(Number(n)))) / 2)));
+      const run = cfrac(n, B);
+      expect(run.maxQRatio).toBeLessThan(2.0001);
+      if (run.factor === p || run.factor === q) ok++;
+    }
+    expect(ok).toBe(12);
+  });
+  it('1000009 = 293 · 3413', () => {
+    const run = cfrac(1000009n, 60);
+    expect(run.factor === 293n || run.factor === 3413n).toBe(true);
+  });
+});
+
+describe('Shor simulation (B10)', () => {
+  it('fft matches a direct DFT', () => {
+    const re = Float64Array.from([1, 2, 3, 4, 0, 1, 0, 2]), im = new Float64Array(8);
+    const x = Array.from(re); fft(re, im);
+    for (let k = 0; k < 8; k++) {
+      let sr = 0, si = 0; for (let j = 0; j < 8; j++) { sr += x[j] * Math.cos(2 * Math.PI * j * k / 8); si -= x[j] * Math.sin(2 * Math.PI * j * k / 8); }
+      expect(re[k]).toBeCloseTo(sr, 9); expect(im[k]).toBeCloseTo(si, 9);
+    }
+  });
+  it('N = 15, a = 7: order 4, peaks at 0, 64, 128, 192 with probability ¼ each', () => {
+    expect(orderMod(7, 15)).toBe(4);
+    const P = shorSpectrum(4, 8);
+    for (const c of [0, 64, 128, 192]) expect(P[c]).toBeCloseTo(0.25, 9);
+    expect(P.reduce((s, v) => s + v, 0)).toBeCloseTo(1, 9);
+    expect(shorPostprocess(64, 256, 15, 7).factor === 3 || shorPostprocess(64, 256, 15, 7).factor === 5).toBe(true);
+    expect(shorPostprocess(128, 256, 15, 7).factor).toBe(0);
+  });
+  it('N = 21: probabilities sum to one and the success share is a probability', () => {
+    const r = orderMod(2, 21); expect(r).toBe(6);
+    const P = shorSpectrum(r, 9);
+    let s = 0, good = 0; P.forEach((v, c) => { s += v; if (shorPostprocess(c, 512, 21, 2).factor) good += v; });
+    expect(s).toBeCloseTo(1, 9); expect(good).toBeGreaterThan(0.2); expect(good).toBeLessThan(0.7);
   });
 });

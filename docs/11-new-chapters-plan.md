@@ -253,3 +253,19 @@ RSA-260 (2026-09-03, Cognition; the product is checked in the page).
   not three independent coin flips (success was 75%, not 87.5%). The page uses P = 3, 4, 5 (D = 5, 12, 21).
 - Layout bug caught by the checks: the compact rail's visually hidden labels were `position: absolute` with no positioned
   ancestor, so they stretched the document's scroll area once the rail grew. `.lab-rail` is now `position: relative`.
+
+### Batch 2 (landed)
+
+- Built: **B6 CFRAC**, **B10 Shor simulation**, **A10 Quantum reality check** (verdict `future`).
+- Receipts (fixed seeds): CFRAC factored 60 of 60 toy numbers of 40–62 bits (seed 1975); the largest Qₖ/√N was 1.994 (theory: below 2);
+  the smooth share against Dickman's ρ had median ratio 0.79 (range 0.21–2.71), so the page claims only "within a small factor";
+  median 820 terms and 33 relations against the toy quadratic sieve's 138,701 tested candidates. Shor (seed 1994): exact one-run success
+  50% for every a at N = 15 and 23.1% mean at N = 21 against the textbook φ(r)/r of 50% and 23.3%; 2,000 draws per a agree within 2.9σ;
+  FFT time grows ×4.1 per extra bit of n (theory about ×4.3). Quantum page: pure arithmetic on published formulas (4,099 and 6,189
+  logical qubits at n = 2048), no measured quantum numbers.
+- Dropped or changed against the plan: **RSA-260 product check** (I could not verify the 2026 announcement or its factors this session, so
+  it is not on the page); the **"39-bit on 2,048 GPUs"** simulation record (the cited arXiv 2410.14397 abstract does not say that); Gidney's
+  2,405 versus 21 gate counts, the VIC-20 and abacus paper, and the 1,537 logical / 897,864 physical qubit counts (not re-verified
+  this session); the Pinnacle estimate appears in the prose, flagged as unreplicated, but not in the receipt. "Final, October 2026" for
+  IR 8547 is also left out; the page says only that the report sets 2030 and 2035.
+- The Smolin–Smith–Vargo quotation comes from the arXiv preprint (1301.7007), whose title differs from the Nature paper, and the page says so.

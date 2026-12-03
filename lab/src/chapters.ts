@@ -87,6 +87,10 @@ const RAW: Array<Omit<LabChapter, 'code'>> = [
     summary: same('Gaps look rhythmic, but their statistics match the Cramér and Hardy–Littlewood models. Totals are predictable; the next gap is not.'),
   },
   {
+    id: 'quantum', half: 'A', title: 'Quantum reality check', verdict: 'future', status: 'live', milestone: 'FL-6', href: '/graveyard/quantum/',
+    summary: same('What has been factored on quantum hardware (15, 21, with caveats), what RSA-2048 would need on paper, and a short, sober look at post-quantum cryptography.'),
+  },
+  {
     id: 'trial', half: 'B', title: 'Trial division', verdict: 'works', status: 'live', milestone: 'FL-1', href: '/methods/trial/',
     summary: {
       kid: 'Try 2, then 3, then 5… until one divides evenly. Simple and sure, but painfully slow for big secret primes.',
@@ -117,12 +121,20 @@ const RAW: Array<Omit<LabChapter, 'code'>> = [
     summary: same('The sibling of p − 1: it works when p + 1 is smooth. Together the two cover keys that either one misses.'),
   },
   {
+    id: 'cfrac', half: 'B', title: 'CFRAC: continued fractions before the sieve', verdict: 'works', status: 'live', milestone: 'FL-6', href: '/methods/cfrac/',
+    summary: same('The continued fraction of √N hands out squares that are almost N. The method that factored F₇ in 1970 and led straight to the quadratic sieve.'),
+  },
+  {
     id: 'qs', half: 'B', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/qs/',
     summary: same('Collect smooth values of x² − N, combine them into x² ≡ y² (mod N), and take a gcd. The first sub-exponential method.'),
   },
   {
     id: 'ecm', half: 'B', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/ecm/',
     summary: same('Like p − 1, but every curve is a fresh chance for a smooth group order. Finds medium-size factors of huge numbers.'),
+  },
+  {
+    id: 'shor', half: 'B', title: 'Shor’s algorithm, simulated classically', verdict: 'works', status: 'live', milestone: 'FL-6', href: '/methods/shor/',
+    summary: same('Period finding step by step for N = 15 and 21: the table of powers, the collapse, the Fourier peaks, the continued fraction, the gcd. A simulation, and why it stops at toy size.'),
   },
   {
     id: 'scaling', half: 'B', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '/methods/scaling/',
