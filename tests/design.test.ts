@@ -74,10 +74,10 @@ describe('design tokens are shared and bundled', () => {
     expect(readFileSync('lab/src/main.ts', 'utf8')).toContain("import '../../app/src/styles.css';");
   });
   it('fonts come from the bundled OFL packages, never a font CDN (COEP-safe)', () => {
-    expect(css).toMatch(/@fontsource-variable\/fraunces/);
-    expect(css).toMatch(/@fontsource-variable\/instrument-sans/);
-    expect(css).toMatch(/@fontsource-variable\/cormorant-garamond/);
     expect(css).toMatch(/@fontsource-variable\/source-serif-4/);
+    expect(css).toMatch(/@fontsource-variable\/plus-jakarta-sans/);
+    expect(css).toMatch(/@fontsource-variable\/jetbrains-mono/);
+    expect(css).not.toMatch(/fraunces|instrument-sans|cormorant-garamond|manrope/);
     expect(css + readFileSync('app/index.html', 'utf8') + readFileSync('lab/index.html', 'utf8')).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
   });
 });

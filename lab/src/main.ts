@@ -5,7 +5,6 @@ import './lab.css';
 import { hideAll } from 'tippy.js';
 import { bootLevel } from '../../app/src/edu/levels';
 import { bootTheme, mountThemeMenu } from '../../app/src/design/theme';
-import { bootType, mountTypeMenu } from '../../app/src/design/type-preview';
 import { initTooltips, mountGlossary, mountLevelSwitch } from '../../app/src/edu/ui';
 import { CHAPTERS, HALVES, chapter, type Half } from './chapters';
 import { homePage, sectionPage } from './pages/home';
@@ -20,8 +19,6 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 bootLevel();
 bootTheme();
-bootType();
-mountTypeMenu($('type-slot'));
 mountThemeMenu($('theme-slot'));
 initTooltips();
 mountLevelSwitch($<HTMLSelectElement>('level'), (msg) => { $('announce').textContent = msg; });

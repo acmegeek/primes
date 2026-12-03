@@ -6,13 +6,12 @@
   <title>Factoring Lab: which factoring ideas work, which don’t, and how they scale</title>
   <meta name="description" content="Receipts for factoring ideas. A graveyard of prime patterns and factoring tricks that don’t work, the methods that do (trial division, Pollard’s rho and more) with live scaling charts, and weak toy keys. Pick your reading level.">
   <meta name="theme-color" content="#f7f1e6">
-  <script>/* theme + type before first paint: keep in sync with theme.ts and type-preview.ts (tests/theme.test.ts runs this) */
-  (function () { var e = document.documentElement, p = 'light', typ = 'fraunces';
-    try { p = localStorage.getItem('fl-theme'); typ = localStorage.getItem('fl-type'); } catch (_) {}
+  <script>/* theme before first paint: keep in sync with app/src/design/theme.ts (tests/theme.test.ts runs this) */
+  (function () { var e = document.documentElement, p = 'light';
+    try { p = localStorage.getItem('fl-theme'); } catch (_) {}
     if (p !== 'dark' && p !== 'system') p = 'light';
-    if (typ !== 'cormorant' && typ !== 'source') typ = 'fraunces';
     var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    e.setAttribute('data-theme', d ? 'dark' : 'light'); e.setAttribute('data-theme-pref', p); e.setAttribute('data-type', typ); e.style.colorScheme = d ? 'dark' : 'light'; })();
+    e.setAttribute('data-theme', d ? 'dark' : 'light'); e.setAttribute('data-theme-pref', p); e.style.colorScheme = d ? 'dark' : 'light'; })();
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='1' y='13' font-size='14' fill='%23c9a227' font-family='serif'%3E%CF%81%3C/text%3E%3C/svg%3E">
 </head>
@@ -34,7 +33,6 @@
       <a class="btn" href="#/glossary" data-nav="glossary">Glossary</a>
       <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
       <span id="level-hint" class="sr-only">Changes the wording of explanations and tooltips. The numbers stay the same.</span>
-      <span id="type-slot"></span>
       <span id="theme-slot"></span>
       <a class="btn ghost" href="#/about" data-nav="about">About</a>
     </nav>

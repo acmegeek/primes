@@ -82,7 +82,6 @@ async function run(size, base0, theme) {
   await contrast(page, `${name} main view`);
   if (size.width >= 761) { await page.click('#btn-more'); await contrast(page, `${name} More menu`); await page.keyboard.press('Escape'); }
   await page.click('#btn-theme'); await contrast(page, `${name} theme menu`); await page.keyboard.press('Escape');
-  await page.click('#btn-type'); await contrast(page, `${name} type menu`); await page.keyboard.press('Escape');
   if (shots === 'desktop') {
     await page.screenshot({ path: 'screenshots-local/29-no-page-scroll-pyramid.png' });
   }
@@ -250,26 +249,6 @@ for (const theme of ['light', 'dark']) {
 }
 await themeChecks();
 
-async function typeChecks() {
-  for (const typ of ['fraunces', 'cormorant', 'source']) {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    await ctx.addInitScript(({ typ, theme }) => { try { localStorage.setItem('fl-type', typ); localStorage.setItem('fl-theme', theme); } catch { /* */ } }, { typ, theme: 'light' });
-    const page = await ctx.newPage();
-    page.on('pageerror', (e) => errors.push(`type ${typ}: ${e}`));
-    await page.goto(base + '?layout=ppr&rows=50&density=76#story/3', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
-    await page.waitForSelector('#story:not([hidden]) .chapter');
-    await page.waitForTimeout(200);
-    check((await page.evaluate(() => document.documentElement.dataset.type)) === typ, `type ${typ}: story opens in the stored pairing`);
-    const face = await page.evaluate(() => getComputedStyle(document.querySelector('.chapter h3')).fontFamily);
-    const expectFace = typ === 'fraunces' ? 'Fraunces' : typ === 'cormorant' ? 'Cormorant' : 'Source Serif';
-    check(face.includes(expectFace), `type ${typ}: chapter title is in ${expectFace} (${face})`);
-    await assertNoPageScroll(page, `type ${typ} story`);
-    await contrast(page, `type ${typ} story`);
-    await ctx.close();
-  }
-}
-await typeChecks();
 await browser.close();
 if (errors.length) { console.error('Problems:\n' + errors.join('\n')); process.exit(1); }
 console.log('Layout lock checks passed.');

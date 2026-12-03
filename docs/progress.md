@@ -331,6 +331,15 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   on-screen contrast scan (`scripts/lib/contrast-scan.mjs`, used by `check:layout` and `check:lab` in both themes).
 - Tests 248 (both themes' contrast and colour-blind checks, `tests/theme.test.ts`).
 
+### 2026-12-02: type locked to Source Serif 4 + Plus Jakarta Sans (docs/10 §7)
+
+- Sam picked pairing C from the live Type preview. Source Serif 4 (headings, Story, display) + Plus Jakarta
+  Sans (UI) is now the only pairing, with JetBrains Mono kept for tabular numerals. Parchment warmth and
+  warm-tinted shadows stay.
+- The Aa Type switcher, `fl-type` persistence, the `<head>` script bits, and the unused Fraunces / Instrument
+  Sans / Cormorant / Manrope packages are removed. A leftover `fl-type` value in storage is ignored (not read
+  or cleared).
+
 ### 2026-12-02: parchment + type preview (docs/10 §7)
 
 - Temporary Type switcher (Aa, next to the theme toggle) to compare three self-hosted OFL pairings live:

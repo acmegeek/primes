@@ -45,9 +45,9 @@ are untouched** (only the chrome around the picture changed; `tests/colorblind.t
 | `--v-*` | blue, amber, teal, red, orange, grey | verdict chip text (each ≥ 4.5:1 on surface-1/2) |
 | `--hair`, `--hair-2`, `--fill*` | white at 7 / 14 / 5.5–9 % | the few lines; button and input fills |
 
-**Type scale**: micro 12 (labels, captions) · small 13 (support, buttons) · body 14 · read 15 (Story prose) ·
-lede 17 · h3 18 (Inter Tight 600) · h2 28 (Inter Tight 600, −0.02em) · hero 44 (Inter Tight 330, −0.03em).
-Story chapter titles: Newsreader 500, 26px, optical size 36. Eyebrows and rail section labels: mono 12px caps, +0.08em.
+**Type scale** (current faces and sizes are in §7; the first-pass Inter / Newsreader figures below were superseded):
+micro 12 · small 13 · body 14 · read 16 · lede 18 · h3 22 · h2 28 · hero 42 (hero-sm 34). Eyebrows and rail
+section labels: mono 12px caps, +0.08em.
 
 **Components**
 - *Buttons*: tone fill + 1px inner light, no border; primary = signal fill; ghost = text only; anything floating on
@@ -190,31 +190,29 @@ menu, WebGL background following the theme, classic stays white, first paint wit
 following the OS live, cross-page sync, hi-DPI canvas sizes, ≥ 32px touch targets, and the 2px `--focus` ring.
 Screenshots: `node scripts/design-shots.mjs <dir> [light|dark|both]` (`SHOT_DPR=2` for hi-DPI).
 
-## 7. Type preview and parchment (temporary)
+## 7. Type (Source Serif 4 + Plus Jakarta Sans) and parchment
 
 Sam's feedback on the light pass: "much better, but we should use some nicer fonts. 2 fonts, a sans and a
 serif, both more upscale and fancier but still readable. And maybe a touch of warmth/parchment, with some
-light shadows." He asked to try all three pairings live.
+light shadows." He compared three OFL pairings in a temporary Type preview (Fraunces + Instrument Sans,
+Cormorant Garamond + Manrope, Source Serif 4 + Plus Jakarta Sans) and picked **Source Serif 4 + Plus Jakarta
+Sans** ("C!").
 
-**Three OFL-licensed pairings**, self-hosted via `@fontsource-variable` (plus JetBrains Mono for tabular
-numerals). The serif is used for headings, Story prose, the Lab lede and display text; the sans is used for
-UI, labels and controls. A temporary **Type** menu (the "Aa" button next to the theme toggle) sets
-`<html data-type>` and stores the choice in `localStorage['fl-type']`, shared live on the same origin, and
-applied before first paint by the same inline `<head>` script as the theme. Default: Fraunces + Instrument Sans.
+**The pairing.** Self-hosted via `@fontsource-variable/source-serif-4` (opsz + italic),
+`@fontsource-variable/plus-jakarta-sans`, and `@fontsource-variable/jetbrains-mono` for tabular numerals.
+No font CDN (COEP-safe). The serif is used for headings, Story prose, the Lab lede and display text; the sans
+is used for UI, labels and controls. Optical size 48 on display (72 on the lab hero), 18 on prose. Scale:
+micro 12 · small 13 · body 14 · read 16 · lede 18 · h3 22 · h2 28 · hero 42 (hero-sm 34); tight / UI / read
+line-heights 1.14 / 1.4 / 1.6.
 
-| `data-type` | Serif (headings, prose, display) | Sans (UI) | Size notes |
-|---|---|---|---|
-| `fraunces` (default) | Fraunces Variable (opsz, a little SOFT/WONK) | Instrument Sans | Display opsz 48–72, prose opsz 18, read 16px |
-| `cormorant` | Cormorant Garamond Variable | Manrope | Cormorant is set larger: read 18px, h2 34, hero 52 |
-| `source` | Source Serif 4 Variable (opsz) | Plus Jakarta Sans | Read 16px, display opsz 48 |
-
-To remove the preview once a pairing is picked: delete `app/src/design/type-preview.ts`, the `#type-slot` in
-both HTML pages, the `fl-type` lines in the `<head>` script, the "TYPE PREVIEW" block in `tokens.css`, and the
-`bootType` / `mountTypeMenu` calls.
+The Type preview switcher, `localStorage['fl-type']` persistence, the `<head>` script bits, and the unused
+Fraunces / Instrument Sans / Cormorant / Manrope packages are gone. A leftover `fl-type` value already in a
+visitor's storage is ignored and is not read or cleared.
 
 **Parchment.** Light floor `#f7f1e6`, cards `#fcf8f0`, warm brown inks, gold-brown accents, shadows tinted
 `rgba(90, 55, 20, …)` instead of cool grey, and a very faint paper grain on the floor (an SVG fractal-noise
 tile at ~4% opacity; cards and the canvas stay clean). Dark is slightly warmed (`#110f0c` floor, cream inks).
 The WebGL stage, charts and tooltips follow; classic 2018 colours stay on white.
 
-Screenshots for the comparison: `SHOT_DPR=2 node scripts/design-shots.mjs <dir> type-preview`.
+Final light screenshots (DPR 2): lab home, the rho chapter, and the primes Story, under
+`/workspace/primes-ff1/type-final/`.

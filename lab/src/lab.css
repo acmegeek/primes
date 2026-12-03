@@ -26,19 +26,19 @@ a.brand-link { color: inherit; text-decoration: none; }
 .lab-main { overflow: auto; min-height: 0; min-width: 0; overscroll-behavior: contain; background: var(--floor); }
 .lab-main:focus { outline: none; }
 .lab-page { max-width: 1000px; margin: 0 auto; padding: 40px 40px 72px; animation: arrive var(--calm) var(--ease); }
-.lab-page h2 { font: var(--w-strong) var(--t-h2)/var(--lh-tight) var(--serif); letter-spacing: var(--letter-display); margin: 8px 0 12px; font-variation-settings: 'opsz' var(--serif-opsz), 'SOFT' var(--serif-soft), 'WONK' var(--serif-wonk); }
-.lab-page h3 { font: var(--w-strong) var(--t-h3)/1.25 var(--serif); letter-spacing: var(--letter-display); margin: 48px 0 8px; font-variation-settings: 'opsz' var(--serif-opsz), 'SOFT' var(--serif-soft); }
+.lab-page h2 { font: var(--w-strong) var(--t-h2)/var(--lh-tight) var(--serif); letter-spacing: var(--letter-display); margin: 8px 0 12px; font-variation-settings: 'opsz' var(--serif-opsz); }
+.lab-page h3 { font: var(--w-strong) var(--t-h3)/1.25 var(--serif); letter-spacing: var(--letter-display); margin: 48px 0 8px; font-variation-settings: 'opsz' var(--serif-opsz); }
 .lab-page p { line-height: var(--lh-read); }
-.lab-page > p, .lab-page > div > p, .lab-page section > p, .ethics { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz-text), 'SOFT' var(--serif-soft); }
+.lab-page > p, .lab-page > div > p, .lab-page section > p, .ethics { font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz-text); }
 .lab-page > p, .lab-page > div > p, .lab-page section > p { max-width: 70ch; }
 .lab-page a:not(.btn):not(.ch-card) { color: var(--gold-ink); text-underline-offset: .18em; text-decoration-thickness: 1px; }
-.lede { font-size: var(--t-lede); line-height: var(--lh-read); color: var(--ink-1); max-width: 62ch; font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz-text), 'SOFT' var(--serif-soft); }
+.lede { font-size: var(--t-lede); line-height: var(--lh-read); color: var(--ink-1); max-width: 62ch; font-family: var(--serif); font-variation-settings: 'opsz' var(--serif-opsz-text); }
 .eyebrow { color: var(--ink-3); }
 
 /* home: hero with an engraved figure */
 .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; padding: 8px 0; }
-.hero h2 { font: 450 var(--t-hero)/1.06 var(--serif); letter-spacing: var(--letter-display); margin: 8px 0 16px; font-variation-settings: 'opsz' 72, 'SOFT' var(--serif-soft), 'WONK' var(--serif-wonk); }
-.hero h2 em { font: 500 1.04em/1 var(--serif); font-style: italic; letter-spacing: -.01em; color: var(--gold-ink); font-variation-settings: 'opsz' 72, 'SOFT' 60; }
+.hero h2 { font: 450 var(--t-hero)/1.06 var(--serif); letter-spacing: var(--letter-display); margin: 8px 0 16px; font-variation-settings: 'opsz' 72; }
+.hero h2 em { font: 500 1.04em/1 var(--serif); font-style: italic; letter-spacing: -.01em; color: var(--gold-ink); font-variation-settings: 'opsz' 72; }
 .hero-fig { margin: 0; }
 .hero-fig svg { width: 100%; height: auto; display: block; }
 .hero-fig figcaption { margin-top: 8px; font-size: var(--t-micro); color: var(--ink-3); line-height: var(--lh-ui); }
@@ -64,7 +64,7 @@ a.ch-card:hover { background: var(--surface-2); border-color: var(--hair-2); tra
 a.ch-card.live:hover { border-color: var(--gold-line); }
 .ch-card .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ch-card .code { font: var(--w-ui) var(--t-micro) var(--mono); color: var(--ink-3); }
-.ch-card h4 { margin: 0; font: var(--w-strong) 17px/1.25 var(--serif); letter-spacing: var(--letter-display); font-variation-settings: 'opsz' var(--serif-opsz), 'SOFT' var(--serif-soft); }
+.ch-card h4 { margin: 0; font: var(--w-strong) 17px/1.25 var(--serif); letter-spacing: var(--letter-display); font-variation-settings: 'opsz' var(--serif-opsz); }
 .ch-card p { margin: 0; font-size: var(--t-small); color: var(--ink-2); line-height: 1.5; }
 .ch-card .verdict-row { margin-top: auto; padding-top: 4px; }
 .ch-card.planned { background: transparent; border-style: dashed; border-color: var(--hair-2); box-shadow: none; }
