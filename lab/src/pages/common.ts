@@ -10,8 +10,8 @@ export const verdictChip = (v: LabChapter['verdict']) =>
 
 export function card(c: LabChapter): string {
   const inner = `<div class="row"><span class="code">${c.code}</span>
-      <span class="chip-status ${c.status}">${c.status === 'live' ? 'Live' : `Coming in ${c.milestone}`}</span></div>
-    <h4>${c.title}</h4>${lv(c.summary)}<div>${verdictChip(c.verdict)}</div>`;
+      <span class="chip-status ${c.status}">${c.status === 'live' ? 'Live' : `Planned · ${c.milestone}`}</span></div>
+    <h4>${c.title}</h4>${lv(c.summary)}<div class="verdict-row">${verdictChip(c.verdict)}</div>`;
   return `<a class="ch-card ${c.status}" href="${hrefOf(c)}" data-chapter="${c.id}">${inner}</a>`;
 }
 

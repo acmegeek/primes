@@ -28,6 +28,7 @@ export function trialPage(): string {
     <div class="panel-box">
       <div class="controls-row"><button class="btn" type="button" id="trial-new">New toy number</button></div>
       <div class="facts" id="trial-facts"></div>
+      <p class="fig-cap"><span class="fig-no">Fig. B1.1</span>Every candidate divisor up to just past p</p>
       <div class="cand-grid" id="trial-grid" aria-label="Candidate divisors"></div>
       <p class="cand-key no-terms"><span><i class="cand wheel-skip">4</i> skipped by the 6k ± 1 wheel</span><span><i class="cand tried">5</i> tried, no luck</span><span><i class="cand hit">p</i> divides N</span><span><i class="cand">·</i> never reached</span></p>
     </div>
@@ -39,6 +40,7 @@ export function trialPage(): string {
       pro: 'Empirical exponent from OLS on log(divisions) vs log p; the rho series is the same race shown in B2.',
     })}
     <div class="progress-line" id="race-progress"><div></div></div>
+    <p class="fig-cap"><span class="fig-no">Fig. B1.2</span>Divisions needed as the smallest factor grows</p>
     <div id="trial-chart"></div>
     <section class="receipt" aria-label="Receipt" id="trial-receipt"><p class="hint">Running the race…</p></section>
     <h3>Try your own number</h3>

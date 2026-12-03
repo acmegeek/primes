@@ -305,3 +305,16 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   `check:topbar`, `check:lab`. `check:explainer` is stale since the Origins chapter was added (it assumes
   chapter 1 is first) and was not touched.
 - **Next (FL-2):** Pollard p − 1 and the smooth-number weak keys.
+
+### 2026-12-02: design language + UXCalibur pass (docs/10-design-language.md)
+
+- Shared tokens in `app/src/design/tokens.css` (palette, three AA inks, teal/gold signals, blue focus ring, type
+  scale, 4px spacing, two motion speeds), loaded by both the primes app and Factoring Lab. Bundled OFL fonts
+  (Inter, Inter Tight, Newsreader, JetBrains Mono) from `@fontsource-variable`. Inspired by Mnemos’s design notes;
+  nothing copied from it.
+- Lab: new hero with an engraved ρ figure and tally plate, tonal chapter cards, figure captions, chapter rail
+  drawer on phones. Primes app: tonal buttons and inputs, dark tooltips, serif Story titles, quieter receipts,
+  inline Run buttons on Lab cards, solid controls over the picture, mark beside the actions on phones, inspector
+  steps aside while the Story is open at 1101–1599px. The canvas colour modes (classic 2018 included) are unchanged.
+- UXCalibur findings and fixes: 14, in docs/10 §3. Tests 138 (46 new contrast pairs + token checks).
+  `check:lab` gained phone and keyboard passes. Before/after: `scripts/design-shots.mjs`.

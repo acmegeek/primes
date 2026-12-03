@@ -114,6 +114,42 @@ check(!!(await page.$('#glossary-pollard-rho')), 'glossary has the new Pollard r
 await page.goto(base + '#/about');
 check(/Gibney/.test(await page.textContent('#page')), 'about credits the 2018 original');
 
+// 6b. phone: one-row top bar, the rail is a drawer behind "Chapters" (keyboard: Escape closes, focus returns)
+{
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await phone.goto(base + '#/methods/rho');
+  await phone.waitForSelector('#page h2');
+  const bar = await phone.$eval('.topbar', (e) => e.getBoundingClientRect().height);
+  check(bar < 64, `phone: lab top bar is one row (${Math.round(bar)}px)`);
+  check(await phone.isVisible('#rail-toggle') && !(await phone.isVisible('#rail a')), 'phone: rail hidden behind Chapters');
+  await phone.tap('#rail-toggle');
+  await phone.waitForTimeout(500);
+  check(await phone.isVisible('#rail a[data-route="/methods/trial"]'), 'phone: Chapters opens the rail');
+  if (shotDir) await phone.screenshot({ path: join(shotDir, '08-phone-rail.png') });
+  await phone.keyboard.press('Escape');
+  await phone.waitForTimeout(500);
+  check(await phone.evaluate(() => document.activeElement?.id === 'rail-toggle' && !document.body.classList.contains('rail-open')), 'phone: Escape closes the rail and returns focus');
+  await phone.tap('#rail-toggle'); await phone.waitForTimeout(450);
+  await phone.tap('#rail a[data-route="/methods/trial"]');
+  await phone.waitForSelector('#trial-page');
+  check(!(await phone.evaluate(() => document.body.classList.contains('rail-open'))), 'phone: choosing a chapter navigates and closes the rail');
+  const small = await phone.$$eval('.topbar .btn, .topbar select, #rail-toggle', (els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 32 || r.width < 32).length);
+  check(small === 0, 'phone: top bar targets are at least 32px');
+  await phone.close();
+}
+// keyboard: the skip link is first in tab order and lands on the main region
+{
+  const kb = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await kb.goto(base);
+  await kb.waitForSelector('#page .hero');
+  await kb.keyboard.press('Tab');
+  check(await kb.evaluate(() => document.activeElement?.classList.contains('skip')), 'keyboard: first Tab reaches "Skip to content"');
+  await kb.keyboard.press('Tab');
+  const ring = await kb.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+  check(ring !== 'none', `keyboard: focused control shows a ring (${ring})`);
+  await kb.close();
+}
+
 // 7. the primes explainer as a chapter
 await page.goto(base + 'primes/?layout=ppr&rows=50&density=76');
 await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });

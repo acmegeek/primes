@@ -37,7 +37,7 @@ export function rhoPage(): string {
       </div>
       <div class="facts" id="rho-facts"></div>
       <div class="rho-wrap">
-        <div><div id="rho-svg"></div>
+        <div><p class="fig-cap" style="margin-top:0"><span class="fig-no">Fig. B2.1</span>The walk x ↦ x² + c, seen mod the hidden prime p</p><div id="rho-svg"></div>
           <p class="key"><span class="k-tort">tortoise x_k</span><span class="k-hare">hare x_2k</span><span class="k-cyc">the cycle</span></p></div>
         <div>
           <div class="steps-scroll"><table class="steps-table" id="rho-table"></table></div>
@@ -53,6 +53,7 @@ export function rhoPage(): string {
       pro: 'Seeded toy semiprimes, 10 per size, p from 2⁸ to 2³⁰; OLS on log–log gives the empirical exponents for trial division (≈1) and Floyd-rho (≈½).',
     })}
     <div class="progress-line" id="race-progress"><div></div></div>
+    <p class="fig-cap"><span class="fig-no">Fig. B2.2</span>Work against the size of the hidden prime: trial division and rho, same numbers</p>
     <div id="rho-chart"></div>
     <section class="receipt" aria-label="Receipt" id="rho-receipt"><p class="hint">Running the race…</p></section>
     <h3>Try your own number</h3>

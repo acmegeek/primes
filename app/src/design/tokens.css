@@ -1,0 +1,61 @@
+/* Design tokens shared by the primes app (app/) and Factoring Lab (lab/). See docs/10-design-language.md.
+   "Instrument plate": a near-black floor, neutral surfaces told apart by tone (not lines), three inks that all
+   pass WCAG AA for small text on every surface (tests/design.test.ts checks this), one signal colour per site
+   (teal for primes, gold for the lab), mono only for numbers read off an instrument.
+   Fonts are the OFL-licensed @fontsource-variable packages, bundled so the page asks nothing of the network
+   (and stays valid under COEP: require-corp). */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  /* surfaces, darkest to lightest */
+  --floor: #0b0c0f;
+  --surface-1: #111318;
+  --surface-2: #171a20;
+  --surface-3: #1f232a;
+  --surface-4: #2a2f38;
+  /* inks */
+  --ink-1: #eceef1;
+  --ink-2: #b4b9c2;
+  --ink-3: #9198a3;
+  /* tonal lines and fills (used sparingly: structure comes from space and tone) */
+  --hair: rgba(255, 255, 255, .07);
+  --hair-2: rgba(255, 255, 255, .14);
+  --fill: rgba(255, 255, 255, .055);
+  --fill-hover: rgba(255, 255, 255, .09);
+  --fill-press: rgba(255, 255, 255, .04);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, .05);
+  /* signals */
+  --teal: #2bb3a8;        /* primes: primary action, the explainer's voice */
+  --teal-ink: #7fe0d6;    /* teal as text/links on dark surfaces */
+  --teal-on: #04201e;     /* text on a teal fill */
+  --gold: #d8b043;        /* Factoring Lab */
+  --gold-ink: #f2d47d;
+  --gold-on: #1b1503;
+  --danger: #ff7b7b;
+  --focus: #8ab4ff;       /* one keyboard ring everywhere, distinct from both signals */
+  /* verdict hues (text on dark; each AA on --surface-1) */
+  --v-blue: #8ccaff; --v-amber: #f4c25a; --v-teal: #8ff0e5; --v-red: #ffadad; --v-orange: #ffc387; --v-grey: #c6ccd5;
+  /* type */
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --serif: "Newsreader Variable", Newsreader, Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --t-micro: 12px; --t-small: 13px; --t-body: 14px; --t-read: 15px; --t-lede: 17px;
+  --t-h3: 18px; --t-h2: 28px; --t-hero: 44px;
+  /* space: a 4px rhythm */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  /* shape */
+  --r-s: 8px; --r: 12px; --r-l: 16px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 18px 48px rgba(0, 0, 0, .55);
+  /* motion: quick for feedback, calm for things arriving; both vanish under prefers-reduced-motion */
+  --quick: .16s; --calm: .42s; --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: dark;
+}
+
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

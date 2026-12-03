@@ -76,6 +76,19 @@ function route() {
   void r.mount?.();
 }
 
+// narrow screens: the rail is a drawer behind "Chapters"
+const railToggle = $('rail-toggle');
+const setRail = (open: boolean, focusBack = false) => {
+  document.body.classList.toggle('rail-open', open);
+  railToggle.setAttribute('aria-expanded', String(open));
+  if (open) $('rail').querySelector<HTMLElement>('a.on, a')?.focus();
+  else if (focusBack) railToggle.focus();
+};
+railToggle.addEventListener('click', () => setRail(!document.body.classList.contains('rail-open')));
+$('rail-scrim').addEventListener('click', () => setRail(false, true));
+$('rail').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setRail(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('rail-open')) setRail(false, true); });
+
 window.addEventListener('hashchange', route);
 route();
 
