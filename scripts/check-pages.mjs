@@ -55,6 +55,12 @@ await page.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
 await page.waitForTimeout(300);
 check(await page.title(), `title: ${await page.title()}`);
 check((await page.title()).includes('Parallax Primes'), 'new app is at the site root (not a redirect to legacy)');
+{
+  const html = await (await fetch(base)).text();
+  check(html.includes('https://acmegeek.github.io/primes/og.png') && html.includes('name="twitter:card" content="summary_large_image"') && html.includes('rel="canonical" href="https://acmegeek.github.io/primes/"'), 'GitHub Pages home has Open Graph, a large Twitter card, and a canonical URL for this site');
+  const og = await fetch(new URL('og.png', base));
+  check(og.status === 200, `GET /primes/og.png is 200 (got ${og.status})`);
+}
 const engine = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
 check(/Rust\/WASM|wasm/i.test(engine), `engine in use: ${engine.slice(0, 160)}`);
 check(await page.isVisible('#btn-story'), 'Story control is visible');

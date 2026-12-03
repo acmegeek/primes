@@ -3,6 +3,7 @@
  *  Also writes /primes/ (a redirect to the chapter that keeps ?query and #hash) and the untouched 2018 page
  *  at /primes/legacy/. scripts/build-lab.mjs adds 404.html. */
 import type { Plugin } from 'vite';
+import { LAB_PRIMES, retargetSocial, socialHead } from './scripts/lib/social-meta.ts';
 import { defineConfig } from 'vite';
 import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -15,11 +16,11 @@ export const CHAPTER_URL = '/chapters/primes/';
 /** /primes/ used to be the explainer; it now forwards to the chapter, keeping ?layout=…&rows=… and #story/3. */
 export const REDIRECT_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Primes and patterns · Factoring Lab</title>
+<title>Prime spirals and “new patterns” · Factoring Lab</title>
 <meta name="robots" content="noindex">
-<link rel="canonical" href="${CHAPTER_URL}">
-<script>location.replace(${JSON.stringify(CHAPTER_URL)} + location.search + location.hash);</script>
 <meta http-equiv="refresh" content="0; url=${CHAPTER_URL}">
+${socialHead(LAB_PRIMES)}
+<script>location.replace(${JSON.stringify(CHAPTER_URL)} + location.search + location.hash);</script>
 </head><body><p>This page moved to <a href="${CHAPTER_URL}">${CHAPTER_URL}</a>.</p></body></html>
 `;
 
@@ -47,7 +48,7 @@ function primesPaths(): Plugin {
       cpSync(legacyDir, join(outDir, 'primes', 'legacy'), { recursive: true });
       writeFileSync(join(outDir, 'primes', 'index.html'), REDIRECT_HTML);
       mkdirSync(join(outDir, 'chapters', 'primes'), { recursive: true });
-      writeFileSync(join(outDir, 'chapters', 'primes', 'index.html'), readFileSync(join(outDir, 'index.html')));
+      writeFileSync(join(outDir, 'chapters', 'primes', 'index.html'), retargetSocial(readFileSync(join(outDir, 'index.html'), 'utf8'), LAB_PRIMES));
     },
   };
 }

@@ -29,7 +29,8 @@
     "bench": "tsx scripts/bench.mts",
     "cli": "node scripts/cli.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "check:spelling": "node scripts/check-us-spelling.mjs"
+    "check:spelling": "node scripts/check-us-spelling.mjs",
+    "make:og": "node scripts/make-og.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

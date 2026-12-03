@@ -58,15 +58,51 @@ for (const [path, isolated] of [['', true], ['chapters/primes/', true], ['primes
 }
 check((await fetch(base + 'no/such/page')).status === 404, 'unknown path is a 404 (404-page handling)');
 check(/location\.replace\("\/chapters\/primes\/" \+ location\.search \+ location\.hash\)/.test(await (await fetch(base + 'primes/')).text()), '/primes/ is a redirect stub to /chapters/primes/ that keeps ?query and #hash');
+{
+  const hsts = ((await fetch(base)).headers.get('strict-transport-security') || '').trim();
+  check(/^max-age=31536000$/.test(hsts), `HSTS is max-age=31536000 without preload or includeSubDomains (${hsts || 'missing'})`);
+}
+const pngSize = (buf) => buf[0] === 0x89 && buf[1] === 0x50 ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null;
+const checkSocial = async (path, { url, image, ogTitle }) => {
+  const html = await (await fetch(base + path)).text();
+  const label = path || 'home';
+  check(html.includes(`<link rel="canonical" href="${url}">`), `/${label} has canonical ${url}`);
+  check(html.includes(`property="og:url" content="${url}"`), `/${label} og:url is ${url}`);
+  check(html.includes(`property="og:image" content="${image}"`) && html.includes('og:image:width" content="1200"') && html.includes('og:image:height" content="630"'), `/${label} has a 1200×630 og:image`);
+  check(html.includes(`property="og:title" content="${ogTitle}"`) && html.includes('name="twitter:card" content="summary_large_image"'), `/${label} has og:title and a large Twitter card`);
+  check(/rel="icon"[^>]+favicon\.ico/.test(html) && /rel="icon"[^>]+favicon\.svg/.test(html) && html.includes('apple-touch-icon'), `/${label} links favicon.ico, favicon.svg and apple-touch-icon`);
+};
+await checkSocial('', { url: 'https://factoringlab.dev/', image: 'https://factoringlab.dev/og.png', ogTitle: 'Factoring Lab' });
+await checkSocial('chapters/primes/', { url: 'https://factoringlab.dev/chapters/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
+await checkSocial('primes/', { url: 'https://factoringlab.dev/chapters/primes/', image: 'https://factoringlab.dev/og-primes.png', ogTitle: 'Prime spirals and “new patterns”' });
+for (const [asset, typ] of [['og.png', 'image/png'], ['og-primes.png', 'image/png'], ['favicon.ico', 'image/'], ['favicon.svg', 'image/svg+xml'], ['apple-touch-icon.png', 'image/png']]) {
+  const r = await fetch(base + asset);
+  const ct = (r.headers.get('content-type') || '').toLowerCase();
+  check(r.status === 200 && ct.includes(typ.endsWith('/') ? typ.slice(0, -1) : typ), `GET /${asset} is 200 ${typ} (got ${r.status} ${ct || 'no type'})`);
+}
+{
+  const buf = Buffer.from(await (await fetch(base + 'og.png')).arrayBuffer());
+  const s = pngSize(buf);
+  check(!!s && s.w === 1200 && s.h === 630, `og.png is a 1200×630 PNG (${s ? `${s.w}×${s.h}` : 'not a PNG'})`);
+  const buf2 = Buffer.from(await (await fetch(base + 'og-primes.png')).arrayBuffer());
+  const s2 = pngSize(buf2);
+  check(!!s2 && s2.w === 1200 && s2.h === 630, `og-primes.png is a 1200×630 PNG (${s2 ? `${s2.w}×${s2.h}` : 'not a PNG'})`);
+}
 
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const consoleErrors = [];
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`); });
 page.on('pageerror', (e) => consoleErrors.push(`${page.url()}: ${e.message}`));
-// Privacy: everything runs in the browser, so every request must go to the site itself (the archived 2018 page's CDN jQuery excepted).
+// Privacy: the lab's own code stays on-origin. Allowed off-site: the archived 2018 page's CDN jQuery,
+// and Cloudflare Web Analytics (host-injected: static.cloudflareinsights.com / cloudflareinsights.com).
 const offsite = [];
-page.on('request', (req) => { const u = new URL(req.url()); if (!/^https?:$/.test(u.protocol) || u.host === new URL(base).host) return; let from = ''; try { from = req.frame()?.url() ?? ''; } catch { /* worker */ } if (!(u.host === 'code.jquery.com' && /\/primes\/legacy\//.test(from))) offsite.push(req.url()); });
+const allowedOffsite = (u, from) =>
+  (u.hostname === 'code.jquery.com' && /\/primes\/legacy\//.test(from))
+  || u.hostname === 'static.cloudflareinsights.com'
+  || u.hostname === 'cloudflareinsights.com'
+  || u.hostname.endsWith('.cloudflareinsights.com');
+page.on('request', (req) => { const u = new URL(req.url()); if (!/^https?:$/.test(u.protocol) || u.host === new URL(base).host) return; let from = ''; try { from = req.frame()?.url() ?? ''; } catch { /* worker */ } if (!allowedOffsite(u, from)) offsite.push(req.url()); });
 const shot = async (name) => { if (shotDir) await page.screenshot({ path: join(shotDir, `${name}.png`) }); };
 const noPageScroll = async (what) => check(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${what}: the page itself does not scroll`);
 
@@ -488,10 +524,19 @@ for (const hash of ['#/methods/rho', '#/methods/qs']) {
   await checkChapterAside(page, base, 1920, check, hash, 900);
 }
 
-check(offsite.length === 0, `privacy: no request leaves the site (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin'})`);
+await page.goto(base + 'no/such/page');
+await page.waitForSelector('article.lab-page h2', { timeout: 15000 });
+check(/Not found/i.test(await page.textContent('#page')), 'unknown path shows the Not found article');
+check(offsite.length === 0, `privacy: no unexpected off-site request (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin or allowed'})`);
 await page.goto(base + '#/about'); await page.waitForSelector('#privacy');
-check(/runs entirely in your browser/i.test(await page.textContent('#lab-foot')) && /no server-side processing/i.test(await page.textContent('#page')), 'privacy note in the Lab footer and on About');
-check(consoleErrors.filter((e) => !/legacy|jquery|favicon|\/primes\/old\/path/i.test(e)).length === 0, `no console errors (${consoleErrors.join(' | ') || 'none'})`);
+{
+  const foot = await page.textContent('#lab-foot');
+  const about = await page.textContent('#page');
+  check(/computed on your device/i.test(foot) && /Cloudflare Web Analytics/i.test(foot)
+    && /Cloudflare Web Analytics/i.test(about) && /own code adds no/i.test(about) && /never leave your browser/i.test(about),
+    'privacy note in the Lab footer and on About discloses Cloudflare Web Analytics');
+}
+check(consoleErrors.filter((e) => !/legacy|jquery|favicon|\/primes\/old\/path|no\/such\/page/i.test(e)).length === 0, `no console errors (${consoleErrors.join(' | ') || 'none'})`);
 await browser.close();
 if (errors.length) { console.error('\nFAILED:\n - ' + errors.join('\n - ')); process.exit(1); }
 console.log('\nFactoring Lab checks passed.');

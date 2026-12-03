@@ -39,6 +39,7 @@ primes (Heninger et al., 2012). The standard reference for all of them is Cranda
 | `pnpm build` | type-check, then build to `dist/` (includes `dist/legacy/`) |
 | `pnpm preview` | serve the production build at http://localhost:5179/primes/ |
 | `pnpm check:spelling` | fail if user-facing text or docs still use UK spelling (color, defense, analyze, …) |
+| `pnpm make:og` | regenerate the Open Graph images and favicons (`lab/public/og.png`, `og-primes.png`, icons; `app/public/og.png` and icons) |
 | `pnpm check:links` | optional: every Further reading link in `lab/src/references.ts` still answers (skips offline) |
 | `pnpm check:pages` | production-build check: serve `dist/` under `/primes/` and smoke-test WASM, Lab, and legacy |
 | `pnpm serve:pages` | serve `dist/` at http://127.0.0.1:4173/primes/ (run `pnpm build` first) |

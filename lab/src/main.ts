@@ -80,13 +80,26 @@ function resolve(path: string): Route {
 }
 
 /** Where we are: /chapters/primes/ (its own hash is the explainer's: #story/3, #lab…) or a #/ route on /. */
+function stripIndex(pathname: string): string {
+  let p = pathname.replace(/\/+$/, '');
+  if (p.endsWith('/index.html')) p = p.slice(0, -'/index.html'.length);
+  else if (p.endsWith('/index')) p = p.slice(0, -'/index'.length);
+  return p;
+}
+
 function currentPath(): string {
-  const p = location.pathname.replace(/\/+$/, '');
   // an old /primes/… address that reached the 404 page: the explainer is chapter A1 now
-  if (/^\/primes(\/|$)/.test(location.pathname) && !location.pathname.startsWith('/primes/legacy')) history.replaceState(null, '', PRIMES_URL + location.search + location.hash);
+  if (/^\/primes(\/|$)/.test(location.pathname) && !location.pathname.startsWith('/primes/legacy')) {
+    history.replaceState(null, '', PRIMES_URL + location.search + location.hash);
+  }
   // a #/ link followed from a chapter path: the lab's hash routes live on /
-  if (p && location.hash.startsWith('#/')) history.replaceState(null, '', '/' + location.hash);
-  if (location.pathname.replace(/\/+$/, '') === PRIMES_ROUTE) return PRIMES_ROUTE;
+  if (stripIndex(location.pathname) && location.hash.startsWith('#/')) {
+    history.replaceState(null, '', '/' + location.hash);
+  }
+  const p = stripIndex(location.pathname);
+  if (p === PRIMES_ROUTE) return PRIMES_ROUTE;
+  // an unknown path served as 404.html: show the Not found article, not the home page
+  if (p) return p;
   return (location.hash.replace(/^#/, '') || '/').replace(/\/+$/, '') || '/';
 }
 

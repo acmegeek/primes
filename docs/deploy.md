@@ -90,7 +90,7 @@ same repo: a static-assets-only Cloudflare Worker named `factoringlab`. `dist-la
 | `/chapters/primes/` | chapter A1: the same primes explainer, mounted inside the lab (rail + top bar kept). Its own `?layout=…` and `#story/3`, `#lab`, `#refs` deep links work as on Pages |
 | `/primes/` | a small redirect page to `/chapters/primes/` that keeps `?query` and `#hash` (old links keep working) |
 | `/primes/legacy/` | the untouched 2018 page |
-| `/404.html` | the lab shell; an old `/primes/…` path that lands here forwards to the chapter |
+| `/404.html` | the lab shell with `noindex`; unknown paths return HTTP 404 and show a Not found article. An old `/primes/…` path that lands here still forwards to the chapter |
 
 See `docs/09-factoring-lab-spec.md`.
 
@@ -105,7 +105,8 @@ pnpm preview:lab        # or just serve it by hand at http://127.0.0.1:8787
 ```
 
 `wrangler dev` runs the Workers asset server locally, so the `_headers` rules (COOP/COEP on everything
-except `/primes/legacy/`, which loads jQuery from a CDN) and the 404 page behave as they will on Cloudflare.
+except `/primes/legacy/`, which loads jQuery from a CDN; plus `Strict-Transport-Security: max-age=31536000`,
+with no `includeSubDomains` and no `preload`) and the 404 page behave as they will on Cloudflare.
 
 ## Go live (you run these; nothing here deploys by itself)
 

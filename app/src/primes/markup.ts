@@ -52,7 +52,7 @@ export function bodyHtml(o: MarkupOptions): string {
   return `  <p class="credits-bar">Original JavaScript version by <a href="http://www.gibney.de/parallax_primes" target="_blank" rel="noopener noreferrer">Marek Gibney</a>
     · Shaun Gilchrist and Nova Spivack have discovered an interesting way to look at prime numbers <a href="http://www.novaspivack.com/science/we-have-discovered-a-new-pattern-in-the-prime-numbers-parallax-compression" target="_blank" rel="noopener noreferrer">here</a>.
     · <button type="button" class="linkish" id="credits-more">About this picture</button>
-    · <span class="privacy-note">Runs entirely in your browser; nothing goes to a server.</span></p>
+    · <span class="privacy-note">Every number is computed in your browser.</span></p>
 
   <main class="layout">
     <aside class="panel controls" aria-label="View settings">

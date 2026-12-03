@@ -30,6 +30,23 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: Open Graph, favicons, 404, analytics disclosure, HSTS
+
+- Social cards: `scripts/make-og.mjs` renders 1200×630 parchment images (Source Serif 4 + Plus Jakarta Sans,
+  the ρ mark and a Pollard's-rho walk for the lab; the triangle and a prime spiral for the primes chapter and
+  the GitHub Pages app). PNGs live in `lab/public/og.png`, `lab/public/og-primes.png`, and `app/public/og.png`.
+  Home, `/chapters/primes/`, and `/primes/` (the redirect) carry canonical + Open Graph + Twitter
+  `summary_large_image` tags; the GitHub Pages app has its own, pointing at `https://acmegeek.github.io/primes/`.
+- Favicons: multi-size `favicon.ico` (16/32/48) from the ρ (lab) or triangle (Pages), plus `favicon.svg` and a
+  180px `apple-touch-icon.png`.
+- Unknown paths like `/oops` still return HTTP 404 (Cloudflare `404-page` handling) but the shell now shows
+  the Not found article instead of the home page. Old `/primes/…` addresses still rewrite to the chapter.
+  `404.html` is `noindex`.
+- Privacy: About and the footer disclose Cloudflare Web Analytics (cookieless, host-injected). The lab's own
+  code still adds no tracking, and computations stay in the browser. `check-lab` allows
+  `static.cloudflareinsights.com` / `cloudflareinsights.com`.
+- `_headers` adds `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`, no `preload`).
+
 ### 2026-12-02: `pnpm ship` for the Factoring Lab deploy
 
 - Matches the other projects: `pnpm ship` builds `dist-lab/` and runs `wrangler deploy`. `pnpm deploy:lab` is kept as an alias.

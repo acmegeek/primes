@@ -12,10 +12,11 @@ export function aboutPage(): string {
       pro: 'Pre-registered protocol per chapter, baseline plus positive control with stated power, seeded client-side WASM recomputation. Finite-range experiments are evidence, not proofs.',
     })}
     ${ETHICS}
-    <h3 id="privacy">Privacy: it all runs in your browser</h3>
+    <h3 id="privacy">Privacy: the math runs in your browser</h3>
     <p class="no-terms">Every chapter computes on your own device, in JavaScript and in Rust compiled to WebAssembly, some of it in Web Workers.
-      There are no accounts, no uploads and no server-side processing: the host only serves the site’s static files, and the site’s own code adds no analytics, cookies or tracking scripts.
-      The fonts (Source Serif 4, Plus Jakarta Sans and JetBrains Mono) are bundled with the site rather than loaded from Google Fonts or another CDN,.
+      There are no accounts and no uploads: the numbers you try never leave your browser, and the site’s own code adds no analytics, cookies or tracking scripts.
+      The host, Cloudflare, injects a cookieless, privacy-focused page-view counter (Cloudflare Web Analytics) so we can see how many people open the site. It is not added by the lab’s own code, and it does not receive the numbers you factor.
+      The fonts (Source Serif 4, Plus Jakarta Sans and JetBrains Mono) are bundled with the site rather than loaded from Google Fonts or another CDN.
       Two preferences stay in your browser’s local storage: the theme (<code>fl-theme</code>) and the reading level (<code>ppr.level</code>).
       As with any website, the host sees the ordinary request for each file it serves.
       Links to Wikipedia, MathWorld and the papers open those sites only when you click them.

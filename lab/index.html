@@ -13,7 +13,25 @@
     var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     e.setAttribute('data-theme', d ? 'dark' : 'light'); e.setAttribute('data-theme-pref', p); e.style.colorScheme = d ? 'dark' : 'light'; })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='1' y='13' font-size='14' fill='%23c9a227' font-family='serif'%3E%CF%81%3C/text%3E%3C/svg%3E">
+  <!-- social-meta -->
+  <link rel="canonical" href="https://factoringlab.dev/">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Factoring Lab">
+  <meta property="og:title" content="Factoring Lab">
+  <meta property="og:description" content="Receipts for factoring ideas: which work, which don’t, and how fast they stop working.">
+  <meta property="og:url" content="https://factoringlab.dev/">
+  <meta property="og:image" content="https://factoringlab.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Factoring Lab — Receipts for factoring ideas: which work, which don’t, and how fast they stop working.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Factoring Lab">
+  <meta name="twitter:description" content="Receipts for factoring ideas: which work, which don’t, and how fast they stop working.">
+  <meta name="twitter:image" content="https://factoringlab.dev/og.png">
+  <!-- /social-meta -->
 </head>
 <body class="lab">
   <a class="skip" href="#lab-main">Skip to content</a>
@@ -48,7 +66,7 @@
         <h2 id="lab-glossary-title">Glossary</h2>
         <div id="lab-glossary-body"></div>
       </section>
-      <footer class="lab-foot" id="lab-foot"><p>Runs entirely in your browser: every number is computed on your device. No accounts, no uploads, nothing stored or processed on a server. <a href="#/about">Privacy details</a></p></footer>
+      <footer class="lab-foot" id="lab-foot"><p>Every number is computed on your device. No accounts, no uploads. The host counts page views with Cloudflare Web Analytics (no cookies). <a href="#/about">Privacy details</a></p></footer>
     </main>
   </div>
   <p id="announce" class="sr-only" aria-live="polite"></p>
