@@ -86,7 +86,7 @@ export async function mountBatchGcd() {
     setProgress('batch-gcd', (i + 1) / sizes.length); await tick();
     if (!alive('batch-gcd-page')) return;
   }
-  const sb = logSlope(tb), sp = logSlope(tpw.slice(1));
+  const sb = logSlope(tb.slice(2)), sp = logSlope(tpw.slice(2));
   const pw1600 = tpw.at(-1)!.y * (1600 * 1599) / (800 * 799);
   xyChart(pg('batch-gcd-chart'), [
     { name: 'every pair', color: 'var(--orange, #c2500a)', points: tpw, kind: 'dots' },
