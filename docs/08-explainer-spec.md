@@ -80,7 +80,7 @@ me** (sets the main picture), a receipt (numbers from our runs, with a verdict b
 live** (opens that Lab card and runs it).
 
 1. **The pattern:** the classic 300 × 100 triangle. Blank cells, rays, a near-mirror.
-2. **It's divisibility:** colour the blanks by their factor. The gcd rule explains every blank cell
+2. **It's divisibility:** color the blanks by their factor. The gcd rule explains every blank cell
    but a few "chance zeros". Fractal dimension of the blanks 1.953, the same as a pure gcd mask.
    *Verdict: just divisibility.*
 3. **The mirror, and the fake-primes test:** r ↔ y − r. Random "fake primes" with the same sieve keep the
@@ -130,10 +130,10 @@ Navigation: Previous/Next, chapter dots, ← → keys, URL `#story/3`. Esc close
     flip placement.
 - **Hone:**
   - Every term button has an accessible name and `aria-describedby` while open.
-  - The level switch is a labelled `<select>` and announces its change.
+  - The level switch is a labeled `<select>` and announces its change.
   - External links are marked.
   - Focus returns to the opener when a sheet closes.
-  - Colour is never the only cue (the badges have text).
+  - Color is never the only cue (the badges have text).
 - **Evidence rule:** predicted learning gains are not claimed. The checks are headless: every chapter
   renders at every level, every term resolves, there are no page errors, and the tooltip opens with
   links.

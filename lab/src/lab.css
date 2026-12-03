@@ -216,12 +216,10 @@ body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; 
   .ch-toc { display: block; }
   .ch-body > h3 { scroll-margin-top: 24px; }
 }
-/* wide: side notes leave the reading column for the margin beside it; figures and panels stay full width */
+/* wide: the chart and receipt can sit side by side. Side notes stay in the reading flow as a
+   full-width callout — floating them beside a 65ch paragraph left a hole and pushed “Watch it” down. */
 @media (min-width: 1680px) {
   .fig-row { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; }
-  .ch-body::after { content: ""; display: block; clear: both; }
-  .ch-body > .side { float: right; clear: right; width: clamp(260px, 22%, 340px); margin: 4px 0 24px 48px; }
-  .ch-body > h3, .ch-body > .panel-box, .ch-body > .fig-row, .ch-body > .fig-cap, .ch-body > .factor-box, .ch-body > section { clear: both; }
 }
 
 /* ── later chapters: heat tables, model bars, charts ─────────────────────────────────────────────────────────── */

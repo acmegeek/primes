@@ -100,7 +100,7 @@ export interface SpectrumResult {
   N: string; L: number;
   /** max-pooled power spectrum on [0, 0.5], `bins` points */
   spectrum: number[];
-  /** normalised autocorrelation for lags 1..maxLag */
+  /** normalized autocorrelation for lags 1..maxLag */
   autocorr: number[];
   peaks: Peak[];
   ms: number;
@@ -269,7 +269,7 @@ export function gaps(N: bigint, L: number, wasm: WasmEngine | null): GapsResult 
   for (let i = 1; i < pos.length; i++) { const g = pos[i] - pos[i - 1]; hist.set(g, (hist.get(g) ?? 0) + 1); if (g > maxGap) maxGap = g; }
   const nG = Math.max(1, pos.length - 1);
   const meanGap = pos.length > 1 ? (pos[pos.length - 1] - pos[0]) / nG : 0;
-  // Cramér-style: gaps are even, P(gap = g) ~ (2/mean) e^{-g/mean}, normalised over the even gaps shown
+  // Cramér-style: gaps are even, P(gap = g) ~ (2/mean) e^{-g/mean}, normalized over the even gaps shown
   const histogram: GapsResult['histogram'] = [];
   const top = Math.min(Math.max(maxGap, 2), Math.ceil(meanGap * 6 / 2) * 2);
   let z = 0; for (let g = 2; g <= top; g += 2) z += Math.exp(-g / meanGap);

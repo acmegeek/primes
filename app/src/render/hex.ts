@@ -2,17 +2,17 @@
  *
  *  The classic triangle already places cells on half-offset rows (a triangular lattice).
  *  For a true honeycomb the row pitch must be (√3/2) × the column pitch, and each hex
- *  must be sized so neighbours share an edge (a hairline gap is left for antialiasing).
+ *  must be sized so neighbors share an edge (a hairline gap is left for antialiasing).
  *
  *  Hex marks are pointy-top (vertex up): that is the orientation that tiles those
- *  horizontal rows, with neighbours in a row sharing a vertical edge.
+ *  horizontal rows, with neighbors in a row sharing a vertical edge.
  */
 import type { LayoutId, ShapeId } from '../types';
 
 export const SQRT3 = Math.sqrt(3);
 /** Row pitch / column pitch of a pointy-top hex lattice (also the inscribed-hex width/height). */
 export const HEX_ROW_RATIO = SQRT3 / 2;
-/** Fraction of mark size left between neighbouring hexes so antialiased edges do not double-darken. */
+/** Fraction of mark size left between neighboring hexes so antialiased edges do not double-darken. */
 export const HAIRLINE = 0.01;
 
 export function isHex(shape: ShapeId): shape is 'hex' {
@@ -39,7 +39,7 @@ export function hexQuadScale(shape: ShapeId, tile: boolean): [number, number] {
   return [1, 1];
 }
 
-/** Centre-to-vertex radius of the drawn hex, in the same units as `size`. */
+/** Center-to-vertex radius of the drawn hex, in the same units as `size`. */
 export function hexRadius(size: number, tile: boolean, gap = HAIRLINE): number {
   const s = size * (1 - gap);
   return tile ? s / SQRT3 : s / 2;
@@ -56,7 +56,7 @@ export function hexCorners(cx: number, cy: number, size: number, tile: boolean, 
   return out;
 }
 
-/** True if (dx, dy) relative to the mark centre lies inside the hex (including the boundary). */
+/** True if (dx, dy) relative to the mark center lies inside the hex (including the boundary). */
 export function hexContains(dx: number, dy: number, size: number, tile: boolean, gap = HAIRLINE): boolean {
   const s = size * (1 - gap);
   // Tiled: flat-to-flat = s, apothem = s/2. Inscribed: height = s, apothem = s·√3/4.

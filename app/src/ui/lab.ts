@@ -98,7 +98,7 @@ const CARDS: Card[] = [
       const host = el.querySelector<HTMLElement>('.out')!;
       const keys: Array<[keyof SymmetryResult['real'], string]> = [
         ['residueBlankAgree', 'blank ↔ blank (residue mirror)'], ['residueCorr', 'count correlation (residue mirror)'],
-        ['geometricBlankAgree', 'blank ↔ blank (centre mirror)'], ['geometricCorr', 'count correlation (centre mirror)'],
+        ['geometricBlankAgree', 'blank ↔ blank (center mirror)'], ['geometricCorr', 'count correlation (center mirror)'],
       ];
       const g = svg(host, 'Symmetry statistics, real vs fake primes');
       const x = scaleBand<string>().domain(keys.map((k) => k[1])).range([M.l, W - M.r]).padding(0.3);
@@ -108,7 +108,7 @@ const CARDS: Card[] = [
       g.append('g').attr('transform', `translate(0,${H - M.b})`).call(axisBottom(x).tickFormat((_d, i) => ['blank↔blank', 'corr', 'blank↔blank', 'corr'][i]) as any);
       g.append('g').attr('transform', `translate(${M.l},0)`).call(axisLeft(y).ticks(5) as any);
       g.append('text').attr('class', 'axis-label').attr('x', x(keys[0][1])!).attr('y', H - 4).text('residue mirror (r ↔ y−r)');
-      g.append('text').attr('class', 'axis-label').attr('x', x(keys[2][1])!).attr('y', H - 4).text('centre mirror (geometric)');
+      g.append('text').attr('class', 'axis-label').attr('x', x(keys[2][1])!).attr('y', H - 4).text('center mirror (geometric)');
       const d = Math.abs(r.real.residueCorr - r.fake.mean.residueCorr);
       const z = d / Math.max(1e-6, r.fake.sd.residueCorr);
       host.insertAdjacentHTML('beforeend', `

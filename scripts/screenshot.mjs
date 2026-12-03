@@ -33,7 +33,7 @@ async function shot(name, query, after) {
 
 await shot('01-classic-50x76', '?layout=ppr&rows=50&density=76&color=classic', async () => {
   const box = await page.locator('#stage-canvas').boundingBox();
-  // hover near the centre-left of the triangle to populate the inspector
+  // hover near the center-left of the triangle to populate the inspector
   await page.mouse.move(box.x + box.width * 0.47, box.y + box.height * 0.55);
 });
 await shot('02-explain-300x100-pinned', '?layout=ppr&rows=300&density=100&color=explain&axis=1', async () => {

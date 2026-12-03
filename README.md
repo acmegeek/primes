@@ -3,7 +3,7 @@
 An interactive instrument for exploring the **Parallax Primes** pattern: integers stacked in a
 triangle, each circle shaded by how many primes it holds. It is the 2018 *Parallax Primes Redux*
 rebuilt for speed and understanding: a WebGL renderer, a sieve in a Web Worker, several layouts,
-explanatory colour modes and a number inspector with factorisation.
+explanatory color modes and a number inspector with factorization.
 
 - **Run it:** `pnpm install` then `pnpm dev`, and open <http://localhost:5178/>.
 - **The 2018 app:** still available, untouched, at <http://localhost:5178/legacy/> (also in `legacy/`).
@@ -38,6 +38,7 @@ primes (Heninger et al., 2012). The standard reference for all of them is Cranda
 | `pnpm dev` | dev server on port 5178 (new app at `/`, 2018 app at `/legacy/`) |
 | `pnpm build` | type-check, then build to `dist/` (includes `dist/legacy/`) |
 | `pnpm preview` | serve the production build at http://localhost:5179/primes/ |
+| `pnpm check:spelling` | fail if user-facing text or docs still use UK spelling (color, defense, analyze, …) |
 | `pnpm check:links` | optional: every Further reading link in `lab/src/references.ts` still answers (skips offline) |
 | `pnpm check:pages` | production-build check: serve `dist/` under `/primes/` and smoke-test WASM, Lab, and legacy |
 | `pnpm serve:pages` | serve `dist/` at http://127.0.0.1:4173/primes/ (run `pnpm build` first) |
@@ -46,7 +47,7 @@ primes (Heninger et al., 2012). The standard reference for all of them is Cranda
 | `pnpm preview:lab` | `wrangler dev` on `dist-lab/` with the real Cloudflare headers, http://localhost:8787/ |
 | `pnpm check:lab` | headless check of the Factoring Lab build under `wrangler dev` (headers, routes, rho, primes chapter) |
 | `pnpm ship` | build Factoring Lab, then `wrangler deploy` to factoringlab.dev (needs `wrangler login`; see docs/deploy.md). `pnpm deploy:lab` is an alias |
-| `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorisation, and the classic grid checked against the Python reference cell by cell |
+| `pnpm test` | Vitest: sieve/π(x), Miller–Rabin and factorization, and the classic grid checked against the Python reference cell by cell |
 | `pnpm build:wasm` | rebuild the Rust engine (`engine/`) to `app/src/wasm/primes_engine.wasm`. Needs `rustup target add wasm32-unknown-unknown`. The built `.wasm` is committed, so the app works without Rust |
 | `pnpm test:engine` | Rust unit tests for the engine (native, needs the MSVC linker on Windows) |
 | `pnpm check:layout` | Headless check that the page never scrolls and Lab/Glossary headers stay pinned |
@@ -62,7 +63,7 @@ Requires Node 20+ and pnpm. The screenshot script needs an installed Chrome or E
 ## Layout of the repo
 
 ```
-app/        the primes explainer (Vite + TypeScript, WebGL2, D3 zoom/colour scales)
+app/        the primes explainer (Vite + TypeScript, WebGL2, D3 zoom/color scales)
 lab/        Factoring Lab shell (chapters, rho visualization, scaling charts); shares app/src/edu and the engine
   src/math/   sieve (prime windows, any start N), Miller–Rabin, Pollard rho, number theory
   src/render/ instanced WebGL mark renderer, spatial picking index
@@ -86,7 +87,7 @@ For experiments too big for a browser tab. Uses all cores, no dependencies beyon
 
 ```
 pnpm cli pi 1e12 1e9                               # primes in [10^12, 10^12 + 10^9)
-pnpm cli triangle --rows 1000 --density 100        # the classic picture, summarised
+pnpm cli triangle --rows 1000 --density 100        # the classic picture, summarized
 pnpm cli e8 --rows 14142 --density 10 --start 1e12 # mirror-symmetry residual at 10^8 cells
 pnpm cli e7 --to 1e10                              # last-digit transitions of consecutive primes
 pnpm cli bench

@@ -28,7 +28,8 @@
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml",
     "bench": "tsx scripts/bench.mts",
     "cli": "node scripts/cli.mjs",
-    "check:links": "node scripts/check-links.mjs"
+    "check:links": "node scripts/check-links.mjs",
+    "check:spelling": "node scripts/check-us-spelling.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

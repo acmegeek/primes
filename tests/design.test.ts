@@ -20,7 +20,7 @@ const VARS: Record<Theme, Record<string, string>> = { light, dark: { ...light, .
 const THEMES: Theme[] = ['light', 'dark'];
 const tok = (theme: Theme, name: string): string => {
   const v = VARS[theme][name];
-  if (!v) throw new Error(`token --${name} is not a hex colour in the ${theme} theme`);
+  if (!v) throw new Error(`token --${name} is not a hex color in the ${theme} theme`);
   return v;
 };
 const lum = (hex: string) => {
@@ -52,14 +52,14 @@ for (const theme of THEMES) {
       if (theme === 'dark') for (let i = 1; i < l.length; i++) expect(l[i]).toBeGreaterThan(l[i - 1]);
       else { expect(l[1]).toBeGreaterThan(l[0]); for (let i = 2; i < l.length; i++) expect(l[i]).toBeLessThan(l[i - 1]); } // white panels, wells step down
     });
-    it('the stage colour matches the colour WebGL clears to (colors.ts)', () => {
+    it('the stage color matches the color WebGL clears to (colors.ts)', () => {
       expect(tok(theme, 'stage').toLowerCase()).toBe(PALETTE[theme].bg.toLowerCase());
     });
   });
 }
 
 describe('design tokens: the two themes define the same names', () => {
-  it('every colour token set for dark exists for light, and the reverse', () => {
+  it('every color token set for dark exists for light, and the reverse', () => {
     const names = (b: string) => [...b.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1]);
     const l = names(block(':root {')), d = names(block(':root[data-theme="dark"] {'));
     for (const k of d) expect(l, `--${k} missing from the light theme`).toContain(k);

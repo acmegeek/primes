@@ -12,7 +12,7 @@ The verification scripts are in [`../analysis/`](../analysis/) and their outputs
 1. **What a cell is.** Row `y` holds `y` cells. It covers the next `D·y` consecutive integers
    (`D` = *Cell Density*), written as a table with `y` columns. Cell `x` is column `x`: the
    arithmetic progression `S+x, S+x+y, …, S+x+(D−1)y`, where `S = 1 + D·y(y−1)/2`. The cell's
-   colour is the fraction of those `D` numbers that are prime.
+   color is the fraction of those `D` numbers that are prime.
 2. **Every blank cell is a column whose numbers share a factor with the row length `y`.** Every
    number in column `x` has the same remainder `r` mod `y`. If `gcd(r, y) > 1`, the whole column is
    composite. That rule accounts for **100% of blank cells** at 50×76 and **99.99%** at 300×100. The
@@ -21,10 +21,10 @@ The verification scripts are in [`../analysis/`](../analysis/) and their outputs
 3. **The near-symmetry is the identity `gcd(r, y) = gcd(y − r, y)`.** With an even Cell Density,
    every row starts at remainder 1, so cell `x` has remainder `x + 1`. Cell `x` therefore mirrors
    cell `y − 2 − x`, not `y − 1 − x`. The mirror axis is a straight vertical line **half a cell
-   left of the triangle's centre**. The rightmost cell of every row (remainder 0) has no partner and
+   left of the triangle's center**. The rightmost cell of every row (remainder 0) has no partner and
    is always blank. Under the correct mirror, blank cells agree **100%** (50×76) and **99.99%**
    (300×100). Prime counts in mirrored cells correlate at r = 0.92–0.94. Random "fake primes" give
-   the same correlation (0.9248 real vs 0.9248 ± 0.0004 fake). The colour differences are
+   the same correlation (0.9248 real vs 0.9248 ± 0.0004 fake). The color differences are
    therefore sampling noise, which is why the symmetry is only *near*.
 4. **The motifs are the gcd table (Euclid's orchard) seen in perspective.** About 61% of cells are
    lit (60.9% at 300 rows, 60.8% at 1,000 rows), matching the probability that two random integers
@@ -52,16 +52,16 @@ See [02](02-what-the-pattern-is.md) for the full argument and its limits.
 
 | File | What it covers |
 | --- | --- |
-| [01-current-app.md](01-current-app.md) | The existing app: exact algorithm, colour rule, geometry, code issues, and what to keep |
+| [01-current-app.md](01-current-app.md) | The existing app: exact algorithm, color rule, geometry, code issues, and what to keep |
 | [02-what-the-pattern-is.md](02-what-the-pattern-is.md) | Verified mathematics of the pattern: gcd structure, symmetry, sieves, null models, prediction limits, and the RSA question |
 | [03-research-questions-and-experiments.md](03-research-questions-and-experiments.md) | Falsifiable experiments with protocols, metrics and pass/fail criteria |
-| [04-visualization-spec.md](04-visualization-spec.md) | The new renderer: layouts (triangle, hex, spiral, Ulam, Sacks, cylinder, 3D), colour channels, interactions, and compare modes |
+| [04-visualization-spec.md](04-visualization-spec.md) | The new renderer: layouts (triangle, hex, spiral, Ulam, Sacks, cylinder, 3D), color channels, interactions, and compare modes |
 | [05-performance.md](05-performance.md) | Engine plan: segmented sieve in Rust→WASM workers, BigInt Miller–Rabin windows, native/CUDA CLI, GPU rendering, budgets |
 | [06-ux-plan.md](06-ux-plan.md) | UXcalibur-based UX design: jobs, mental model, target experience, flows, states, accessibility, packets |
 | [07-architecture-and-roadmap.md](07-architecture-and-roadmap.md) | Stack, repository layout, phased milestones, success criteria, risks, and open questions |
 | [08-explainer-spec.md](08-explainer-spec.md) | Educational explainer: grade levels, glossary tooltips, guided story |
 | [09-factoring-lab-spec.md](09-factoring-lab-spec.md) | Factoring Lab (factoringlab.dev): the graveyard of factoring ideas, methods that work and how they scale, weak toy keys, IA, ethics, Wrangler deploy, milestones |
-| [10-design-language.md](10-design-language.md) | Shared design tokens (palette, type, spacing, motion), what was borrowed from Mnemos and how licensing is honoured, and the UXCalibur Refine/Hone pass with findings and fixes; §6 light theme; §7 parchment warmth and Source Serif 4 + Plus Jakarta Sans (Sam's pick; the temporary Type preview is gone) |
+| [10-design-language.md](10-design-language.md) | Shared design tokens (palette, type, spacing, motion), what was borrowed from Mnemos and how licensing is honored, and the UXCalibur Refine/Hone pass with findings and fixes; §6 light theme; §7 parchment warmth and Source Serif 4 + Plus Jakarta Sans (Sam's pick; the temporary Type preview is gone) |
 | [deploy.md](deploy.md) | GitHub Pages for the primes app, and Wrangler/Cloudflare for Factoring Lab: local checks and the steps to go live |
 | [progress.md](progress.md) | Build log: milestone and UX packet status, measurements, next steps |
 
@@ -83,11 +83,11 @@ Key figures:
   model, and the residual
 - `analysis/out/gcd_mask_rows300_D100.png`: the real 300×100 grid next to `gcd(x+1, y) == 1`
   (no primes used)
-- `analysis/out/symmetry_residues_rows25.png`: each cell labelled with its remainder, with the
+- `analysis/out/symmetry_residues_rows25.png`: each cell labeled with its remainder, with the
   mirror axis drawn
 - `analysis/out/spot_the_real_rows300_D100.png`: real primes vs random numbers that only avoid
   factors ≤ 31
-- `analysis/out/row_brightness_vs_totient.png`: row colour vs `y/φ(y)`
+- `analysis/out/row_brightness_vs_totient.png`: row color vs `y/φ(y)`
 
 ## Open questions for Sam
 

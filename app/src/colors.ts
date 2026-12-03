@@ -1,4 +1,4 @@
-/** Colour modes ("stains"): map a Scene to per-cell RGBA plus a legend that says what colour means. */
+/** Color modes ("stains"): map a Scene to per-cell RGBA plus a legend that says what color means. */
 import { color as d3color } from 'd3-color';
 import { interpolateCividis, interpolateRdBu, interpolateSinebow } from 'd3-scale-chromatic';
 import type { ColorModeId, Scene } from './types';
@@ -14,15 +14,15 @@ export interface Legend {
 export interface Coloring { rgba: Uint8Array; background: string; legend: Legend; light: boolean }
 
 export const COLOR_MODES: Record<ColorModeId, { label: string; hint: string }> = {
-  classic: { label: 'Classic 2018 colours', hint: 'The original formula: pink = few primes, grey ≈ 1 in 4, teal = many, light grey = none. Kept exactly as in 2018, so 25% and ≥ 50% look alike with red-weak vision: use Prime density instead.' },
-  density: { label: 'Prime density', hint: 'Share of the cell’s numbers that are prime, on a perceptual, colour-blind-safe scale.' },
-  explain: { label: 'Why blank? gcd(r, y)', hint: 'Blank cells coloured by the prime they share with the row length. Red marks a coprime cell that drew zero primes by chance.' },
+  classic: { label: 'Classic 2018 colors', hint: 'The original formula: pink = few primes, gray ≈ 1 in 4, teal = many, light gray = none. Kept exactly as in 2018, so 25% and ≥ 50% look alike with red-weak vision: use Prime density instead.' },
+  density: { label: 'Prime density', hint: 'Share of the cell’s numbers that are prime, on a perceptual, color-blind-safe scale.' },
+  explain: { label: 'Why blank? gcd(r, y)', hint: 'Blank cells colored by the prime they share with the row length. Red marks a coprime cell that drew zero primes by chance.' },
   spf: { label: 'Smallest prime factor', hint: 'Sieve layers. Triangle: the shared factor of each dead column. Number layouts: smallest prime factor of each number.' },
   residue: { label: 'Residue r mod y', hint: 'Hue = remainder of the cell’s numbers modulo its row length (number layouts: modulo m). Dead classes dimmed.' },
-  residual: { label: 'Real − model (noise check)', hint: 'Primes found minus the gcd + prime-number-theorem model, in standard deviations. Grey means “just noise”.' },
+  residual: { label: 'Real − model (noise check)', hint: 'Primes found minus the gcd + prime-number-theorem model, in standard deviations. Gray means “just noise”.' },
 };
 
-/** The sieve colours: one hue per small prime. The light set is the same hues, a notch deeper, so the marks hold on pale paper. */
+/** The sieve colors: one hue per small prime. The light set is the same hues, a notch deeper, so the marks hold on pale paper. */
 export const KILLER_COLORS: Array<[number, string, string]> = [
   [2, '#4e79a7', 'shares 2'],
   [3, '#f28e2b', 'shares 3'],
@@ -81,8 +81,8 @@ export function colorScene(s: Scene, mode: ColorModeId, theme: Theme = 'light'):
       return {
         rgba: out, background: '#ffffff', light: true,
         legend: {
-          title: 'Classic 2018 colours',
-          description: isPpr ? `Share of the cell’s ${s.perCell} numbers that are prime (red = 255 − ⌈512 × share⌉).` : 'Prime = teal, composite = light grey.',
+          title: 'Classic 2018 colors',
+          description: isPpr ? `Share of the cell’s ${s.perCell} numbers that are prime (red = 255 − ⌈512 × share⌉).` : 'Prime = teal, composite = light gray.',
           items: [
             { color: '#eeeeee', label: 'no primes' }, { color: 'rgb(250,127,127)', label: '≈ 1%' },
             { color: 'rgb(204,127,127)', label: '10%' }, { color: 'rgb(127,127,127)', label: '25%' }, { color: 'rgb(0,127,127)', label: '≥ 50%' },
@@ -125,7 +125,7 @@ export function colorScene(s: Scene, mode: ColorModeId, theme: Theme = 'light'):
           title: `Why blank? gcd(r, ${modLabel})`,
           description: isPpr
             ? `Every number in a cell has the same remainder r mod its row length y. If gcd(r, y) > 1 the whole cell is divisible by that factor, so it holds no primes. ${chance === 0 ? 'Every blank cell here is explained.' : `${chance} coprime cell(s) drew zero primes by chance (red).`}`
-            : `Numbers sharing a factor with m = ${s.params.modulus} can’t be prime (coloured by that factor). Coprime numbers: white = prime, dark = composite.`,
+            : `Numbers sharing a factor with m = ${s.params.modulus} can’t be prime (colored by that factor). Coprime numbers: white = prime, dark = composite.`,
           items: [
             ...KC.map(([, c, l]) => ({ color: c, label: l })),
             { color: P.coprimeKey, label: isPpr ? 'coprime (has primes)' : 'coprime, prime' },
@@ -147,8 +147,8 @@ export function colorScene(s: Scene, mode: ColorModeId, theme: Theme = 'light'):
         legend: {
           title: 'Smallest prime factor',
           description: isPpr
-            ? 'The sieve, with no primes computed at all: each dead column coloured by the smallest prime it shares with the row length. Grey cells are the coprime columns where primes can live.'
-            : 'Each composite number coloured by its smallest prime factor; primes are white. Watch the sieve layers stripe the layout.',
+            ? 'The sieve, with no primes computed at all: each dead column colored by the smallest prime it shares with the row length. Gray cells are the coprime columns where primes can live.'
+            : 'Each composite number colored by its smallest prime factor; primes are white. Watch the sieve layers stripe the layout.',
           items: [
             ...KC.map(([, c, l]) => ({ color: c, label: l.replace('shares', isPpr ? 'shares' : 'spf') })),
             ...(isPpr ? [{ color: P.comp, label: 'coprime column' }] : [{ color: P.prime, label: 'prime' }]),
@@ -189,7 +189,7 @@ export function colorScene(s: Scene, mode: ColorModeId, theme: Theme = 'light'):
           title: 'Real − model (z-score)',
           description: 'Model = “dead if gcd(r, y) > 1, otherwise (y/φ(y)) / ln n per number”. If the picture held structure beyond divisibility it would show up here as coherent shapes. It looks like static.',
           gradient: { css: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((t) => interpolateRdBu(t)).join(',')})`, min: '−3σ fewer', max: '+3σ more' },
-          items: [{ color: DEAD, label: 'dead class (not modelled)' }],
+          items: [{ color: DEAD, label: 'dead class (not modeled)' }],
         },
       };
     }

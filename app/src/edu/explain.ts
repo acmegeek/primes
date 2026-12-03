@@ -15,7 +15,7 @@ export const EXPLAIN_STEPS: ExplainStep[] = [
     },
   },
   {
-    step: 'explain', button: 'Colour blanks by their factor',
+    step: 'explain', button: 'Color blanks by their factor',
     title: { kid: 'Empty circles share a factor with the row.', teen: 'Blank = shares a factor with the row length.', uni: 'Blank ⇔ gcd(r, y) > 1.', pro: 'Blank set = gcd lattice.' },
     body: {
       kid: 'In a row of 6, the column that starts with 2 only has even numbers (2, 8, 14, …), so none of them can be prime (except 2 itself). That’s why some circles are always empty.',
@@ -29,7 +29,7 @@ export const EXPLAIN_STEPS: ExplainStep[] = [
     title: { kid: 'Why it looks almost mirrored.', teen: 'The near-mirror.', uni: 'The near-mirror is r ↦ −r.', pro: 'Inversion symmetry.' },
     body: {
       kid: 'A remainder shares a factor with the row length exactly when “row length minus that remainder” does. So the empty circles come in mirror pairs. The mirror line sits a little left of the middle.',
-      teen: 'gcd(<i>r</i>, <i>y</i>) = gcd(<i>y − r</i>, <i>y</i>), so cell <i>x</i> mirrors cell <i>y − 2 − x</i>: the axis sits half a cell left of centre, and the last cell of each row has no partner.',
+      teen: 'gcd(<i>r</i>, <i>y</i>) = gcd(<i>y − r</i>, <i>y</i>), so cell <i>x</i> mirrors cell <i>y − 2 − x</i>: the axis sits half a cell left of center, and the last cell of each row has no partner.',
       uni: 'Negation preserves gcd with <i>y</i>, so blanks are symmetric about <i>r</i> ↔ <i>y − r</i>. Prime counts are only symmetric in expectation.',
       pro: 'r ↦ −r is an automorphism of ℤ/yℤ; the blank set is invariant, counts are exchangeable only in law.',
     },

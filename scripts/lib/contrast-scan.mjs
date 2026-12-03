@@ -1,5 +1,5 @@
 /** WCAG AA contrast of what is actually on screen, in whichever theme the page is in.
- *  Walks every visible piece of text (HTML and SVG), composites its colour and every translucent background
+ *  Walks every visible piece of text (HTML and SVG), composites its color and every translucent background
  *  behind it, and reports anything under 4.5:1 (3:1 for large text). Overlays on the canvas (.status) follow
  *  the picture's tone, not the theme, so they are skipped; tests/design.test.ts covers the tokens themselves. */
 export async function scanContrast(page) {

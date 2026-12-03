@@ -7,7 +7,7 @@ export class OrbitCamera {
   private cx = 0; private cy = 0; private cz = 0; private radius = 1;
   private out: Projection | null = null;
 
-  /** Fix the rotation centre and the bounding-sphere radius (so the fit does not change while spinning). */
+  /** Fix the rotation center and the bounding-sphere radius (so the fit does not change while spinning). */
   frame(px: Float32Array, py: Float32Array, pz: Float32Array, size: Float32Array) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = 0; i < px.length; i++) {

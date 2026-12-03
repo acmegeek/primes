@@ -24,7 +24,7 @@ describe('classic PPR reproduces the 2018 app exactly (golden = analysis/ppr_mod
     const s = buildScene(params({ rows: 50, density: 76 }));
     for (let i = 0; i < s.cells; i++) if (s.primes[i] === 0) expect(s.g[i]).toBeGreaterThan(1);
   });
-  it('geometry matches the SVG layout (centre = top-left + cell/2)', () => {
+  it('geometry matches the SVG layout (center = top-left + cell/2)', () => {
     const s = buildScene(params({ rows: 50, density: 76 }));
     const cell = 10;
     // row 3, x = 1 is index 3 + 1 = 4
@@ -45,14 +45,14 @@ describe('classic PPR reproduces the 2018 app exactly (golden = analysis/ppr_mod
   });
 });
 
-describe('colours', () => {
+describe('colors', () => {
   it('legacy formula', () => {
     expect(classicColor(0)).toEqual([0xee, 0xee, 0xee]);
     expect(classicColor(0.25)).toEqual([127, 127, 127]);
     expect(classicColor(0.9)).toEqual([0, 127, 127]);
     expect(classicColor(1 / 76)).toEqual([255 - Math.ceil(512 / 76), 127, 127]);
   });
-  it('every mode colours every cell', () => {
+  it('every mode colors every cell', () => {
     const s = buildScene(params({ rows: 30, density: 76 }));
     for (const m of ['classic', 'density', 'explain', 'spf', 'residue', 'residual'] as const) {
       const c = colorScene(s, m);

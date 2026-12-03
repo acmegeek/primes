@@ -4,7 +4,7 @@
    <html data-theme="light|dark"> is set before first paint by the inline script in each page's <head> (theme.ts).
    With no script the :root block (light) applies.
    Three inks per theme, all WCAG AA for small text on every surface (tests/design.test.ts checks both themes),
-   one signal colour per site (teal for primes, gold-brown for the lab), mono only for numbers read off an instrument.
+   one signal color per site (teal for primes, gold-brown for the lab), mono only for numbers read off an instrument.
    Type: Source Serif 4 (headings, story prose, display) + Plus Jakarta Sans (UI, labels, controls), plus
    JetBrains Mono for tabular numerals. OFL-licensed @fontsource-variable packages, bundled so the page asks
    nothing of the network (and stays valid under COEP: require-corp). */

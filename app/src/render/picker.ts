@@ -1,4 +1,4 @@
-/** Uniform-grid spatial index over mark centres for O(1) hover picking in any layout. */
+/** Uniform-grid spatial index over mark centers for O(1) hover picking in any layout. */
 import type { ShapeId } from '../types';
 import { hitMark } from './hex';
 

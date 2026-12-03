@@ -1,5 +1,5 @@
 /**
- * UX-3 colour-blind check: simulate protanopia, deuteranopia and tritanopia (Machado et al. 2009,
+ * UX-3 color-blind check: simulate protanopia, deuteranopia and tritanopia (Machado et al. 2009,
  * severity 1) on every legend's swatches and require each pair to stay distinguishable (CIE76 ΔE).
  */
 import { describe, expect, it } from 'vitest';
@@ -48,10 +48,10 @@ export function worstPairs(theme: 'light' | 'dark' = 'light') {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  describe(`colour-blind safety of legends (${theme} theme)`, () => {
-    it('every pair of legend colours stays apart under protan/deutan/tritan simulation', () => {
+  describe(`color-blind safety of legends (${theme} theme)`, () => {
+    it('every pair of legend colors stays apart under protan/deutan/tritan simulation', () => {
       const rows = worstPairs(theme);
-      // the 2018 palette is reproduced exactly on purpose; its hint points colour-blind users to Prime density
+      // the 2018 palette is reproduced exactly on purpose; its hint points color-blind users to Prime density
       const bad = rows.filter((r) => r.dE < 8 && r.mode !== 'classic');
       expect(rows.filter((r) => r.mode === 'classic' && r.dE < 8).every((r) => r.vision === 'protan')).toBe(true);
       if (bad.length) console.log(theme, bad.map((r) => `${r.family}/${r.mode}/${r.vision}: "${r.a}" vs "${r.b}" ΔE ${r.dE.toFixed(1)}`).join('\n'));

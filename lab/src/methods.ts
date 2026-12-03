@@ -60,7 +60,7 @@ export function features(n: bigint): Float64Array {
   x[k] = 1;
   return x;
 }
-/** Toy keys labelled with p mod 3 (p the smaller prime, both ≥ 5, so the label is 1 or 2 → y = 0 or 1).
+/** Toy keys labeled with p mod 3 (p the smaller prime, both ≥ 5, so the label is 1 or 2 → y = 0 or 1).
  *  `leaky` is a broken generator whose larger prime is always ≡ 1 (mod 3), so N mod 3 gives the smaller one away. */
 export function mlKeys(count: number, bits: number, rand: () => number, isPrime: (n: bigint) => boolean, leaky = false): Sample[] {
   const out: Sample[] = [];

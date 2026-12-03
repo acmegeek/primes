@@ -8,16 +8,16 @@ Method: UXCalibur (`../uxcalibur/skills/uxcalibur`, SKILL.md + references/proces
 ## 1. What we borrowed from Mnemos, and what we didn't
 
 Read (read-only clone on the build box, never vendored): its README and figures (`docs/images/*`), the
-companion page CSS (`mnemos/companion/page/shared/room.css`, `fonts.css`) and its type/colour comments.
+companion page CSS (`mnemos/companion/page/shared/room.css`, `fonts.css`) and its type/color comments.
 Mnemos is Apache-2.0 (earlier code MIT, see its NOTICE). **No Mnemos file, image, CSS or font file is copied.**
 We borrowed *ideas* (which aren't copyrightable) and wrote our own CSS. Its fonts are OFL; we pull the same open
-families from the `@fontsource-variable/*` npm packages (OFL-1.1, licences ship in `node_modules`).
+families from the `@fontsource-variable/*` npm packages (OFL-1.1, licenses ship in `node_modules`).
 
 | Mnemos idea | How it shows up here |
 |---|---|
 | A black “floor” with neutral surfaces told apart by **tone**, not divider lines (“hairlines make an interface busy, not organized”) | Four surfaces `--floor … --surface-3`; cards and receipts are plates of tone; lines are `--hair` (7% white) and only where a list needs them |
 | **Three inks**, each AA for small text | `--ink-1/2/3`, checked by `tests/design.test.ts` against every surface |
-| One **signal** colour, used for meaning | Teal for the primes app, gold for the lab, a separate blue **focus** ring |
+| One **signal** color, used for meaning | Teal for the primes app, gold for the lab, a separate blue **focus** ring |
 | A small type scale on a **4px rhythm**; hierarchy from size + ink, not many sizes | 12 / 13 / 14 / 15 / 17 / 18 / 28 / 44 px, spacing `--s1…--s8` = 4…72 px |
 | Inter for UI, **Inter Tight** for display, a serif (**Newsreader**) only for authored titles, **JetBrains Mono** only for numbers read off an instrument | Same roles: Story chapter titles and the hero’s italic word are Newsreader; receipts, tallies, step tables, codes are mono with tabular figures |
 | Light-weight, large display headline beside an **engraved figure** | Lab hero: “Receipts for factoring ideas” at weight 330, “factoring” set in gold Newsreader, beside an engraved ρ drawn from our own `rhoLayout` geometry |
@@ -25,7 +25,7 @@ families from the `@fontsource-variable/*` npm packages (OFL-1.1, licences ship 
 | Two motion speeds and one easing, nothing that loops | `--quick .16s`, `--calm .42s`, `--ease cubic-bezier(.2,.7,.2,1)`; all off under `prefers-reduced-motion` |
 
 What stays ours: the teal triangle mark and the gold ρ, the 2018 credits line, the verdict chips (“Fakes do it too”…),
-the reading-level switch, the receipts, and **the canvas itself: the classic 2018 colours and every colour mode
+the reading-level switch, the receipts, and **the canvas itself: the classic 2018 colors and every color mode
 are untouched** (only the chrome around the picture changed; `tests/colorblind.test.ts` still guards the legends).
 
 ## 2. Tokens (dark values shown; §6 has the light theme) (`app/src/design/tokens.css`, imported first by `app/src/styles.css`, so both sites share them)
@@ -42,7 +42,7 @@ are untouched** (only the chrome around the picture changed; `tests/colorblind.t
 | `--teal` / `--teal-ink` / `--teal-on` | `#2bb3a8` / `#7fe0d6` / `#04201e` | primes primary fill / teal as text / text on teal |
 | `--gold` / `--gold-ink` / `--gold-on` | `#d8b043` / `#f2d47d` / `#1b1503` | lab primary fill / gold as text / text on gold |
 | `--focus` | `#8ab4ff` | the one keyboard ring (≥ 3:1 on every surface) |
-| `--v-*` | blue, amber, teal, red, orange, grey | verdict chip text (each ≥ 4.5:1 on surface-1/2) |
+| `--v-*` | blue, amber, teal, red, orange, gray | verdict chip text (each ≥ 4.5:1 on surface-1/2) |
 | `--hair`, `--hair-2`, `--fill*` | white at 7 / 14 / 5.5–9 % | the few lines; button and input fills |
 
 **Type scale** (current faces and sizes are in §7; the first-pass Inter / Newsreader figures below were superseded):
@@ -51,7 +51,7 @@ section labels: mono 12px caps, +0.08em.
 
 **Components**
 - *Buttons*: tone fill + 1px inner light, no border; primary = signal fill; ghost = text only; anything floating on
-  the picture (`.stage .btn`) sits on a solid `--surface-2` plate because light colour modes make the stage white.
+  the picture (`.stage .btn`) sits on a solid `--surface-2` plate because light color modes make the stage white.
 - *Cards* (lab chapters, Lab experiments): `--surface-1/2` plates, 12px radius, no border; hover lifts tone and 1px.
   Planned chapters are outlined (`--hair`) instead of dimmed, so their text keeps full contrast.
 - *Receipts*: a `--surface-2` plate, rows split by `--hair`, numbers in mono tabular figures.
@@ -61,7 +61,7 @@ section labels: mono 12px caps, +0.08em.
   the pointer), the Story sheet slides 14px on narrow screens.
 - *Figures*: `Fig. <chapter>.<n> │ caption` above SVGs and charts.
 
-**Motion rules**: feedback (hover, press, colour) uses `--quick`; arrivals (lab page, Story chapter, drawer) use
+**Motion rules**: feedback (hover, press, color) uses `--quick`; arrivals (lab page, Story chapter, drawer) use
 `--calm`; one easing; no looping or decorative motion; `prefers-reduced-motion` removes all of it.
 
 ## 3. UXCalibur pass
@@ -82,10 +82,10 @@ viewport, receipts and verdicts, the one-row top bar with the More menu, the hon
 | 4 | Planned chapter cards were dimmed with `opacity:.72` | Summary text fell below AA contrast | Outlined, full-contrast cards with a mono “Planned · FL-2” label | Refine | P1 |
 | 5 | Lab experiment cards each had a full-width teal Run button (11 identical primaries) | The eye lands on buttons, not questions | Run sits inline with its inputs at natural width; the question leads | Refine | P2 |
 | 6 | No type system: one family at ad-hoc sizes; title, prose and data looked alike | Weak hierarchy; long Story prose tiring | Token type scale; display face for headings, serif for authored titles, mono only for measurements, 15px Story prose at 1.65 | Refine | P2 |
-| 7 | Borders everywhere (panels, cards, receipts dashed, chips) and several unrelated accents (purple link-coloured nav, teal, gold, bright chips) | Busy, unfocused surfaces | Structure by tone; one signal per site; nav buttons in ink; verdict colours from one tuned set | Refine | P2 |
+| 7 | Borders everywhere (panels, cards, receipts dashed, chips) and several unrelated accents (purple link-colored nav, teal, gold, bright chips) | Busy, unfocused surfaces | Structure by tone; one signal per site; nav buttons in ink; verdict colors from one tuned set | Refine | P2 |
 | 8 | Light tooltips on a dark UI, `#006f67` links | A flash of white on every hover; inconsistent | Dark tooltip card in the token palette | Hone | P3 |
 | 9 | Focus ring was teal, the same as primary buttons and selected states | Focus could be confused with selection | One blue focus ring everywhere (≥ 3:1) | Hone | P2 |
-| 10 | Zoom buttons and other stage controls used translucent fills | On white stages (light colour modes) they nearly disappeared | Solid plate + shadow for controls over the picture | Hone | P1 (found in the after-shots) |
+| 10 | Zoom buttons and other stage controls used translucent fills | On white stages (light color modes) they nearly disappeared | Solid plate + shadow for controls over the picture | Hone | P1 (found in the after-shots) |
 | 11 | Trial-division “skipped” candidates were `#6b7280` text | Below AA | `--ink-3` text, dashed outline carries the “skipped” meaning | Hone | P2 |
 | 12 | Primes app on phones: the triangle mark took a whole row | 3 rows of chrome above the picture | Mark beside the actions | Hone | P3 |
 | 13 | Rho and trial charts had no captions | Readers had to infer what each figure shows | `Fig. B1.1/B1.2/B2.1/B2.2` captions | Hone | P3 |
@@ -99,7 +99,7 @@ fetched on demand per `unicode-range` and cached; the serif is upright only (no 
 
 - `tests/design.test.ts`: 46 contrast pairs (inks, signals, verdicts, focus) read from the real token file, surface
   ordering, shared import, no font CDN.
-- `tests/colorblind.test.ts` (unchanged) still passes: the canvas colour modes didn’t change.
+- `tests/colorblind.test.ts` (unchanged) still passes: the canvas color modes didn’t change.
 - `check:lab` adds a phone pass (one-row bar, Chapters drawer by touch, Escape returns focus, ≥ 32px targets) and a
   keyboard pass (Skip link first, visible ring). `check:pages`, `check:layout`, `check:topbar` pass.
 - Before/after screenshots: `node scripts/design-shots.mjs <dir>` (needs `pnpm build:lab`), 1280×800 and 390×844.
@@ -107,7 +107,7 @@ fetched on demand per `unicode-range` and cached; the serif is upright only (no 
 ## 5. Next (not started)
 
 - ~~Light theme~~ done, see §6.
-- An “engraved” rendering mode for the triangle, in the spirit of the Mnemos figures, as a colour mode option.
+- An “engraved” rendering mode for the triangle, in the spirit of the Mnemos figures, as a color mode option.
 - Run `check:explainer` again after updating its first-chapter assumption (stale since the Origins prologue).
 
 ## 6. Light theme (default) and the refinement pass
@@ -124,8 +124,8 @@ before first paint (no flash; `tests/theme.test.ts` runs both copies). The GitHu
 factoringlab.dev are different origins, so they do not share the choice. The control is a 34px icon button with a
 three-item menu (same pattern as More: Enter opens, arrows move, Esc closes and returns focus).
 
-**What follows the theme.** Everything that reads CSS variables, plus what cannot: the WebGL clear colour and the
-per-cell colours (`colorScene(scene, mode, theme)`, re-run on theme change), the overlay ring colours, the chart
+**What follows the theme.** Everything that reads CSS variables, plus what cannot: the WebGL clear color and the
+per-cell colors (`colorScene(scene, mode, theme)`, re-run on theme change), the overlay ring colors, the chart
 series (`--trial`, `--teal`), the rho figure and arrow heads, the hero figure, tooltips, legends, the Lab cards.
 The classic 2018 mode stays on white paper in both themes (and in dark its legend and zoom plates are solid).
 
@@ -158,8 +158,8 @@ that `body.lab` swaps to gold, so a gold fill never has to double as gold text (
 - Charts: axes and grid use `shape-rendering: crispEdges`, 1px strokes, `--axis` / `--grid` tokens.
 - Hi-DPI: the 2D overlay and WebGL buffers are sized by `devicePixelRatio` (capped at 2); the mark shader's soft
   edge is now one *device* pixel (`u_dpr`), where it was one CSS pixel, so circle edges are not soft at 2×.
-- Colour modes on a light stage: ink-on-paper (density darkens with density, prime = near-black, composite and dead
-  cells pale), same hues for the sieve colours a notch deeper (orange and yellow retuned so they stay ΔE > 8 under
+- Color modes on a light stage: ink-on-paper (density darkens with density, prime = near-black, composite and dead
+  cells pale), same hues for the sieve colors a notch deeper (orange and yellow retuned so they stay ΔE > 8 under
   deuteranopia).
 
 **UXCalibur findings, light/dark pass** (finding, consequence, fix, priority):
@@ -167,11 +167,11 @@ that `body.lab` swaps to gold, so a gold fill never has to double as gold text (
 | # | Finding | Consequence | Fix | Pri. |
 |---|---|---|---|---|
 | 15 | Forced dark only | Sam prefers light; bright rooms and print-like reading suffer | Light default, Light/Dark/System, persistent and shared | high |
-| 16 | `.ext-hint` "(external)" used `opacity: .8` | On light it measured 4.36 : 1 (< 4.5) in the glossary; found by the new on-screen contrast scan, not by the token tests | solid `--ink-3` colour, no opacity | high |
+| 16 | `.ext-hint` "(external)" used `opacity: .8` | On light it measured 4.36 : 1 (< 4.5) in the glossary; found by the new on-screen contrast scan, not by the token tests | solid `--ink-3` color, no opacity | high |
 | 17 | A gold fill cannot be gold text on white (1.7 : 1) | Gold links, rules and marks would vanish on light | split into `--gold` (fill), `--gold-line` (≥ 3 : 1), `--gold-ink` (text); accent tokens per site | high |
-| 18 | WebGL clear colour and per-cell colours were fixed dark | A light UI around a black picture; low-contrast marks if just inverted | theme-aware `colorScene`, `PALETTE`, recolour on theme change | high |
+| 18 | WebGL clear color and per-cell colors were fixed dark | A light UI around a black picture; low-contrast marks if just inverted | theme-aware `colorScene`, `PALETTE`, recolour on theme change | high |
 | 19 | Fields had no visible boundary in either theme | Hard to find inputs (1.4.11) | `--field-line` ≥ 3 : 1, focus ring now also shows on inputs (the old `outline: none` is gone) | med |
-| 20 | Chart marks, axes and the arrow head were hard-coded colours | Would not follow the theme | tokens and CSS classes | med |
+| 20 | Chart marks, axes and the arrow head were hard-coded colors | Would not follow the theme | tokens and CSS classes | med |
 | 21 | Soft 1-CSS-pixel mark edge at 2× DPR | Blurry circles on retina | one-device-pixel feather | med |
 | 22 | Mixed paddings (5, 6, 7, 10, 14, 18px) | Uneven rhythm | 4/8 scale throughout | low |
 | 23 | Story sheet top offset assumed the old bar height | Sheet overlapped the bar by a few px | 60px (52px when docked at ≥ 1101px) to match the 51px bar | low |
@@ -210,9 +210,9 @@ Fraunces / Instrument Sans / Cormorant / Manrope packages are gone. A leftover `
 visitor's storage is ignored and is not read or cleared.
 
 **Parchment.** Light floor `#f7f1e6`, cards `#fcf8f0`, warm brown inks, gold-brown accents, shadows tinted
-`rgba(90, 55, 20, …)` instead of cool grey, and a very faint paper grain on the floor (an SVG fractal-noise
+`rgba(90, 55, 20, …)` instead of cool gray, and a very faint paper grain on the floor (an SVG fractal-noise
 tile at ~4% opacity; cards and the canvas stay clean). Dark is slightly warmed (`#110f0c` floor, cream inks).
-The WebGL stage, charts and tooltips follow; classic 2018 colours stay on white.
+The WebGL stage, charts and tooltips follow; classic 2018 colors stay on white.
 
 Final light screenshots (DPR 2): lab home, the rho chapter, and the primes Story, under
 a local screenshot folder (not in the repo).
@@ -225,7 +225,7 @@ a local screenshot folder (not in the repo).
   highlighted) and Further reading. Sticky beside the body from 1280px; below that it follows the text,
   with the references in two columns.
 - From 1680px, side notes (`.side`) leave the reading column for the margin next to it.
-- The chapter is capped at 1760px and centred, so 1920 and 2560 fill without stretching the measure.
+- The chapter is capped at 1760px and centered, so 1920 and 2560 fill without stretching the measure.
 - The rho figure stacks by its panel's width (a container query), not the window's.
 
 ## 9. Rail and chapter tools (chapter A1, the primes explainer)

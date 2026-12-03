@@ -5,7 +5,7 @@ Status: **all chapters live (A1–A5, B1–B6, C1–C4) on toy keys; not yet dep
 Factoring Lab is the bigger sibling of the primes explainer. The primes app answered one question
 honestly ("does the Parallax Primes pattern predict primes or help with RSA?" No, and here are the
 receipts). Factoring Lab asks the general version: **which ideas for factoring actually work, which
-don't, and how can you tell?** It's modelled on Sam's [overfit.bot](https://overfit.bot), which is a
+don't, and how can you tell?** It's modeled on Sam's [overfit.bot](https://overfit.bot), which is a
 graveyard of trading strategies with "receipts for the strategies that failed": the rule, the trial
 count, a fixed test and a one-line verdict, grouped by *how things die*.
 
@@ -41,7 +41,7 @@ app/            primes explainer (Vite root for GitHub Pages and for the /primes
 lab/            Factoring Lab shell: index.html, src/ (router, chapters, charts), public/_headers
 engine/         Rust crate → wasm32 (sieve, Miller–Rabin, and now factoring: trial division, rho)
 app/src/edu/    reading levels, glossary, tooltips: shared by both sites
-vite.config.ts      primes build (unchanged behaviour; VITE_SITE/VITE_OUT_DIR overrides only)
+vite.config.ts      primes build (unchanged behavior; VITE_SITE/VITE_OUT_DIR overrides only)
 vite.lab.config.ts  Factoring Lab shell build
 wrangler.jsonc      Cloudflare Worker "factoringlab": static assets from dist-lab/
 scripts/build-lab.mjs   builds the shell, then the primes chapter into dist-lab/primes/
@@ -134,15 +134,15 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
 | C1 | **Shared factors: batch GCD** | Generate 1,000 toy 64-bit "keys" from a deliberately bad random generator that repeats some primes; product tree + remainder tree finds every key that shares a prime. Links to the real 2012 studies (Heninger et al., "Mining your Ps and Qs"; Lenstra et al.) as history, without touching real keys |
 | C2 | **p and q too close** | Fermat's method from A4 on toy keys with shrinking gaps; the receipt shows the gap where it becomes instant. Why FIPS 186 requires \|p − q\| > 2^(nlen/2 − 100) |
 | C3 | **Smooth p − 1** | Pollard p − 1 from B3 on toy keys built with smooth p − 1, vs "safe" primes p = 2q + 1 |
-| C4 | **Smooth numbers as a pattern** | Density of B-smooth numbers Ψ(x, B)/x vs Dickman ρ(u), drawn in the triangle (colour by largest prime factor). This is the one "pattern" every modern factoring method really uses |
+| C4 | **Smooth numbers as a pattern** | Density of B-smooth numbers Ψ(x, B)/x vs Dickman ρ(u), drawn in the triangle (color by largest prime factor). This is the one "pattern" every modern factoring method really uses |
 
 ## 6. Ethics and scope
 
 - **Toy keys only.** Every key the site factors is generated in the reader's browser, at most
-  64 bits in FL-1 (later perhaps up to ~100 bits), and is labelled as a toy. There is no upload of
+  64 bits in FL-1 (later perhaps up to ~100 bits), and is labeled as a toy. There is no upload of
   real keys, no PEM/SSH/X.509 parser, no scanning, and no network calls to fetch keys.
 - Weak-key chapters explain **why proper key generation avoids each weakness** and link to the
-  standards and the published research, as defence education.
+  standards and the published research, as defense education.
 - Claims are framed as measurements over finite ranges with stated controls, not proofs, exactly as
   in the primes app.
 

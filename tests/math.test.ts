@@ -30,7 +30,7 @@ describe('prime windows', () => {
   });
 });
 
-describe('factorisation', () => {
+describe('factorization', () => {
   it('proves Mersenne primes', () => {
     expect(isPrimeBig(2n ** 61n - 1n)).toEqual({ prime: true, certain: true });
     expect(isPrimeBig(2n ** 67n - 1n).prime).toBe(false);
@@ -41,7 +41,7 @@ describe('factorisation', () => {
     expect(factorize(2n ** 67n - 1n).factors).toEqual([[193707721n, 1], [761838257287n, 1]]);
     expect(factorize(360n).factors).toEqual([[2n, 3], [3n, 2], [5n, 1]]);
   });
-  it('finds neighbouring primes', () => {
+  it('finds neighboring primes', () => {
     expect(nextPrime(10n ** 12n)).toBe(10n ** 12n + 39n);
     expect(prevPrime(100n)).toBe(97n);
     expect(prevPrime(2n)).toBeNull();

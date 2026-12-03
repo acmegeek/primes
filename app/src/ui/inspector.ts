@@ -1,4 +1,4 @@
-/** Inspector panel: explains the hovered/pinned cell and factorises any number in it. */
+/** Inspector panel: explains the hovered/pinned cell and factorizes any number in it. */
 import type { Engine } from '../engine';
 import type { NumberInfo } from '../worker';
 import type { Scene } from '../types';
@@ -63,7 +63,7 @@ export function renderInspector(el: HTMLElement, t: InspectorTarget, act: Inspec
         const n = first + BigInt(y) * BigInt(k);
         nums.push(`<button type="button" class="num${prime[k] ? ' p' : ''}" data-n="${n}" aria-pressed="${t.number === n}">${fmt(n)}</button>`);
       }
-      parts.push(`<h3>Numbers in this cell</h3><p class="hint">Highlighted = prime. Click any number to factorise it.${D > MAX_LIST ? ` Showing the first ${MAX_LIST} of ${D}.` : ''}</p><div class="numbers">${nums.join('')}</div>`);
+      parts.push(`<h3>Numbers in this cell</h3><p class="hint">Highlighted = prime. Click any number to factorize it.${D > MAX_LIST ? ` Showing the first ${MAX_LIST} of ${D}.` : ''}</p><div class="numbers">${nums.join('')}</div>`);
     }
   } else {
     const m = s.modulus[i];
@@ -71,7 +71,7 @@ export function renderInspector(el: HTMLElement, t: InspectorTarget, act: Inspec
     parts.push(`<dl class="kv"><dt>Position</dt><dd>#${i.toLocaleString()} in the window</dd><dt>n mod ${m}</dt><dd>${s.residue[i]} (gcd ${s.g[i]})</dd><dt>Prime?</dt><dd>${s.primes[i] ? '<span class="pill prime">prime</span>' : 'composite'}</dd></dl>`);
   }
   const numberToShow = t.number ?? (s.family === 'numbers' ? first : null);
-  if (numberToShow !== null) parts.push(`<div class="numcard" id="numcard">Factorising ${esc(fmt(numberToShow))}…</div>`);
+  if (numberToShow !== null) parts.push(`<div class="numcard" id="numcard">Factorizing ${esc(fmt(numberToShow))}…</div>`);
   el.innerHTML = parts.join('');
 
   el.querySelector('[data-act=unpin]')?.addEventListener('click', act.unpin);
@@ -105,7 +105,7 @@ function loadNumber(el: HTMLElement, n: bigint, engine: Engine) {
     if (seq !== numberSeq) return;
     const c = el.querySelector('#numcard') as HTMLElement | null;
     if (c) c.innerHTML = numberCard(info);
-  }).catch((e) => { const c = el.querySelector('#numcard'); if (c) c.textContent = `Could not factorise: ${(e as Error).message}`; });
+  }).catch((e) => { const c = el.querySelector('#numcard'); if (c) c.textContent = `Could not factorize: ${(e as Error).message}`; });
 }
 
 function numberCard(info: NumberInfo): string {

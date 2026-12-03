@@ -37,8 +37,8 @@ The HTML5-Boilerplate leftovers (`doc/`, `.htaccess`, unused jQuery/Modernizr) m
 | --- | --- | --- |
 | **M0 (FF-1)** | clone, read, verify, docs | ✔ done and committed; see progress.md |
 | **M1 Foundation** | repo restructure, Vite app, legacy page preserved, TS port of PPR model with golden test vs Python, WebGL stage rendering Classic triangle, URL state | Classic 50×76 and 300×100 identical to golden; 300×100 renders < 300 ms (TS sieve) |
-| **M2 Engine** | Rust/WASM segmented sieve + workers, MR/BPSW, factorisation on hover, jump-to-N up to 2⁶⁴ then BigInt | budgets in doc 05 met; π(x) checks pass |
-| **M3 Explore** | layouts: ppr, ppr-centred, ppr-residue, wrap, wrap-scan, ulam, sacks, hex-spiral; channels: prime, spf, Ω, μ, residue, gap; palettes + legends; inspector (UX-1…UX-3) | each layout has an inverse/picking test; a11y keyboard pass |
+| **M2 Engine** | Rust/WASM segmented sieve + workers, MR/BPSW, factorization on hover, jump-to-N up to 2⁶⁴ then BigInt | budgets in doc 05 met; π(x) checks pass |
+| **M3 Explore** | layouts: ppr, ppr-centered, ppr-residue, wrap, wrap-scan, ulam, sacks, hex-spiral; channels: prime, spf, Ω, μ, residue, gap; palettes + legends; inspector (UX-1…UX-3) | each layout has an inverse/picking test; a11y keyboard pass |
 | **M4 Explain** | model overlays (flat, wheel(p), gcd, sieve+gcd, fake primes), residual view, compare modes, 6-step tour (UX-4) | every tour step URL-reproducible; residual view matches Python R² |
 | **M5 3-D** | pyramid-3d, cylinder-3d, torus (two moduli), orbit/slice | 1 M instances ≥ 30 fps on Sam's GPU |
 | **M6 Lab** | experiments E1–E12 in Python/Rust with manifests; Lab cards (UX-5); native CLI; CUDA kernels for sweeps | E1, E2, E5, E8 results published with CIs |
@@ -96,6 +96,6 @@ and milestones: [09-factoring-lab-spec.md](09-factoring-lab-spec.md).
 - **Q5** Is "inverted triangle" meant as the current apex-up drawing (as rendered today) or do you
   want an apex-down variant as well? (Both are cheap; spec has `ppr` and `ppr-inverted`.)
 - **Q6** Is the Gibney/Spivack "parallax compression" post's specific claim something you want
-  reproduced and tested as its own experiment (FF-1 analysed this repo's algorithm only; Gibney's original
+  reproduced and tested as its own experiment (FF-1 analyzed this repo's algorithm only; Gibney's original
   and the Spivack post were not reviewed and may lay numbers out differently)?
 - **Q7** Deployment: keep GitHub Pages under `acmegeek/primes`, and only deploy when you say so?

@@ -35,7 +35,7 @@ export const batchGcdPage = () => chapterPage({
     uni: 'Product tree P = ∏Nᵢ, remainder tree for P mod Nᵢ², then gᵢ = gcd(Nᵢ, (P mod Nᵢ²)/Nᵢ). Any gᵢ > 1 is a shared prime. The cost is quasi-linear in the total input size instead of quadratic in the number of keys.',
     pro: 'Bernstein’s product/remainder trees; Heninger–Durumeric–Wustrow–Halderman (2012) found shared primes in 0.50% of TLS and 0.03% of SSH hosts, traced to low boot-time entropy in embedded devices.',
   },
-  side: { h: 'Nothing wrong with the maths', body: 'RSA itself held. The keys failed because a device generated them before it had gathered enough randomness, so different devices picked the same prime.' },
+  side: { h: 'Nothing wrong with the math', body: 'RSA itself held. The keys failed because a device generated them before it had gathered enough randomness, so different devices picked the same prime.' },
   watch: `<div class="controls-row"><button class="btn" type="button" id="batch-gcd-new">New batch of keys</button></div>
     <div class="facts" id="batch-gcd-facts"></div>
     <div class="steps-scroll"><table class="steps-table" id="batch-gcd-table"></table></div>

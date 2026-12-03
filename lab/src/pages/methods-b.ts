@@ -278,7 +278,7 @@ export const scalingPage = () => chapterPage({
     kid: 'Every method on one chart. Each one gets slower as numbers grow, but some much more slowly than others. Then we draw where a real RSA key would sit: so far off the chart that no method gets close.',
     teen: 'Trial division’s work doubles when N grows by a factor of 4; rho’s doubles when N grows 16-fold. ECM and the quadratic sieve grow slower than any fixed power. We measure all of them on the same toy numbers, then use the known formulas to say how far each is from RSA-2048.',
     uni: 'Same seeded balanced semiprimes (20–56 bits) through trial division, rho, ECM and a toy QS; slopes against N measured; extrapolation to N = 2²⁰⁴⁸ uses N^{1/2}, N^{1/4}, L_p[½, √2], L_N[½, 1] and the number field sieve’s L_N[⅓, 1.923].',
-    pro: 'Measured exponents vs N for O(N^{1/2}), O(N^{1/4}); sub-exponential methods summarised by L-notation; GNFS heuristic L[1/3, (64/9)^{1/3}] for the RSA-2048 estimate.',
+    pro: 'Measured exponents vs N for O(N^{1/2}), O(N^{1/4}); sub-exponential methods summarized by L-notation; GNFS heuristic L[1/3, (64/9)^{1/3}] for the RSA-2048 estimate.',
   },
   side: { h: 'Units differ', body: 'Divisions, rho steps, ECM point operations and sieve candidates aren’t the same amount of work. The slopes compare fairly; the heights only roughly.' },
   watch: `<div class="facts" id="scaling-facts"><span>Racing the methods…</span></div>

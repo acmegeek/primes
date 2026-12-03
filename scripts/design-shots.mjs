@@ -45,7 +45,7 @@ try {
     const out = which === 'both' || process.argv[3] ? join(outRoot, theme) : outRoot;
     mkdirSync(out, { recursive: true });
     await shoot(1280, 800, 'desk', theme, out); await shoot(390, 844, 'phone', theme, out);
-    // the 2018 colours on the theme's own chrome, and the theme menu
+    // the 2018 colors on the theme's own chrome, and the theme menu
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     await ctx.addInitScript((t) => { try { localStorage.setItem('fl-theme', t); } catch {} }, theme);
     const page = await ctx.newPage();

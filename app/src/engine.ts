@@ -31,7 +31,7 @@ export class Engine {
     if (this.busy) {
       // cancel: drop the in-flight job and start a fresh worker
       this.sceneWorker.terminate();
-      for (const [id, p] of this.pending) if ((p as { kind?: string }).kind === 'scene') { p.reject(new Error('cancelled')); this.pending.delete(id); }
+      for (const [id, p] of this.pending) if ((p as { kind?: string }).kind === 'scene') { p.reject(new Error('canceled')); this.pending.delete(id); }
       this.sceneWorker = spawn('scene'); this.wire(this.sceneWorker);
     }
     const id = ++this.seq;

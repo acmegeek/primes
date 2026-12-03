@@ -8,7 +8,7 @@ experience, specify flows and states, connect promises to supporting contracts, 
 implementation packets with acceptance checks, and track delivery in the spec. It works at three
 scales: **Shape** (concepts, IA, journeys), **Refine** (interaction, hierarchy, type, responsive,
 accessibility, feedback) and **Hone** (wording, focus, states, small continuity). Its rules we
-adopt: separate observed behaviour from inference; never call predicted usability gains
+adopt: separate observed behavior from inference; never call predicted usability gains
 measured; preserve existing capabilities; consider UX, DX and AX together.
 
 **Evidence status:** this is a *review + target design from source inspection* (doc 01). The live
@@ -23,7 +23,7 @@ Audience (inferred): Sam and curious, mathematically-minded visitors; secondaril
 the Gibney/Spivack "parallax" claim. Jobs, in priority order:
 
 1. **J1 See the pattern** — get the striking picture immediately, at a nice size, without typing.
-2. **J2 Understand what a cell is** — which numbers, why this colour, why blank.
+2. **J2 Understand what a cell is** — which numbers, why this color, why blank.
 3. **J3 Explore** — change rows/density/layout/N, zoom, hover numbers, follow a residue class.
 4. **J4 Test an idea** — "is this real?": compare with models, run an experiment, see a verdict
    with numbers.
@@ -39,7 +39,7 @@ it asks the visitor to reverse-engineer it.
 ## 3. Target experience — "an instrument, with a guide"
 
 Mental model / metaphor: **a microscope for the integers**. You put a *window* of integers on the
-*stage*, choose a *lens* (layout) and a *stain* (channel/colour), and can switch on *overlays*
+*stage*, choose a *lens* (layout) and a *stain* (channel/color), and can switch on *overlays*
 (models) to see what explains what. The legacy triangle is the first slide in the tray.
 
 Layout (desktop ≥ 1200 px):
@@ -53,7 +53,7 @@ Layout (desktop ≥ 1200 px):
 │  ○ Wrap m    │          (pan/zoom, hover tooltip)        │  r mod y, gcd  │
 │  ○ Ulam …    │                                           │  12/76 prime   │
 │ Window       │                                           │  numbers list  │
-│  Rows  [50]  │                                           │  factorisation │
+│  Rows  [50]  │                                           │  factorization │
 │  Density[76] │                                           │  → mirror cell │
 │ Stain        │                                           │                │
 │  prime ratio │  legend: ▮▮▮▮ 0 … 0.5  ▢ none (shares a   │                │
@@ -63,7 +63,7 @@ Layout (desktop ≥ 1200 px):
 ```
 
 - **Explore** (default): the classic 50×76 triangle renders on load in < 200 ms with a one-line
-  caption: "Each circle is a column of 76 consecutive-row numbers; colour = share that are prime."
+  caption: "Each circle is a column of 76 consecutive-row numbers; color = share that are prime."
 - **Explain**: a 6-step guided tour over the live canvas (scrollytelling, each step a real view
   state): (1) what a cell is (highlight one cell's 76 numbers), (2) blank = shares a factor with
   the row length (overlay gcd mask; 100% match counter), (3) symmetry r ↔ y−r and the half-cell
@@ -75,7 +75,7 @@ Layout (desktop ≥ 1200 px):
 
 ## 4. Refine: interaction and visual direction
 
-- Controls: labelled numeric steppers with min/max and live validation ("Rows 2–5000"), presets
+- Controls: labeled numeric steppers with min/max and live validation ("Rows 2–5000"), presets
   (Sam's 50×76, 300×100, the repo's PPR-22/222/2222-100 images), sliders with debounced re-render,
   everything mirrored in the URL.
 - Visual: dark-neutral stage (#0f1115) with the Classic palette available; default new palette
@@ -89,13 +89,13 @@ Layout (desktop ≥ 1200 px):
 ## 5. Hone: states, language, accessibility
 
 - States: empty (never — always a default view), loading (progressive rows), error ("That window
-  is too large for this device; try ≤ 2·10⁸ integers or use the native CLI"), cancelled, huge-N
+  is too large for this device; try ≤ 2·10⁸ integers or use the native CLI"), canceled, huge-N
   slow path ("1024-bit window: testing 4,812 candidates…").
 - Language: "blank" → "no primes (all share a factor with 30)" in tooltips; never claim prediction
   — verdicts phrased against baselines.
-- Accessibility: all controls native/labelled; keyboard cell navigation (arrow keys move a focus
+- Accessibility: all controls native/labeled; keyboard cell navigation (arrow keys move a focus
   ring on the canvas, Enter pins; inspector is the accessible text equivalent); palettes pass
-  colour-blind simulation; `prefers-reduced-motion` disables tour animations; contrast ≥ 4.5:1.
+  color-blind simulation; `prefers-reduced-motion` disables tour animations; contrast ≥ 4.5:1.
 
 ## 6. Packets (UXcalibur-style, all **Not started**)
 
@@ -103,8 +103,8 @@ Layout (desktop ≥ 1200 px):
 | --- | --- | --- | --- |
 | UX-0 | Baseline capture: screenshots + journey walk of the live app | — | before-images stored in `docs/ux/baseline/` |
 | UX-1 | Explore shell: stage, panels, URL state, classic preset on load | ENG-1, VIZ-1 | 50×76 renders on load, counts equal Python golden; URL round-trips |
-| UX-2 | Correct inspector + hover tooltip + factorisation | ENG-1 | clicking (x,y) shows real x, y, r, gcd, D numbers with factorisations |
-| UX-3 | Legend + palettes + accessibility pass | UX-1 | legend always visible; keyboard navigation works; colour-blind check recorded |
+| UX-2 | Correct inspector + hover tooltip + factorization | ENG-1 | clicking (x,y) shows real x, y, r, gcd, D numbers with factorizations |
+| UX-3 | Legend + palettes + accessibility pass | UX-1 | legend always visible; keyboard navigation works; color-blind check recorded |
 | UX-4 | Explain tour (6 steps on live state) | UX-1, VIZ-2 | each step reproducible by URL; reduced-motion respected |
 | UX-5 | Lab cards reading experiment manifests | ENG-3 | E1, E2, E8 cards show metric + verdict from JSON |
 | UX-6 | Responsive/touch + export/share | UX-1 | 375-px layout usable; PNG/CSV/manifest export |

@@ -3,7 +3,7 @@
 Source: `index.html`, `js/main.js` (about 140 lines), `css/main.css`. Live:
 <https://acmegeek.github.io/primes/index.html>. Credits: original JavaScript "Parallax Primes" by
 Marek Gibney (gibney.de/parallax_primes), and the "parallax compression" idea by Shaun Gilchrist and
-Nova Spivack. This rewrite of the layout (circles stacked in a triangle, density colouring) is
+Nova Spivack. This rewrite of the layout (circles stacked in a triangle, density coloring) is
 Sam's 2018 "Redux".
 
 Evidence limits: this document comes from reading the source and from a faithful Python
@@ -33,7 +33,7 @@ for y in 0 .. R-1:                      # row y
   300×100.
 - Total cells: `R(R−1)/2` (1,225 for 50 rows and 44,850 for 300 rows).
 
-### Colour rule
+### Color rule
 
 ```js
 dotColor = ratio > 0 ? 'rgba(' + (255 - Math.ceil(ratio * 512)) + ', 127, 127, 1)' : '#EEEEEE';
@@ -41,12 +41,12 @@ dotColor = ratio > 0 ? 'rgba(' + (255 - Math.ceil(ratio * 512)) + ', 127, 127, 1
 
 | prime ratio in the cell | red channel | appearance |
 | --- | --- | --- |
-| 0 | n/a | `#EEEEEE` light grey ("blank") |
+| 0 | n/a | `#EEEEEE` light gray ("blank") |
 | ≈ 0.01–0.10 | 250–204 | rose / pink |
-| ≈ 0.25 | 127 | neutral grey (127,127,127) |
+| ≈ 0.25 | 127 | neutral gray (127,127,127) |
 | ≥ ≈ 0.4 | < 50 (negative values clamp to 0) | teal (0,127,127) |
 
-So **pink means few primes, grey means about 1 in 4, teal means many, and light grey means none.**
+So **pink means few primes, gray means about 1 in 4, teal means many, and light gray means none.**
 The scale is linear in red only. It relies on CSS clamping negative channel values, and it has no
 legend.
 
@@ -54,10 +54,10 @@ legend.
 
 - `cellSize = 500 / R`. Circle diameter is `cellSize`, in an SVG with a `viewBox` of 500×500.
 - `xPos = 250 + cellSize·x − cellSize·y/2` (top-left corner of the circle's bounding box), and
-  `yPos = 0.89·cellSize·y`. Every row is centred, which gives the triangle with its apex at the top.
+  `yPos = 0.89·cellSize·y`. Every row is centered, which gives the triangle with its apex at the top.
   0.89 is close to the hexagonal-packing factor √3/2 ≈ 0.866, so the circles nearly nest.
 - In this geometry the mirror axis of the arithmetic (see doc 02) is the fixed vertical line
-  `x = 250 − cellSize/2`, half a cell left of the centre.
+  `x = 250 − cellSize/2`, half a cell left of the center.
 
 ### Interaction
 
@@ -75,7 +75,7 @@ legend.
 | C4 | Every cell stores all D `[x, y, n, isPrime]` tuples in `cells` | Memory grows as D·R²/2 objects |
 | C5 | Inputs are strings with no validation, min/max, or labels (`<label for>`) | Non-numeric input gives NaN. Huge values freeze the tab |
 | C6 | `svg` and `cellDetails` are implicit globals | Fragile. Errors in strict mode |
-| C7 | The colour scale has no legend, is not perceptually uniform, and is not colour-blind safe (red/teal) | The meaning of colour is invisible to users |
+| C7 | The color scale has no legend, is not perceptually uniform, and is not color-blind safe (red/teal) | The meaning of color is invisible to users |
 | C8 | Nothing on screen says what a cell *is* (which numbers it contains) | The central concept has to be reverse-engineered from code |
 | C9 | jQuery and Modernizr are loaded but unused. HTML5-Boilerplate files (`doc/`, `.htaccess`, `browserconfig.xml`, tiles) remain | Noise for developers and agents |
 | C10 | No URL state, export, or reproducibility (the PNG export is commented out) | Interesting views can't be shared or cited |
@@ -93,7 +93,7 @@ and 2222 with 100 rows.
   reference.
 - The two parameters (Rows, Density) and their names. New controls are added around them.
 - The triangle and stacked-circles look. It is the signature image and becomes one of many layouts.
-- The colour vocabulary (pink → grey → teal for low → high prime ratio, light grey for none). It
+- The color vocabulary (pink → gray → teal for low → high prime ratio, light gray for none). It
   stays available as the "Classic" palette, next to accessible palettes.
-- Click-a-cell details. They become a richer, correctly labelled inspector.
+- Click-a-cell details. They become a richer, correctly labeled inspector.
 - The credits to Marek Gibney and Gilchrist/Spivack.

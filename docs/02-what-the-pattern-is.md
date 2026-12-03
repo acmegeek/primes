@@ -16,7 +16,7 @@ All `D` numbers in cell `(x, y)` differ by multiples of `y`, so they share one r
 `r ≡ S(y) + x (mod y)`. If `g = gcd(r, y) > 1`, **every** number in the cell is divisible by `g`.
 At most one of them can be prime, namely `g` itself, which only happens in the first rows.
 
-So the light-grey cells can be predicted without knowing a single prime:
+So the light-gray cells can be predicted without knowing a single prime:
 
 > **blank(x, y) ⇔ gcd(S(y) + x, y) > 1**, apart from occasional coprime cells that happen to
 > contain zero primes.
@@ -65,9 +65,9 @@ both lit. With even D, `r = x + 1`, so the partner of cell `x` is
 x'  =  y − 2 − x        (not the geometric mirror y − 1 − x)
 ```
 
-In the app's coordinates, cell x's centre is at `250 + cell·(x − y/2) + cell/2`. The midpoint of x
+In the app's coordinates, cell x's center is at `250 + cell·(x − y/2) + cell/2`. The midpoint of x
 and `y−2−x` is therefore at **`250 − cell/2` for every row**, a straight vertical axis half a
-cell left of the triangle's centre line. The same axis also holds for odd D (proof:
+cell left of the triangle's center line. The same axis also holds for odd D (proof:
 `−(x+1+y/2) ≡ (y−2−x)+1+y/2 (mod y)`).
 
 **Verified** (`symmetry_stats`):
@@ -78,15 +78,15 @@ cell left of the triangle's centre line. The same axis also holds for odd D (pro
 | 300 × 100 | **99.991%** | 0.925 | 43.0% | −0.53 |
 | 1000 × 100 | **99.977%** | 0.906 | 42.9% | −0.52 |
 
-The symmetry is therefore **exact for the blank/lit structure** about a slightly off-centre axis.
+The symmetry is therefore **exact for the blank/lit structure** about a slightly off-center axis.
 It is only *near* for three reasons:
 
-1. **The axis is off-centre by half a cell**, and the eye compares against the centre. Under the
+1. **The axis is off-center by half a cell**, and the eye compares against the center. Under the
    naive mirror the agreement is only 43% and counts are *anti*-correlated.
 2. **The rightmost cell has no partner** (remainder 0 is its own mirror class). This leaves a blank
    right edge with no matching left edge.
 3. **The shades of mirrored cells differ.** Dirichlet's theorem says residue classes `r` and `y−r`
-   get the same share of primes *on average*, but each cell samples only `D` numbers. The colour
+   get the same share of primes *on average*, but each cell samples only `D` numbers. The color
    differences behave like noise. Random "fake primes" (section 4) show the same mirror correlation:
    0.9248 real vs 0.9248 ± 0.0004 fake at 300×100. They also show the same typical difference,
    2.74 vs 2.85 primes. Tiny systematic biases do exist in principle (Chebyshev's bias between
@@ -104,8 +104,8 @@ perspective, with remainder `r` running across a row of length `y`:
 
 - **Rays from the apex.** Cells with `r/y = a/b` (in lowest terms) lie on a straight ray from the
   apex. On that ray, the k-th cell has `gcd ≥ k`, so every cell after the first is blank. Rays at
-  1/2 (the vertical centre line, all even rows), 1/3, 2/3, 1/4, … carve the image. They are exactly
-  the Farey fractions, organised by the Stern–Brocot tree.
+  1/2 (the vertical center line, all even rows), 1/3, 2/3, 1/4, … carve the image. They are exactly
+  the Farey fractions, organized by the Stern–Brocot tree.
 - **Triangular lattices per prime.** For each small prime `p`, the blanks contributed by `p` sit at
   rows `y ≡ 0 (mod p)` and remainders `r ≡ 0 (mod p)`, a lattice with period p in both directions.
   On a hex-stacked triangle, a lattice of period 2 is a fine checker. Period 3 makes small
@@ -235,8 +235,8 @@ primes split *equally* among the coprime residue classes mod y. Any per-class in
   listed. A subtle bias at the level of Chebyshev's bias would be invisible at this scale. E7 and
   E8 in doc 03 test for it with millions of cells and a large enough D.
 - We tested the per-cell learned predictor against the wheel. Other predictors built on the
-  layout (neighbouring cells, row-to-row transfer) are listed as E1 variants. Each must beat the
+  layout (neighboring cells, row-to-row transfer) are listed as E1 variants. Each must beat the
   same baseline.
-- Several things are real and worth visualising even though they don't predict primes: the
+- Several things are real and worth visualizing even though they don't predict primes: the
   Euclid-orchard geometry, `y/φ(y)` brightness, the Hardy–Littlewood twin-prime constant, prime
   races, and gaps.

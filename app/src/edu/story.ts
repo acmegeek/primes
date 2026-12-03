@@ -54,9 +54,9 @@ export const STORY: Chapter[] = [
     id: 'pattern', title: 'The pattern', fate: 'picture',
     show: { params: CLASSIC }, showLabel: 'Draw the 300-row triangle',
     short: {
-      kid: 'Stack the counting numbers in a triangle, colour the circles by how many primes they hold, and a striking pattern appears.',
+      kid: 'Stack the counting numbers in a triangle, color the circles by how many primes they hold, and a striking pattern appears.',
       teen: 'Stack the integers into a triangle of rows 1, 2, 3, …, count primes per cell, and you get rays, holes and a near-mirror.',
-      uni: 'Row y lays out D·y consecutive integers mod y; colouring cells by prime count gives rays, voids and an approximate reflection symmetry.',
+      uni: 'Row y lays out D·y consecutive integers mod y; coloring cells by prime count gives rays, voids and an approximate reflection symmetry.',
       pro: 'The (y, r) prime-count array over consecutive windows shows Farey rays, a gcd void lattice and r ↔ −r symmetry.',
     },
     body: {
@@ -69,7 +69,7 @@ export const STORY: Chapter[] = [
   },
   {
     id: 'divisibility', title: 'It’s divisibility', fate: 'divisibility',
-    show: { step: 'explain' }, showLabel: 'Colour the blanks by their factor',
+    show: { step: 'explain' }, showLabel: 'Color the blanks by their factor',
     short: {
       kid: 'Empty circles are columns where every number is a multiple of something, so none can be prime.',
       teen: 'A cell is blank exactly when its remainder shares a factor with the row length. That is the sieve of Eratosthenes, drawn as a picture.',
@@ -77,8 +77,8 @@ export const STORY: Chapter[] = [
       pro: 'V equals the gcd lattice up to Poisson chance zeros; box-counting dimensions coincide.',
     },
     body: {
-      kid: 'Look at a row of 6. One column holds 2, 8, 14, 20… all even. Another holds 3, 9, 15… all multiples of 3. Those columns can never have primes (besides 2 and 3 themselves). Colour every empty circle by the number that blocks it and every single one is explained, except two chance zeros: circles that were empty just by luck.',
-      teen: 'All numbers in a cell share the remainder r. If r and the row length y share a factor d (gcd > 1), every number in the cell is a multiple of d. Colour the blanks by that factor: it explains 17,532 of the 17,534 blank cells; the other 2 are chance zeros. The fractal look? A picture of “which pairs share a factor” with no primes at all has the same fractal dimension, 1.953.',
+      kid: 'Look at a row of 6. One column holds 2, 8, 14, 20… all even. Another holds 3, 9, 15… all multiples of 3. Those columns can never have primes (besides 2 and 3 themselves). Color every empty circle by the number that blocks it and every single one is explained, except two chance zeros: circles that were empty just by luck.',
+      teen: 'All numbers in a cell share the remainder r. If r and the row length y share a factor d (gcd > 1), every number in the cell is a multiple of d. Color the blanks by that factor: it explains 17,532 of the 17,534 blank cells; the other 2 are chance zeros. The fractal look? A picture of “which pairs share a factor” with no primes at all has the same fractal dimension, 1.953.',
       uni: 'The blank set coincides with {gcd(r, y) > 1} except for 2 chance zeros at 300 × 100. Box-counting gives 1.953 for both the real blanks and the gcd mask; an unsieved random model gives 0.53. The Fourier spectrum of the prime indicator has peaks only at a/q with q ≤ 30 — the same divisibility, seen as rhythm.',
       pro: 'At 300 × 100: |V \\ G| = 2 (chance zeros), dim_box V = dim_box G = 1.953 vs 0.53 for unsieved Cramér. Spectrum: 12/12 top peaks at a/q, q ≤ 30, powers ∝ (μ(q)/φ(q))².',
     },
@@ -150,7 +150,7 @@ export const STORY: Chapter[] = [
     },
     body: {
       kid: 'In 1923 two mathematicians, Hardy and Littlewood, wrote down a recipe: check which remainders small primes forbid, multiply the chances, and you can predict how many prime twins (like 11 and 13) there are. Nobody has proved it, but computers agree. The bright diagonal lines in the Ulam spiral follow the same recipe. So these patterns are real, and they’re predictable as totals, but they still don’t tell you which exact numbers are prime.',
-      teen: 'Treat primes as random numbers that avoid small factors, and Hardy–Littlewood tells you how many pairs (p, p + 2), (p, p + 6)… to expect. Our counts are within 0.9% of it; gaps that are multiples of 6 are favoured because 6 dodges 2 and 3. Ulam’s lines are quadratics like 4k² + 2k + 41; each line’s count matches its Conjecture F prediction within 2%.',
+      teen: 'Treat primes as random numbers that avoid small factors, and Hardy–Littlewood tells you how many pairs (p, p + 2), (p, p + 6)… to expect. Our counts are within 0.9% of it; gaps that are multiples of 6 are favored because 6 dodges 2 and 3. Ulam’s lines are quadratics like 4k² + 2k + 41; each line’s count matches its Conjecture F prediction within 2%.',
       uni: 'Pair counts vs the Hardy–Littlewood prediction 𝔖(h)·x/(ln x)²: max deviation 0.9%. Mean gap 27.68 vs ln N = 27.63. Ulam diagonals: all within 2.0% of C(f)·x/ln x; Euler’s 41-line has C(f) = 6.65 because it has no roots mod 2…37.',
       pro: 'Hardy–Littlewood first conjecture (pairs h ≤ 12) and Bateman–Horn (quadratics) confirmed at the percent level; nothing outside the singular-series framework.',
     },

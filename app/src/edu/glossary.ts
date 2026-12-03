@@ -17,7 +17,7 @@ const BASE: GlossaryTerm[] = [
     def: {
       kid: 'A whole number bigger than 1 that you can only split into equal groups of 1 or of itself. 7 is prime; 6 is not (2 groups of 3).',
       teen: 'An integer p > 1 whose only positive divisors are 1 and p. Every integer above 1 is a product of primes in exactly one way.',
-      uni: 'An integer p > 1 with no divisors other than ±1, ±p; the irreducibles of ℤ. Unique factorisation makes them the multiplicative building blocks.',
+      uni: 'An integer p > 1 with no divisors other than ±1, ±p; the irreducibles of ℤ. Unique factorization makes them the multiplicative building blocks.',
       pro: 'p ∈ ℕ, p > 1, with p | ab ⇒ p | a or p | b. π(x) counts them; their distribution is governed by the zeros of ζ(s) and of Dirichlet L-functions.',
     },
     links: [W('Prime_number')],
@@ -37,7 +37,7 @@ const BASE: GlossaryTerm[] = [
     def: {
       kid: 'A shortcut: after 2, 3 and 5, primes can only land on 8 spots out of every 30 numbers, like 8 slots on a wheel that keeps turning.',
       teen: 'Only numbers coprime to 30 (remainders 1, 7, 11, 13, 17, 19, 23, 29) can be prime past 5. A wheel skips everything else; bigger wheels use more primes.',
-      uni: 'Wheel factorisation keeps the φ(M) residues coprime to a primorial M. It removes a fraction 1 − φ(M)/M of candidates but says nothing about which survivors are prime.',
+      uni: 'Wheel factorization keeps the φ(M) residues coprime to a primorial M. It removes a fraction 1 − φ(M)/M of candidates but says nothing about which survivors are prime.',
       pro: 'Restriction to (ℤ/Mℤ)ˣ for primorial M; survivors have density ∏_{p≤P}(1 − 1/p) ~ e^{−γ}/ln P (Mertens). The best any residue rule can do.',
     },
     links: [W('Wheel_factorization')],
@@ -226,7 +226,7 @@ const BASE: GlossaryTerm[] = [
     id: 'gap', term: 'Prime gap', aliases: ['prime gaps', 'prime gap', 'gaps'],
     def: {
       kid: 'How far it is from one prime to the next. Near a million the average gap is about 14.',
-      teen: 'The distance between consecutive primes. Its average near N is ln N, but gaps that are multiples of 6 are favoured because they avoid 2 and 3.',
+      teen: 'The distance between consecutive primes. Its average near N is ln N, but gaps that are multiples of 6 are favored because they avoid 2 and 3.',
       uni: 'g_n = p_{n+1} − p_n; mean ~ ln p_n. The distribution is near-exponential with periodic corrections from the singular series.',
       pro: 'Cramér conjectured maximal gaps ~ (ln x)²; Granville argues they reach at least 2e^{−γ}(ln x)². The gap distribution matches an HL-weighted Poisson model at moderate scales.',
     },
@@ -235,7 +235,7 @@ const BASE: GlossaryTerm[] = [
   {
     id: 'ulam', term: 'Ulam spiral', aliases: ['ulam spiral', 'ulam lines'],
     def: {
-      kid: 'Write numbers in a square spiral and colour the primes: they line up on diagonals. Discovered by Stanisław Ulam while doodling in a boring talk.',
+      kid: 'Write numbers in a square spiral and color the primes: they line up on diagonals. Discovered by Stanisław Ulam while doodling in a boring talk.',
       teen: 'Diagonals of the spiral are quadratic formulas like 4k² + 2k + 41. Some formulas can’t be divisible by small primes, so their diagonals are bright.',
       uni: 'Diagonals are quadratic polynomials in k; their prime density follows Conjecture F, so brightness is again small-prime divisibility.',
       pro: 'Quadratic sequences; brightness ∝ C(f), the Bateman–Horn constant. Same mechanism as the triangle, on a parabola.',

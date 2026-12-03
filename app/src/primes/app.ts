@@ -217,7 +217,7 @@ export function mountPrimes(o: PrimesOptions): PrimesHandle {
       setStatus(`${st.integers.toLocaleString()} integers (to ${shortNum(st.maxNumber)}) · ${st.primes.toLocaleString()} primes · ${st.engine === 'wasm' ? 'Rust/WASM' : 'JS'}${st.workers && st.workers > 1 ? ` × ${st.workers} threads` : ''} sieve ${st.sieveMs.toFixed(0)} ms${st.method === 'exact' ? '' : ' (Miller–Rabin)'} · layout ${st.layoutMs.toFixed(0)} ms · ${s.cells.toLocaleString()} marks · total ${total.toFixed(0)} ms`);
       showInspector();
     } catch (e) {
-      if ((e as Error).message === 'cancelled') return;
+      if ((e as Error).message === 'canceled') return;
       setStatus(`Could not draw: ${(e as Error).message}`);
       toast((e as Error).message);
     } finally {
@@ -243,7 +243,7 @@ export function mountPrimes(o: PrimesOptions): PrimesHandle {
     if (draw) requestDraw();
   }
 
-  // the picture's own colours follow the theme (CSS can't reach the WebGL background or the per-cell colours)
+  // the picture's own colors follow the theme (CSS can't reach the WebGL background or the per-cell colors)
   disposers.push(onTheme(() => recolor()));
 
   function renderLegend() {

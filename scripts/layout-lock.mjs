@@ -5,6 +5,8 @@
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 import { scanContrast } from './lib/contrast-scan.mjs';
+import { checkChapterAside } from './lib/chapter-aside.mjs';
+import { spawn, spawnSync } from 'node:child_process';
 
 const base = process.argv[2] ?? 'http://localhost:5179/primes/';
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
@@ -46,7 +48,7 @@ async function headerPinned(page, closeSel, titleSel, bodySel, label) {
   const vh = (await page.viewportSize()).height;
   const stayed = after[0] && before[0] && Math.abs(after[0].y - before[0].y) < 2 && inView(after[0], vh) && inView(after[1], vh);
   check(!!stayed, `${label} header stays put after scrolling the body (close y ${before[0]?.y?.toFixed(1)} → ${after[0]?.y?.toFixed(1)})`);
-  // clickable: the close button is the topmost element at its centre
+  // clickable: the close button is the topmost element at its center
   const hit = await close.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -193,11 +195,11 @@ async function themeChecks() {
   check(darkPx.every((v) => v < 40), `theme: the WebGL background followed the theme (${darkPx})`);
   const label = await first.$eval('#btn-theme', (b) => b.getAttribute('aria-label'));
   check(/Dark/.test(label), `theme: the button says what is selected (“${label}”)`);
-  // classic 2018 colours: white paper in either theme
+  // classic 2018 colors: white paper in either theme
   await first.locator('#colors label:has(input[value="classic"])').click();
   await first.waitForTimeout(300);
   const classicPx = await stageCorner(first);
-  check(classicPx.every((v) => v > 250), `theme: classic 2018 colours stay on white in the dark theme (${classicPx})`);
+  check(classicPx.every((v) => v > 250), `theme: classic 2018 colors stay on white in the dark theme (${classicPx})`);
   await first.evaluate(() => localStorage.setItem('fl-theme', 'light')); // leave nothing behind
   await first.context().close();
 
@@ -248,6 +250,28 @@ for (const theme of ['light', 'dark']) {
   await run({ width: 390, height: 844 }, 'phone', theme);
 }
 await themeChecks();
+
+// Chapter side notes (Factoring Lab): Watch it follows the idea; no floated hole.
+if (existsSync('dist-lab/index.html')) {
+  const port = 8790 + Math.floor(Math.random() * 100);
+  const child = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(port), '--ip', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  const stop = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else if (child.pid) process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } };
+  process.on('exit', stop);
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('wrangler dev did not start for chapter aside checks')), 60000);
+    const onData = (b) => { if (String(b).includes('Ready on')) { clearTimeout(t); resolve(); } };
+    child.stdout.on('data', onData); child.stderr.on('data', onData);
+    child.on('exit', (c) => reject(new Error('wrangler dev exited ' + c)));
+  });
+  const lab = `http://127.0.0.1:${port}/`;
+  const asidePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await asidePage.addInitScript(() => { try { localStorage.setItem('fl-theme', 'light'); } catch { /* */ } });
+  for (const w of [1024, 1280, 1440, 1920]) await checkChapterAside(asidePage, lab, w, check);
+  await asidePage.close();
+  stop();
+} else {
+  console.log('skip: chapter aside layout (no dist-lab/; run pnpm build:lab)');
+}
 
 await browser.close();
 if (errors.length) { console.error('Problems:\n' + errors.join('\n')); process.exit(1); }

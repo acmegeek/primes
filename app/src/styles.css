@@ -1,6 +1,6 @@
 @import './design/tokens.css';
 /* legacy names, mapped onto the shared tokens (app/src/design/tokens.css). Theme-aware by inheritance:
-   nothing below hard-codes a colour that has to change between light and dark. */
+   nothing below hard-codes a color that has to change between light and dark. */
 :root {
   --bg: var(--floor);
   --panel: var(--surface-1);
@@ -316,7 +316,7 @@ button.term:hover, button.term:focus-visible, button.term[aria-expanded="true"] 
 .fig-cap { display: flex; gap: 12px; align-items: baseline; margin: 24px 0 8px; font: var(--w-strong) var(--t-small)/1.4 var(--sans); color: var(--ink-1); }
 .fig-cap .fig-no { color: var(--ink-3); font: var(--w-ui) var(--t-micro)/1.4 var(--mono); padding-right: 12px; border-right: 1px solid var(--hair-2); }
 .fig-cap + .hint, .fig-sub { margin: 0 0 12px; color: var(--ink-2); font-size: var(--t-small); }
-/* controls that float over the picture sit on a solid plate: the stage can be white (classic colours in dark UI) */
+/* controls that float over the picture sit on a solid plate: the stage can be white (classic colors in dark UI) */
 .stage .btn, .stage .btn.icon { background: var(--overlay); border-color: var(--hair-2); color: var(--ink-1); box-shadow: var(--shadow-s); }
 .stage .btn:hover { background: var(--btn-hover); }
 /* phones: the mark sits beside the actions instead of on a row of its own */

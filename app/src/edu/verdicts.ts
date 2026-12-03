@@ -80,7 +80,7 @@ export const CARD_TEXT: Record<string, CardText> = {
     },
     answer: {
       kid: 'Random, with one rule: jumps that skip multiples of 2 and 3 (like 6) come up more often. A famous formula predicts the counts.',
-      teen: 'A “random but sieved” model fits. Gaps of 6, 12, 18… are favoured, and the pair counts match Hardy–Littlewood within about 1%.',
+      teen: 'A “random but sieved” model fits. Gaps of 6, 12, 18… are favored, and the pair counts match Hardy–Littlewood within about 1%.',
       uni: 'Exponential gaps with mod-6 periodicity; pair counts within ~1% of HL. No extra structure.',
       pro: 'Consistent with HL singular-series weights; no anomaly at this scale.',
     },

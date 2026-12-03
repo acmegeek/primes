@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-/** Compute worker: prime windows + scene building, and number inspection (factorisation). */
+/** Compute worker: prime windows + scene building, and number inspection (factorization). */
 import { buildScene } from './layouts';
 import { factorize, isPrimeBig, nextPrime, prevPrime } from './math/factor';
 import type { Scene, ViewParams } from './types';

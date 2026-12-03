@@ -27,7 +27,7 @@ Shared rules for every experiment:
 *Question:* does any feature of the PPR picture (or any layout) predict primes in `[N, N+L)`
 better than the sieve baseline?
 
-- Candidates to test: per-cell learned density (done in FF-1: **lost 23/24**); neighbour-cell
+- Candidates to test: per-cell learned density (done in FF-1: **lost 23/24**); neighbor-cell
   features (left/right/up/down counts); row-to-row transfer (does cell (x,y) predict (x,y+1)?);
   mirror-cell features; small CNN on the rendered image patch around a cell; gradient boosting on
   residues mod many moduli.
@@ -42,7 +42,7 @@ better than the sieve baseline?
 fully predicted by `y/φ(y)`?
 
 - Render rows of constant width w (cylinder wrap) for w = 2..2310; compute per-column variance of
-  prime counts, normalised. Prediction: variance ∝ fraction of dead columns and `w/φ(w)`; peaks at
+  prime counts, normalized. Prediction: variance ∝ fraction of dead columns and `w/φ(w)`; peaks at
   primorials 6, 30, 210, 2310 and their multiples.
 - **Pass/fail:** residual after regressing on the totient features is pure noise (dispersion test).
 
@@ -78,7 +78,7 @@ fully predicted by `y/φ(y)`?
 
 - Gap histogram vs. exponential (Cramér) and vs. Gallagher's Poisson limit with singular-series
   weighting; maximal gaps vs. Cramér–Granville `(ln N)²` scale; jumping champions (6 → 30 → 210 …).
-- Colour cells by the maximal gap inside them.
+- Color cells by the maximal gap inside them.
 
 ## E7. Prime races and biases (the subtle real effects)
 
@@ -121,7 +121,7 @@ densities match `C(f)/ln n`.
 ## E12. Factoring-adjacent sanity checks
 
 - Given semiprimes N = p·q (64–128-bit), does any PPR-derived feature of N (its cell, row,
-  neighbourhood) correlate with p mod small m beyond what N mod m already gives? Expected: no.
+  neighborhood) correlate with p mod small m beyond what N mod m already gives? Expected: no.
   This is the direct check on the RSA hope and should be in the app as a reproducible "Lab".
 
 ---

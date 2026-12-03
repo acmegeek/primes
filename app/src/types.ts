@@ -27,7 +27,7 @@ export const DEFAULTS: ViewParams = {
 export const LAYOUTS: Record<LayoutId, { label: string; family: 'ppr' | 'numbers'; hint: string; dims?: 3 }> = {
   'ppr': { label: 'Triangle (2018 classic)', family: 'ppr', hint: 'Row y holds y cells; each cell is one column of a block of density × y consecutive integers.' },
   'ppr-inverted': { label: 'Triangle, apex down', family: 'ppr', hint: 'The classic triangle flipped vertically.' },
-  'ppr-mirror': { label: 'Triangle, mirror-aligned', family: 'ppr', hint: 'Each row shifted half a cell so cell r and cell y−r sit symmetrically about the centre line.' },
+  'ppr-mirror': { label: 'Triangle, mirror-aligned', family: 'ppr', hint: 'Each row shifted half a cell so cell r and cell y−r sit symmetrically about the center line.' },
   'ppr-rays': { label: 'Residue fan (r ÷ y)', family: 'ppr', hint: 'Cells placed at their residue fraction r/y. Rays from the apex become vertical lines (Farey fractions).' },
   'ppr-cone': { label: '3-D cone (rows as rings)', family: 'ppr', dims: 3, hint: 'The triangle rolled up: row y becomes a ring of y cells at angle 2π·r/y. Rays become straight lines down the cone; the mirror r ↔ y − r becomes a reflection.' },
   'wrap': { label: 'Wrap by modulus m', family: 'numbers', hint: 'One integer per mark, m per row, column = n mod m. Shows the wheel.' },
@@ -43,7 +43,7 @@ export interface Scene {
   params: ViewParams;
   family: 'ppr' | 'numbers';
   cells: number;
-  /** world-space centres (pz only for 3-D layouts) */
+  /** world-space centers (pz only for 3-D layouts) */
   px: Float32Array;
   py: Float32Array;
   pz: Float32Array | null;

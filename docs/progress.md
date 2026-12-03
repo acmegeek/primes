@@ -10,7 +10,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | M0: clone, verify, docs | Verified | `analysis/out/*.json`, docs 01–07 |
 | M1: foundation (app shell, legacy preserved, TS port + golden test, WebGL stage, URL state) | Needs review | `pnpm test` (17 passing), `pnpm build`, `scripts/screenshot.mjs` |
 | M2: engine (Rust → WASM, parallel) | Needs review | `engine/` (8 Rust tests), `tests/wasm-lab.test.ts` (WASM = TS bit for bit, 0 → 2⁶⁴), `pnpm bench`. Bit-packing not done yet |
-| M3: explore (more layouts and channels, a11y pass) | In progress | 6 layouts, 6 colour modes so far |
+| M3: explore (more layouts and channels, a11y pass) | In progress | 6 layouts, 6 color modes so far |
 | M4: explain (model overlays, compare modes, full tour) | In progress | gcd overlay, residual view, 5-step explainer |
 | M5: 3-D | Needs review | Cone, cylinder, torus, square pyramid and tetrahedral stack; orbit camera on the same WebGL renderer (no three.js needed) |
 | M6: lab (experiments E1–E12, CLI, CUDA) | In progress | In-app Lab with E1, E2, E3, E4, E5/E6, E7, E8, E9, E11, E12 and an engine benchmark (E10 is the “Same at 10¹²” preset). CLI and CUDA not started |
@@ -22,8 +22,8 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 | --- | --- | --- |
 | UX-0 baseline capture | Not started | The live 2018 page was not walked in a browser. `legacy/` runs locally for comparison |
 | UX-1 explore shell | Needs review | Classic 50×76 renders on load, golden counts match, every setting round-trips through the URL |
-| UX-2 inspector and factorisation | Needs review | Correct row/cell labels (fixes C1), residue, gcd verdict, mirror partner, number list, factorisation, prev/next prime |
-| UX-3 legend, palettes, a11y | Needs review | Legend always visible. Keyboard navigation (arrows, Enter, Esc, +/−, 0). Labelled inputs and inline validation. Colour-blind check automated (`tests/colorblind.test.ts`): every legend passes ΔE ≥ 8 under protan/deutan/tritan simulation except the deliberately preserved 2018 palette (protan only), whose hint now points to Prime density |
+| UX-2 inspector and factorization | Needs review | Correct row/cell labels (fixes C1), residue, gcd verdict, mirror partner, number list, factorization, prev/next prime |
+| UX-3 legend, palettes, a11y | Needs review | Legend always visible. Keyboard navigation (arrows, Enter, Esc, +/−, 0). Labeled inputs and inline validation. Color-blind check automated (`tests/colorblind.test.ts`): every legend passes ΔE ≥ 8 under protan/deutan/tritan simulation except the deliberately preserved 2018 palette (protan only), whose hint now points to Prime density |
 | UX-4 explain tour | In progress | 5-step explainer drawer, each step switches the live view. No scrollytelling yet |
 | UX-5 lab cards | Needs review | Five cards: question, inputs, Run, D3 chart, verdict computed from the result |
 | UX-6 responsive and export | Needs review | PNG export, copy link, breakpoints. Touch pass automated in `pnpm screenshot` (390×844 phone: tap pins the right cell, one-finger drag orbits 3-D, two fingers pinch-zoom); legend trimmed to swatches on phones. Not yet tried on a real device |
@@ -33,6 +33,16 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 ### 2026-12-02: `pnpm ship` for the Factoring Lab deploy
 
 - Matches the other projects: `pnpm ship` builds `dist-lab/` and runs `wrangler deploy`. `pnpm deploy:lab` is kept as an alias.
+
+### 2026-12-02: US spelling; chapter side notes stay in the reading flow
+
+- User-facing text and docs use US English (color, defense, analyze, center, factorization). Quoted paper
+  titles and citations are unchanged. The CSS token `--v-grey` and a GLSL identifier are left as they are.
+  `pnpm check:spelling` (also run by `check:lab`) greps for common UK spellings.
+- Chapter `.side` notes are no longer floated at 1680px, which left a hole beside a 65ch paragraph and
+  pushed “Watch it” down. They stay a full-width callout in the reading flow; check-lab asserts this at
+  1024, 1280, 1440 and 1920 on Pollard’s rho.
+
 
 ### 2026-12-02: Weak keys C1–C4 live (every chapter is now live)
 
@@ -104,18 +114,18 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Stack: Vite 8 + TypeScript (strict), no UI framework yet (Q3 is still open: Svelte vs React).
   Plain TypeScript kept M1 small and can move into either framework later.
 - Rendering: one instanced WebGL2 draw for all marks (circles, hexes or squares with
-  antialiasing). Pan/zoom uses d3-zoom; colour scales use d3-scale-chromatic. Hover picking uses a
+  antialiasing). Pan/zoom uses d3-zoom; color scales use d3-scale-chromatic. Hover picking uses a
   uniform-grid spatial index.
 - Compute: a Web Worker builds the whole scene (prime window, per-cell aggregation, positions) and
   transfers typed arrays. A new request cancels the in-flight one by restarting the worker. A
-  second worker handles factorisation, so hovering never waits behind a big sieve.
+  second worker handles factorization, so hovering never waits behind a big sieve.
 - Prime windows: exact sieve up to 4·10¹⁴. Above that, a presieve by primes ≤ 131,072 plus
   Miller–Rabin. That test is deterministic below 3.3·10²⁴, and above it the app labels results as
   probable primes. "Start at N" accepts expressions like `1e18` and `2^127-1`.
 - Layouts: classic triangle (exact 2018 algorithm and geometry), apex-down, mirror-aligned
-  (partners symmetric about the centre), residue fan (r/y, which straightens the rays), wrap by
+  (partners symmetric about the center), residue fan (r/y, which straightens the rays), wrap by
   modulus, and the Ulam spiral.
-- Colour modes: classic 2018, prime density (cividis), "why blank? gcd(r, y)", smallest prime
+- Color modes: classic 2018, prime density (cividis), "why blank? gcd(r, y)", smallest prime
   factor, residue, and real − model residual.
 - Measured in headless Chrome on the box (software WebGL), from `pnpm screenshot`:
 
@@ -187,7 +197,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Lab E2/E7, residue race: at 2·10⁷ the classes 1 and 3 mod 4 are within 0.02% of each other,
   and 3 mod 4 leads at 100% of checkpoints (Chebyshev's bias).
 
-### 2026-12-02: parallel engine, Lab complete, colour-blind and touch passes
+### 2026-12-02: parallel engine, Lab complete, color-blind and touch passes
 
 - **Engine:** the triangle's cell counts are now computed inside WASM (`pe_ppr_counts`), so the
   browser receives one u32 per cell (2 MB for 1000 × 100) instead of one byte per integer (50 MB).
@@ -217,7 +227,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 2. Level-of-detail tiles for more than 2 M marks. Compare modes (split and swipe between real,
    model and fake primes).
 3. More layouts: Sacks, hex spiral, modulus scan, 3-D pyramid and cylinder (three.js).
-4. UX-0 baseline screenshots of the live 2018 page. Colour-blind simulation check. Touch pass.
+4. UX-0 baseline screenshots of the live 2018 page. Color-blind simulation check. Touch pass.
 
 ### 2026-12-02: M5 parallel first draw, pooled Lab windows, native `ppr` runner
 
@@ -304,7 +314,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 - **Cause of the page scroll.** The top bar grew past the old assumed 59px once Story, Glossary and the
   reading-level switch were added (99px at 1280×800), while `.layout` was still `height: calc(100% - 59px)`.
-  That already overflowed the window. On top of that, the left sidebar's content (especially the colour list
+  That already overflowed the window. On top of that, the left sidebar's content (especially the color list
   and the 3-D "Marks" hints) was taller than the panel, and without containment that overflow was added to
   `document.scrollingElement.scrollHeight` (~1488px in an 800px window). Focus/`scrollIntoView` could then
   actually move the document, which is what Sam's screenshot shows: top bar off-screen, picture in the upper
@@ -339,11 +349,11 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 - Sam's feedback: the Hexes option looked like spaced circles, not a tiling. The marks were
   regular-ish pointy hexes drawn inside a square of side `cell` with a 6% gap, while the triangle's
-  row pitch stayed at the 2018 value of `0.89 × cell`. Neighbours therefore never shared an edge.
+  row pitch stayed at the 2018 value of `0.89 × cell`. Neighbors therefore never shared an edge.
 - **Hex** is now a true pointy-top honeycomb on the triangle's half-offset rows: column pitch = hex
-  width, row pitch = √3/2 × cell (replacing 0.89), and hexes sized so neighbours share an edge with
+  width, row pitch = √3/2 × cell (replacing 0.89), and hexes sized so neighbors share an edge with
   a 1% hairline for antialiasing. Pointy-top is the orientation that tiles those horizontal rows
-  (neighbours in a row share a vertical edge). A brief flat-top option was tried and dropped; the
+  (neighbors in a row share a vertical edge). A brief flat-top option was tried and dropped; the
   control is just Hex, Circles and Squares. URLs that still say `hex-flat` or `hex-pointy` load as Hex.
 - Hover, hit-testing, zoom-to-fit and PNG export follow the new geometry. Switching into or out of
   hex mode repacks positions without re-sieving. Circles and squares are unchanged.
@@ -384,7 +394,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 - Lab: new hero with an engraved ρ figure and tally plate, tonal chapter cards, figure captions, chapter rail
   drawer on phones. Primes app: tonal buttons and inputs, dark tooltips, serif Story titles, quieter receipts,
   inline Run buttons on Lab cards, solid controls over the picture, mark beside the actions on phones, inspector
-  steps aside while the Story is open at 1101–1599px. The canvas colour modes (classic 2018 included) are unchanged.
+  steps aside while the Story is open at 1101–1599px. The canvas color modes (classic 2018 included) are unchanged.
 - UXCalibur findings and fixes: 14, in docs/10 §3. Tests 138 (46 new contrast pairs + token checks).
   `check:lab` gained phone and keyboard passes. Before/after: `scripts/design-shots.mjs`.
 
@@ -392,13 +402,13 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 - Light is now the default; Light / Dark / System toggle in both top bars, stored in `localStorage['fl-theme']`
   and shared live between the Lab and `/primes/` (same origin); inline `<head>` script, so no flash.
-  Canvas/WebGL background and colour modes, legends, charts, tooltips, rho figure and Lab cards follow the theme;
+  Canvas/WebGL background and color modes, legends, charts, tooltips, rho figure and Lab cards follow the theme;
   classic 2018 stays on white.
 - Crisper: tighter type scale and line-heights, 4/8 spacing, smaller radii, 1px hairlines and small shadows on
   light, tabular numerals, `crispEdges` chart axes, one-device-pixel mark edges at hi-DPI.
 - UXCalibur findings 15-23 in docs/10 §6, including the `.ext-hint` opacity contrast fix found by the new
   on-screen contrast scan (`scripts/lib/contrast-scan.mjs`, used by `check:layout` and `check:lab` in both themes).
-- Tests 248 (both themes' contrast and colour-blind checks, `tests/theme.test.ts`).
+- Tests 248 (both themes' contrast and color-blind checks, `tests/theme.test.ts`).
 
 ### 2026-12-02: type locked to Source Serif 4 + Plus Jakarta Sans (docs/10 §7)
 

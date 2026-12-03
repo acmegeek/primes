@@ -6,12 +6,20 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { scanContrast } from './lib/contrast-scan.mjs';
+import { checkChapterAside } from './lib/chapter-aside.mjs';
 
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
 let base = process.argv[2];
 const shotDir = process.argv[3];
 if (shotDir) mkdirSync(shotDir, { recursive: true });
 if (!existsSync('dist-lab/index.html')) { console.error('Run `pnpm build:lab` first.'); process.exit(1); }
+
+{
+  const spell = spawnSync(process.execPath, ['scripts/check-us-spelling.mjs'], { encoding: 'utf8' });
+  process.stdout.write(spell.stdout || '');
+  if (spell.status) { process.stderr.write(spell.stderr || ''); process.exit(spell.status || 1); }
+}
+
 
 let child = null;
 if (!base) {
@@ -38,6 +46,7 @@ const errors = [];
 // chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
 const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/weak-keys/smooth'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
+
 
 // 1. headers, straight from the server
 for (const [path, isolated] of [['', true], ['chapters/primes/', true], ['primes/', true], ['primes/legacy/', false]]) {
@@ -210,7 +219,7 @@ for (const theme of ['light', 'dark']) {
   const bg = await pg.$eval('.rho-svg', (e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
   check(theme === 'light' ? bg.every((v) => v > 210) : bg.every((v) => v < 60), `${L}: the rho figure sits on a ${theme} plate (${bg})`);
   const dot = await pg.$eval('#rho-chart svg circle', (c) => getComputedStyle(c).fill);
-  check(dot === await resolveVar(pg, '--trial') || dot === await resolveVar(pg, '--teal'), `${L}: chart marks use the theme's series colours (${dot})`);
+  check(dot === await resolveVar(pg, '--trial') || dot === await resolveVar(pg, '--teal'), `${L}: chart marks use the theme's series colors (${dot})`);
   seen[theme].dot = dot;
   const term = await pg.$('#page .term');
   if (term) { await term.scrollIntoViewIfNeeded(); await term.hover(); await pg.waitForSelector('[data-tippy-root] .tip', { timeout: 5000 }); await pg.waitForTimeout(250); await contrastAt(pg, `${L} tooltip`);
@@ -223,7 +232,7 @@ for (const theme of ['light', 'dark']) {
   await pg.goto(base); await pg.waitForSelector('#page .hero');
   await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab');
   const ring = await pg.evaluate(() => { const cs = getComputedStyle(document.activeElement); return [cs.outlineStyle, cs.outlineColor, parseFloat(cs.outlineWidth)]; });
-  check(ring[0] !== 'none' && ring[2] >= 2 && ring[1] === await resolveVar(pg, '--focus'), `${L}: keyboard focus ring is the 2px --focus colour (${ring.join(' ')})`);
+  check(ring[0] !== 'none' && ring[2] >= 2 && ring[1] === await resolveVar(pg, '--focus'), `${L}: keyboard focus ring is the 2px --focus color (${ring.join(' ')})`);
   await pg.context().close();
   // the primes chapter and the phone drawer in this theme
   const pp = await themed(theme);
@@ -240,7 +249,7 @@ for (const theme of ['light', 'dark']) {
   check(small === 0, `${L}: phone top bar targets (with the theme button) are at least 32px`);
   await ph.context().close();
 }
-check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.dot, 'themes: the hero figure and chart colours differ between light and dark');
+check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.dot, 'themes: the hero figure and chart colors differ between light and dark');
 {
   // one origin, one choice: the lab home and the primes chapter share it, live
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -425,7 +434,7 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
   check(g.toc >= 4 && g.refs >= 5, `${w}px: "On this page" (${g.toc}) and Further reading (${g.refs} links)`);
   check(g.em <= 36, `${w}px: prose stays near 65ch (${Math.round(g.maxP)}px, ${g.em.toFixed(1)}em)`);
   check(g.panel.width >= g.body.width - 2, `${w}px: the Watch-it panel spans the body (${Math.round(g.panel.width)}px)`);
-  if (w >= 1920) check(g.side.left > g.body.left + g.maxP - 2, `${w}px: the side note sits in the margin beside the prose`);
+  if (w >= 1920) check(g.side.left < g.body.left + 40, `${w}px: the side note stays in the reading flow (not floated into the margin)`);
   check(g.page.width <= 1762, `${w}px: chapter is capped (${Math.round(g.page.width)}px)`);
   check(await wp.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${w}px: only the chapter column scrolls`);
   if (shotDir) await wp.screenshot({ path: join(shotDir, `10-rho-${w}.png`) });
@@ -468,6 +477,11 @@ for (const [hash, what, ok] of CHAPTER_CHECKS) {
 // 8. the 2018 page, not isolated, jQuery from its CDN still allowed
 await page.goto(base + 'primes/legacy/');
 check(!(await page.evaluate(() => crossOriginIsolated)), '/primes/legacy/ is not isolated (needs CDN jQuery)');
+
+// Side notes on chapter pages: no floated hole, Watch it follows the idea (1024–1920).
+await page.emulateMedia({ colorScheme: 'light' });
+await page.evaluate(() => { try { localStorage.setItem('fl-theme', 'light'); } catch {} document.documentElement.dataset.theme = 'light'; });
+for (const w of [1024, 1280, 1440, 1920]) await checkChapterAside(page, base, w, check);
 
 check(offsite.length === 0, `privacy: no request leaves the site (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin'})`);
 await page.goto(base + '#/about'); await page.waitForSelector('#privacy');

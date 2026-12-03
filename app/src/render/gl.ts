@@ -4,7 +4,7 @@ import { HAIRLINE, hexQuadScale, isHex } from './hex';
 
 const VS = `#version 300 es
 in vec2 a_corner;      // unit quad corner in [-1, 1]
-in vec2 a_pos;         // world centre
+in vec2 a_pos;         // world center
 in float a_size;       // world diameter
 in vec4 a_color;
 in float a_depth;      // 3-D layouts: -1 (far) .. 1 (near); 0 for flat layouts

@@ -39,7 +39,7 @@ export const HALVES: Record<Half, { title: string; short: string; intro: Leveled
       kid: 'Sometimes the secret lock is built badly, and then it really can be opened. We only use pretend toy locks made in your browser.',
       teen: 'RSA breaks when keys are made badly: shared primes, primes too close together, or primes with a special shape. Demonstrated on toy keys generated in your browser.',
       uni: 'Batch GCD over shared factors, Fermat on close primes and p − 1 on smooth p − 1, all on toy moduli, plus why standards rule each weakness out.',
-      pro: 'Defence-oriented demos of known key-generation failures on toy moduli, with references to the published surveys and the FIPS 186 constraints.',
+      pro: 'Defense-oriented demos of known key-generation failures on toy moduli, with references to the published surveys and the FIPS 186 constraints.',
     },
   },
 };

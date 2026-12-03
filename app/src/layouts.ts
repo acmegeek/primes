@@ -75,7 +75,7 @@ function alloc(p: ViewParams, family: 'ppr' | 'numbers', n: number, perCell: num
   };
 }
 
-/** The 2018 algorithm, generalised to any start: row y = block of D*y integers, cell x = column x. */
+/** The 2018 algorithm, generalized to any start: row y = block of D*y integers, cell x = column x. */
 function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, counts?: Uint32Array): Scene {
   const R = p.rows, D = p.density;
   const n = R * (R - 1) / 2;
@@ -136,7 +136,7 @@ function buildPpr(p: ViewParams, start: bigint, isPrime: Uint8Array | null, coun
 function pprBounds(layout: ViewParams['layout'], W: number, cell: number, rowH: number, R: number, shape: ShapeId): [number, number, number, number] {
   if (layout === 'ppr-rays') return [-cell, 0, W + cell, rowH * R + cell];
   const halfH = markHalfHeight(cell, shape, hexTiles(layout, shape));
-  // last row centre is at rowH*(R-1)+cell/2; pad so vertices clear the fit box
+  // last row center is at rowH*(R-1)+cell/2; pad so vertices clear the fit box
   return [0, 0, W, rowH * (R - 1) + cell / 2 + halfH + cell * 0.1];
 }
 

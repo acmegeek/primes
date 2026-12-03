@@ -232,7 +232,7 @@ export async function mountSqrt() {
     ['Random 31- and 32-bit primes: steps needed (median, predicted)', `~10^${Math.round(Math.log10(median(random)))}`],
     ['Trial division on the same keys', `~10^${Math.round(Math.log10(2 ** 31 / 3))} divisions`],
     ['Keys measured', fmt(pts.length)],
-  ], 'Fermat’s method is a real algorithm with a narrow use: p and q too close. On keys made the standard way, the √N neighbourhood is empty.');
+  ], 'Fermat’s method is a real algorithm with a narrow use: p and q too close. On keys made the standard way, the √N neighborhood is empty.');
   link(pg('sqrt-page'));
 }
 

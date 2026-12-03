@@ -1,4 +1,4 @@
-/** Arbitrary-precision primality (Miller–Rabin) and factorisation (trial division + Pollard–Brent rho). */
+/** Arbitrary-precision primality (Miller–Rabin) and factorization (trial division + Pollard–Brent rho). */
 
 const SMALL_PRIMES: number[] = (() => {
   const lim = 10000; const s = new Uint8Array(lim + 1); const out: number[] = [];

@@ -21,7 +21,7 @@ Current cost for R rows and density D: `D·R(R−1)/2` numbers, each trial-divid
 | Render 10 M marks | ≥ 30 fps with LOD aggregation |
 | Window at N = 10¹⁸, 10⁶ ints | < 300 ms (segmented sieve with base primes ≤ 10⁹) |
 | Window at 1024-bit N, 10⁵ ints | < 2 s (wheel pre-sieve + BigInt BPSW on survivors, in workers) |
-| Hover factorisation n < 2⁶⁴ | < 5 ms (spf table / Pollard-rho Brent) |
+| Hover factorization n < 2⁶⁴ | < 5 ms (spf table / Pollard-rho Brent) |
 | UI thread | never blocked > 16 ms; all compute in workers, cancellable |
 
 ## 3. Engine design (`engine/`, Rust)
@@ -36,7 +36,7 @@ Current cost for R rows and density D: `D·R(R−1)/2` numbers, each trial-divid
   23, 29, 31, 37 or the 7-base Jaeschke/Sinclair set), Montgomery multiplication with u128;
   **BPSW** for arbitrary precision using `num-bigint`/`ibig` (pure Rust, WASM-friendly; `rug`/GMP
   for native only).
-- **Factorisation on hover**: trial division by base primes, then Pollard-rho (Brent) + MR for
+- **Factorization on hover**: trial division by base primes, then Pollard-rho (Brent) + MR for
   u64/u128; ECM (via native `gmp-ecm` or a Rust port) only in the native CLI.
 - **Aggregation kernels**: per-layout cell reduction computed directly from the bitset (popcount
   over strided columns for PPR/wrap layouts — PPR cells are stride-y columns, so count with a

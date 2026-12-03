@@ -99,7 +99,7 @@ export function bodyHtml(o: MarkupOptions): string {
       </form>
 
       <section>
-        <h2 id="stain-heading">Colour by</h2>
+        <h2 id="stain-heading">Color by</h2>
         <div class="radio-list" id="colors" role="radiogroup" aria-labelledby="stain-heading"></div>
       </section>
 

@@ -30,7 +30,7 @@ describe('hex helpers', () => {
     expect(hexQuadScale('hex', false)).toEqual([1, 1]);
   });
 
-  it('tiled hex: centre-to-vertex is size/√3, corners sit at the top', () => {
+  it('tiled hex: center-to-vertex is size/√3, corners sit at the top', () => {
     const R = hexRadius(10, true, 0);
     expect(R).toBeCloseTo(10 / SQRT3);
     const c = hexCorners(0, 0, 10, true, 0);
@@ -89,7 +89,7 @@ describe('classic triangle honeycomb packing', () => {
     expect(s.py[4]).toBeCloseTo(0.89 * cell * 3 + cell / 2);
   });
 
-  it('hex: row pitch is √3/2 × cell and all 6 neighbours sit at distance cell', () => {
+  it('hex: row pitch is √3/2 × cell and all 6 neighbors sit at distance cell', () => {
     const s = buildScene(params({ rows: 50, density: 76, shape: 'hex' }));
     const cell = 10, rowH = cell * HEX_ROW_RATIO;
     expect(s.py[4]).toBeCloseTo(rowH * 3 + cell / 2);
@@ -141,7 +141,7 @@ describe('hex hit-testing', () => {
     expect(picker.pick(s.px[4] - mid, s.py[4])).toBe(4);
     const gap = picker.pick((s.px[4] + s.px[5]) / 2, s.py[4]);
     expect(gap).toBe(-1);
-    // the vertex is at size/√3 ≈ 0.577 size from centre, outside a circle of radius size/2
+    // the vertex is at size/√3 ≈ 0.577 size from center, outside a circle of radius size/2
     const R = hexRadius(s.size[4], true);
     const almostTip = R * 0.97;
     expect(hexContains(0, almostTip, s.size[4], true)).toBe(true);
