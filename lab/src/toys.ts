@@ -290,3 +290,138 @@ export function shorPostprocess(c: number, Q: number, N: number, a: number): { d
   }
   return { d, convergents, factor };
 }
+
+// ------------------------------------------------------------------ C6 · LLL and Coppersmith's small-root method
+const dotB = (x: bigint[], y: bigint[]) => x.reduce((s, v, i) => s + v * y[i], 0n);
+const absB = (x: bigint) => (x < 0n ? -x : x);
+/** Integral LLL (Cohen, Algorithm 2.6.7, δ = 3/4) on the rows of B; returns a reduced basis of the same lattice.
+ *  Exact BigInt arithmetic, so it is slow for big dimensions: fine for the ≤ 15 rows used here. */
+export function lll(B: bigint[][]): bigint[][] {
+  const n = B.length, b = B.map((r) => [...r]);
+  const d: bigint[] = new Array(n + 1).fill(0n); d[0] = 1n;
+  const lam: bigint[][] = Array.from({ length: n }, () => new Array<bigint>(n).fill(0n));
+  const roundDiv = (a: bigint, c: bigint) => { const t = 2n * a + c, den = 2n * c; return t >= 0n ? t / den : -((-t + den - 1n) / den); };   // ⌊a/c + ½⌋
+  const red = (k: number, l: number) => {
+    if (2n * absB(lam[k][l]) <= d[l + 1]) return;
+    const q = roundDiv(lam[k][l], d[l + 1]);
+    for (let i = 0; i < b[k].length; i++) b[k][i] -= q * b[l][i];
+    lam[k][l] -= q * d[l + 1];
+    for (let i = 0; i < l; i++) lam[k][i] -= q * lam[l][i];
+  };
+  let k = 1, kmax = 0; d[1] = dotB(b[0], b[0]);
+  while (k < n) {
+    if (k > kmax) {
+      kmax = k;
+      for (let j = 0; j <= k; j++) {
+        let u = dotB(b[k], b[j]);
+        for (let i = 0; i < j; i++) u = (d[i + 1] * u - lam[k][i] * lam[j][i]) / d[i];
+        if (j < k) lam[k][j] = u; else d[k + 1] = u;
+      }
+    }
+    red(k, k - 1);
+    if (4n * d[k + 1] * d[k - 1] < 3n * d[k] * d[k] - 4n * lam[k][k - 1] * lam[k][k - 1]) {
+      [b[k], b[k - 1]] = [b[k - 1], b[k]];
+      for (let j = 0; j < k - 1; j++) [lam[k][j], lam[k - 1][j]] = [lam[k - 1][j], lam[k][j]];
+      const l = lam[k][k - 1], Bn = (d[k - 1] * d[k + 1] + l * l) / d[k];
+      for (let i = k + 1; i <= kmax; i++) {
+        const t = lam[i][k];
+        lam[i][k] = (d[k + 1] * lam[i][k - 1] - l * t) / d[k];
+        lam[i][k - 1] = (Bn * t + l * lam[i][k]) / d[k + 1];
+      }
+      d[k] = Bn;
+      k = Math.max(1, k - 1);
+    } else {
+      for (let l = k - 2; l >= 0; l--) red(k, l);
+      k++;
+    }
+  }
+  return b;
+}
+
+export interface CoppersmithResult { x: bigint | null; p: bigint | null; dim: number; bound: number }
+/** Howgrave-Graham / Coppersmith for f(x) = x + a with a root x0 < 2^u modulo an unknown divisor p ≥ N^β of N:
+ *  rows N^{m−i}·f^i (i < m) and x^j·f^m (j ≤ t), x scaled by X = 2^u; LLL; the shortest vector is a polynomial h with h(x0) = 0
+ *  over the integers; its integer roots in [0, 2^u) are checked against N. */
+export function coppersmithHighBits(N: bigint, a: bigint, u: number, m = 4, t = 4): CoppersmithResult {
+  const dim = m + t + 1, X = 1n << BigInt(u);
+  const binom = (n: number, k: number) => { let r = 1n; for (let i = 1; i <= k; i++) r = (r * BigInt(n - i + 1)) / BigInt(i); return r; };
+  const fpow = (i: number) => Array.from({ length: dim }, (_, k) => (k <= i ? binom(i, k) * a ** BigInt(i - k) : 0n));
+  const rows: bigint[][] = [];
+  for (let i = 0; i < m; i++) rows.push(fpow(i).map((c, k) => c * N ** BigInt(m - i) * X ** BigInt(k)));
+  for (let j = 0; j <= t; j++) { const f = fpow(m), r = new Array<bigint>(dim).fill(0n); for (let k = 0; k + j < dim; k++) r[k + j] = f[k] * X ** BigInt(k + j); rows.push(r); }
+  const red = lll(rows);
+  const v = red[0];
+  const h = v.map((c, k) => c / X ** BigInt(k));
+  const ev = (x: bigint) => h.reduceRight((s, c) => s * x + c, 0n);
+  const sgn = (v2: bigint) => (v2 > 0n ? 1 : v2 < 0n ? -1 : 0);
+  let found: bigint | null = null;
+  const test = (x: bigint) => { if (x >= 0n && x < X && found === null) { const p = a + x; if (p > 1n && N % p === 0n) found = x; } };
+  const G = 4096n, step = X > G ? X / G : 1n;
+  let prev = 0n, ps = sgn(ev(0n)); test(0n);
+  for (let x = step; x <= X; x += step) {
+    const s = sgn(ev(x)); if (s === 0) test(x);
+    if (s !== ps && ps !== 0) { let lo = prev, hi = x; while (hi - lo > 1n) { const mid = (lo + hi) / 2n; const sm = sgn(ev(mid)); if (sm === ps) lo = mid; else hi = mid; } test(lo); test(hi); }
+    prev = x; ps = s;
+  }
+  const logN = Math.log2(Number(N)), beta = 0.5;
+  const bound = (2 / (dim - 1)) * ((beta * m - (m * (m + 1)) / (2 * dim)) * logN - 0.5 * Math.log2(dim));
+  return { x: found, p: found === null ? null : a + found, dim, bound };
+}
+
+// ------------------------------------------------------------------ C7 · ROCA-style structured primes (toy)
+export const ROCA_PRIMES = [3, 5, 7, 11, 13, 17, 19];
+export const ROCA_M = 2 * ROCA_PRIMES.reduce((a, b) => a * b, 1);   // 9,699,690: the primorial of the first 8 primes
+/** Multiplicative order of g modulo m (m coprime to g). */
+export function orderBig(g: number, m: number): number { let x = g % m, r = 1; while (x !== 1) { x = Number((BigInt(x) * BigInt(g)) % BigInt(m)); r++; } return r; }
+/** The residues 65537^a mod ℓ for each small prime: the subgroup ⟨65537⟩ that the fingerprint tests. */
+export const rocaSubgroup = (l: number): Set<number> => { const s = new Set<number>(); let x = 1; do { s.add(x); x = (x * (65537 % l)) % l; } while (x !== 1); return s; };
+/** The fingerprint: N mod ℓ lies in ⟨65537⟩ mod ℓ for every small prime ℓ of the primorial. */
+export const rocaFlag = (n: bigint): boolean => ROCA_PRIMES.every((l) => rocaSubgroup(l).has(Number(n % BigInt(l))));
+/** p = k·M + (65537^a mod M), prime, of about 32 bits. */
+export function rocaPrime(rand: () => number, isPrime: (n: bigint) => boolean, ord: number): bigint {
+  for (;;) {
+    const a = 1 + Math.floor(rand() * ord), k = 221 + Math.floor(rand() * 221);
+    const c = Number(modpowNum(65537, a, ROCA_M)), p = BigInt(k) * BigInt(ROCA_M) + BigInt(c);
+    if (p >= 1n << 31n && p < 1n << 32n && isPrime(p)) return p;
+  }
+}
+const modpowNum = (b: number, e: number, m: number): bigint => { let r = 1n, x = BigInt(b) % BigInt(m), E = e; const M = BigInt(m); for (; E > 0; E >>= 1) { if (E & 1) r = (r * x) % M; x = (x * x) % M; } return r; };
+/** Break by searching the structured space: for every a and k test p = k·M + 65537^a mod M against N. Returns the factor and the tests made. */
+export function rocaBreak(n: bigint, ord: number): { p: bigint; tests: number } | null {
+  let tests = 0;
+  for (let a = 1; a <= ord; a++) {
+    const c = BigInt(modpowNum(65537, a, ROCA_M));
+    for (let k = 221; k < 442; k++) { tests++; const p = BigInt(k) * BigInt(ROCA_M) + c; if (n % p === 0n && p > 1n && p < n) return { p, tests }; }
+  }
+  return null;
+}
+
+// ───────────────────────────────────────────────────────────── NFS sieve step (B9): pairs (a, b) with both a − b·m and the norm a² + b² B-smooth
+export interface NfsRelation { a: number; b: number; r: number; norm: number; rFac: number[]; nFac: number[] }
+const gcdN = (x: number, y: number): number => { x = Math.abs(x); y = Math.abs(y); while (y) { [x, y] = [y, x % y]; } return x; };
+/** factor v over the primes in `base`; returns the exponent list, or null when a cofactor above B remains */
+const smoothFac = (v: number, base: number[]): number[] | null => {
+  v = Math.abs(v); const out: number[] = [];
+  for (const q of base) { if (v === 1) break; while (v % q === 0) { out.push(q); v /= q; } }
+  return v === 1 ? out : null;
+};
+/** For N = m² + 1 the number field is ℤ[i] (f = x² + 1, f(m) = N); the norm of a − b·i is a² + b². Returns coprime pairs smooth on both sides. */
+export function nfsRelations(m: number, aMax: number, bMax: number, base: number[]): { rels: NfsRelation[]; pairs: number; rSmooth: number; nSmooth: number; expect: Array<[number, number]> } {
+  const rels: NfsRelation[] = []; let pairs = 0, rSmooth = 0, nSmooth = 0; const expect: Array<[number, number]> = [];
+  for (let b = 1; b <= bMax; b++) for (let a = -aMax; a <= aMax; a++) {
+    if (gcdN(a, b) !== 1) continue;
+    pairs++;
+    const r = a - b * m, norm = a * a + b * b;
+    expect.push([Math.abs(r), norm]);
+    const rf = smoothFac(r, base), nf = smoothFac(norm, base);
+    if (rf) rSmooth++;
+    if (nf) nSmooth++;
+    if (rf && nf) rels.push({ a, b, r, norm, rFac: rf, nFac: nf });
+  }
+  return { rels, pairs, rSmooth, nSmooth, expect };
+}
+/** log10 of the heuristic cost (up to the o(1) in the exponent) of QS L[½, 1] and GNFS L[⅓, (64/9)^{1/3}] at `bits` */
+export function lCosts(bits: number): { qs: number; nfs: number } {
+  const lnN = bits * Math.LN2, ll = Math.log(lnN);
+  return { qs: Math.sqrt(lnN * ll) / Math.LN10, nfs: Math.cbrt(64 / 9) * lnN ** (1 / 3) * ll ** (2 / 3) / Math.LN10 };
+}

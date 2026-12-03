@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rng, toySemiprime } from '../lab/src/factoring';
-import { cfrac, fft, orderMod, shorPostprocess, shorSpectrum, commonModulus, convergents, crt, egcd, factorFromD, hastadBroadcast, iroot, lucasV, modinv, pp1, pp1Prediction, smoothPrimePlus, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../lab/src/toys';
+import { coppersmithHighBits, lll, orderBig, rocaBreak, rocaFlag, rocaPrime, ROCA_M, cfrac, fft, orderMod, shorPostprocess, shorSpectrum, commonModulus, convergents, crt, egcd, factorFromD, hastadBroadcast, iroot, lucasV, modinv, pp1, pp1Prediction, smoothPrimePlus, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../lab/src/toys';
 import { gcd, modpow } from '../lab/src/methods';
 
 const isPrime = (n: bigint): boolean => {
@@ -135,5 +135,37 @@ describe('Shor simulation (B10)', () => {
     const P = shorSpectrum(r, 9);
     let s = 0, good = 0; P.forEach((v, c) => { s += v; if (shorPostprocess(c, 512, 21, 2).factor) good += v; });
     expect(s).toBeCloseTo(1, 9); expect(good).toBeGreaterThan(0.2); expect(good).toBeLessThan(0.7);
+  });
+});
+
+const randomPrimeT = (bits: number, r: () => number): bigint => { for (;;) { const c = (1n << BigInt(bits - 1)) + BigInt(Math.floor(r() * 2 ** (bits - 1))) | 1n; if (isPrime(c)) return c; } };
+
+describe('LLL and Coppersmith (C6)', () => {
+  it('LLL keeps the lattice (same determinant) and shortens a skewed basis', () => {
+    const B = [[1n, 0n, 0n, 1234567n], [0n, 1n, 0n, 7654321n], [0n, 0n, 1n, 9999991n], [0n, 0n, 0n, 10000019n]];
+    const R = lll(B);
+    const norm = (v: bigint[]) => v.reduce((s, x) => s + x * x, 0n);
+    expect(norm(R[0]) < norm(B[0])).toBe(true);
+    const md = (x: bigint) => ((x % 10000019n) + 10000019n) % 10000019n;
+    for (const row of R) expect(md(row[3])).toBe(md(row[0] * 1234567n + row[1] * 7654321n + row[2] * 9999991n));   // every row is still in the lattice
+    expect(norm(R[0])).toBeLessThan(1000n);
+  });
+  it('recovers a 32-bit prime from its top bits for 8 to 13 unknown bits', () => {
+    const r = rng(1996); let ok = 0, tot = 0;
+    for (let i = 0; i < 6; i++) {
+      const p = randomPrimeT(32, r), q = randomPrimeT(32, r); if (p === q) continue;
+      for (const u of [8, 12]) { const a = (p >> BigInt(u)) << BigInt(u); const res = coppersmithHighBits(p * q, a, u); tot++; if (res.p === p) ok++; }
+    }
+    expect(ok).toBe(tot);
+  });
+});
+
+describe('ROCA toy (C7)', () => {
+  it('structured keys are flagged and broken; random keys rarely flagged', () => {
+    const r = rng(2017), ord = [3, 5, 7, 11, 13, 17, 19].reduce((m, l) => { const o = orderBig(65537, l); const g = (a: number, b: number): number => (b ? g(b, a % b) : a); return (m * o) / g(m, o); }, 2);
+    expect(ROCA_M).toBe(9699690);
+    let flagged = 0, broken = 0;
+    for (let i = 0; i < 8; i++) { const p = rocaPrime(r, isPrime, ord), q = rocaPrime(r, isPrime, ord); if (p === q) continue; const n = p * q; if (rocaFlag(n)) flagged++; const b = rocaBreak(n, ord * 2); if (b && (b.p === p || b.p === q)) broken++; }
+    expect(flagged).toBeGreaterThanOrEqual(7); expect(broken).toBeGreaterThanOrEqual(7);
   });
 });

@@ -149,6 +149,10 @@ const RAW: Array<Omit<LabChapter, 'code'>> = [
     summary: same('Like p − 1, but every curve is a fresh chance for a smooth group order. Finds medium-size factors of huge numbers.'),
   },
   {
+    id: 'nfs', half: 'B', title: 'The number field sieve, explained', verdict: 'works', status: 'live', milestone: 'FL-6', href: '/methods/nfs/',
+    summary: same('The method behind modern factoring records: sieve for pairs where both a − b·m and a norm are smooth. Live for the smallest case, N = m² + 1; the matrix and square-root steps are explained, not run.'),
+  },
+  {
     id: 'shor', half: 'B', title: 'Shor’s algorithm, simulated classically', verdict: 'works', status: 'live', milestone: 'FL-6', href: '/methods/shor/',
     summary: same('Period finding step by step for N = 15 and 21: the table of powers, the collapse, the Fourier peaks, the continued fraction, the gcd. A simulation, and why it stops at toy size.'),
   },
@@ -175,6 +179,14 @@ const RAW: Array<Omit<LabChapter, 'code'>> = [
   {
     id: 'broadcast', half: 'C', title: 'One message, many keys: Håstad and the common modulus', verdict: 'weak', status: 'live', milestone: 'FL-6', href: '/weak-keys/broadcast/',
     summary: same('Send one unpadded message to three people with e = 3, or share a modulus, and the Chinese remainder theorem gives it away.'),
+  },
+  {
+    id: 'coppersmith', half: 'C', title: 'Known high bits of p: Coppersmith’s lattice', verdict: 'weak', status: 'live', milestone: 'FL-6', href: '/weak-keys/coppersmith/',
+    summary: same('Leak the top half of a prime and a lattice-reduction step recovers the rest. Exact LLL on BigInt, with the limit measured against the prediction. No faster than brute force at toy size, and the page says so.'),
+  },
+  {
+    id: 'roca', half: 'C', title: 'Structured primes: a toy ROCA', verdict: 'weak', status: 'live', milestone: 'FL-6', href: '/weak-keys/roca/',
+    summary: same('A key generator that builds primes from a hidden pattern leaves a fingerprint in the public number and a short list to search. Flag, then break, at toy size.'),
   },
 ];
 

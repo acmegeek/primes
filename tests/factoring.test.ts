@@ -103,7 +103,7 @@ describe('chapters and site wiring', () => {
     expect(new Set(CHAPTERS.map((c) => c.id)).size).toBe(CHAPTERS.length);
     expect(new Set(CHAPTERS.map((c) => c.href)).size).toBe(CHAPTERS.length);
     for (const c of CHAPTERS) expect(VERDICTS[c.verdict]).toBeDefined();
-    expect(CHAPTERS.length).toBe(25);
+    expect(CHAPTERS.length).toBe(28);
   });
   it('trial division and rho are live; the primes chapter lives at /graveyard/primes/', () => {
     expect(chapter('trial')!.status).toBe('live');

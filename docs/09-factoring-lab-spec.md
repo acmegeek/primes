@@ -192,5 +192,5 @@ than 64 bits is a later milestone (BigInt or a Rust bignum).
 | FL-2 | A2 digits, A4 Fermat / C2 close primes, B3 smooth-number density, B4 p − 1 / C3 smooth p − 1 | each with a receipt and a control |
 | FL-3 | A3 ML harness (shared with E12), A5 gaps, C1 batch GCD | positive controls demonstrated |
 | FL-4 | B5 toy QS, B6 ECM, B7 big picture; >64-bit arithmetic | scaling charts match L-notation slopes |
-| FL-6 | Thirteen added chapters, in four batches; spec and sources in [docs/11](11-new-chapters-plan.md). Batches 1–3 done: C4 Wiener, C5 broadcast, B5 Williams p + 1, B6 CFRAC, B9 Shor simulation, A6–A9 graveyard additions (neural net, Benford, twins, magic) and A10 Quantum reality check (final codes differ once all batches land) | each with a receipt, a theory comparison and a control |
+| FL-6 | Thirteen added chapters, in four batches; spec and sources in [docs/11](11-new-chapters-plan.md). All four batches done (28 chapters): C4 Wiener, C5 broadcast, C6 Coppersmith (known high bits), C7 ROCA toy, B5 Williams p + 1, B6 CFRAC, B9 NFS explained, B10 Shor simulation, A6–A9 graveyard additions (neural net, Benford, twins, magic) and A10 Quantum reality check | each with a receipt, a theory comparison and a control |
 | FL-5 | WASM threads behind `crossOriginIsolated`, OG images, about/credits, CI deploy | Lighthouse and accessibility pass |

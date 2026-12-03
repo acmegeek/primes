@@ -1,9 +1,9 @@
 /** C4–C7, weak keys (FL-6): a small private exponent (Wiener), one message to many keys (Håstad) and the common
  *  modulus, known high bits of p (Coppersmith) and ROCA-style structured primes. Toy keys only; BigInt in the page. */
 import { getEngine } from '../engine';
-import { rng, median } from '../factoring';
+import { rng, median, randomPrime } from '../factoring';
 import { modpow } from '../methods';
-import { bitLen, commonModulus, convergents, factorFromD, hastadBroadcast, iroot, modinv, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../toys';
+import { bitLen, coppersmithHighBits, orderBig, rocaBreak, rocaFlag, rocaPrime, rocaSubgroup, ROCA_M, ROCA_PRIMES, commonModulus, convergents, factorFromD, hastadBroadcast, iroot, modinv, toyRsa, wienerAttack, wienerBoundBits, wienerKey } from '../toys';
 import { link } from '../text';
 import { alive, chapterPage, fmt, receipt, setProgress, tick, xyChart } from './kit';
 
@@ -218,4 +218,138 @@ export async function mountBroadcast() {
   ], 'The attack works exactly when the numbers allow it (no disagreement with the prediction). Padding that is unknown and different per recipient defeats it; padding that is known and affine (aᵢm + bᵢ) does not, by Håstad’s extension, which needs lattice reduction (see C6). With gcd 3 the common modulus yields only m³ mod N unless the message is short.');
   void median; void fmt;
   link(pg('broadcast-page'));
+}
+
+// ───────────────────────────────────────────────────────────── C6 · Coppersmith: known high bits of p
+const cs = { u: 12, seed: 1 };
+export const coppersmithPage = () => chapterPage({
+  id: 'coppersmith', pageId: 'coppersmith-page',
+  idea: {
+    kid: 'If someone leaks the first half of the secret prime’s digits, the rest can be worked out. A clever piece of math turns “almost know p” into “know p”.',
+    teen: 'Suppose you know the top bits of p and only the low u bits are missing. Then p = a + x with a known and x small. Coppersmith’s trick builds a table of polynomials that all vanish at x modulo a power of p, uses a lattice-shortening algorithm (LLL) to find a combination with tiny coefficients, and then that polynomial vanishes at x over the plain integers, where roots are easy to find.',
+    uni: 'f(x) = x + a has a root x₀ < X = 2ᵘ modulo a divisor p ≥ N^β of N. Howgrave-Graham’s lattice: rows N^{m−i}·f(xX)ⁱ for i < m and (xX)ʲ·f(xX)^m for j ≤ t, so every lattice polynomial vanishes at x₀ mod p^m. If the shortest LLL vector has norm < p^m/√dim, then h(x₀) = 0 over ℤ. Result: x₀ is found when X < N^{β²}, so for β = ½ the top half of p minus a little (N^{¼} = ½ of p’s bits).',
+    pro: 'Coppersmith (1996) for factoring with half the high bits; Howgrave-Graham (1997) for the simpler lattice used here; May (2007) and the survey literature on the bounds. This page runs integral LLL on BigInt (exact arithmetic) with dimension 9 (m = 4, t = 4); finite dimension loses a few bits against the N^{¼} limit, and the receipt shows how many. Roots are found by sign changes of h on a grid, then bisection.',
+  },
+  side: { h: 'No shortcut at toy size', body: 'At 32-bit primes, trying all 2ᵘ possible low parts directly takes about as long as the lattice does, so nothing here is faster than brute force. The point is the shape of the limit: leaking about half the bits of p is fatal at any size, and at 1024 bits brute force is hopeless while the lattice still takes seconds.' },
+  watch: `<div class="controls-row"><label>Unknown low bits of p <select id="coppersmith-u">${[8, 10, 12, 14, 16, 18].map((u) => `<option value="${u}"${u === cs.u ? ' selected' : ''}>${u} of 32</option>`).join('')}</select></label>
+      <button class="btn" type="button" id="coppersmith-new">New toy key</button></div>
+    <div class="facts" id="coppersmith-facts"></div>
+    <p class="hint no-terms">LLL runs in your browser on exact integers (dimension 9). “Known part” is p with its low bits set to zero.</p>`,
+  test: {
+    kid: 'We leaked more and more of the bottom of p and counted how often the trick still finds it. It works up to a limit near half the bits, then stops.',
+    teen: 'Twelve keys at each size of the hidden part. Success share against the number of unknown bits, with the limit the lattice condition predicts.',
+    uni: 'Seed 1996, 32-bit p and q (N of 64 bits), lattice m = 4, t = 4 (dimension 9). Predicted limit: from X^{(dim−1)/2}·N^{m(m+1)/(2·dim)} < p^m/√dim, the largest u for which the shortest lattice vector is guaranteed short enough.',
+    pro: 'The measured limit can sit above the predicted one, because LLL often does better than its guarantee, and below the asymptote N^{¼} = 16 bits because dimension 9 is finite. Median LLL time is in milliseconds; brute force at the same u is 2ᵘ gcd tests.',
+  },
+  fig: 'Share of toy keys where the lattice recovers p, against the number of unknown low bits of p',
+});
+
+export async function mountCoppersmith() {
+  const eng = await getEngine();
+  if (!alive('coppersmith-page')) return;
+  const mk = (r: () => number, u: number) => {
+    let p = randomPrime(32, r, eng.isPrime), q = randomPrime(32, r, eng.isPrime); while (q === p) q = randomPrime(32, r, eng.isPrime);
+    return { p, q, N: p * q, a: (p >> BigInt(u)) << BigInt(u) };
+  };
+  const draw = () => {
+    const r = rng(1996 + cs.seed * 101), k = mk(r, cs.u), t0 = performance.now(), res = coppersmithHighBits(k.N, k.a, cs.u), ms = performance.now() - t0;
+    pg('coppersmith-facts').innerHTML = `<span><b>N</b> ${k.N}</span><span><b>known part of p</b> ${k.a} (low ${cs.u} bits zeroed)</span><span><b>lattice</b> dimension ${res.dim}, ${ms.toFixed(0)} ms</span>
+      <span><b>result</b> ${res.p ? `p = ${res.p}${res.p === k.p ? ' ✓' : ' (wrong)'}, q = ${k.N / res.p}` : 'no root found: too many unknown bits for this lattice'}</span><span><b>brute force would try</b> up to ${fmt(2 ** cs.u)} candidates</span>`;
+  };
+  draw();
+  pg('coppersmith-u').addEventListener('change', (e) => { cs.u = +(e.target as HTMLSelectElement).value; draw(); });
+  pg('coppersmith-new').addEventListener('click', () => { cs.seed++; draw(); });
+  const r = rng(1996), US = [8, 10, 12, 14, 16, 18], K = 12, share: Array<{ x: number; y: number }> = [], times: number[] = []; let bound = 0;
+  for (const [i, u] of US.entries()) {
+    let ok = 0;
+    for (let j = 0; j < K; j++) { const k = mk(r, u), t0 = performance.now(), res = coppersmithHighBits(k.N, k.a, u); times.push(performance.now() - t0); bound += res.bound; if (res.p === k.p) ok++; }
+    share.push({ x: u, y: ok / K }); setProgress('coppersmith', (i + 1) / US.length); await tick(); if (!alive('coppersmith-page')) return;
+  }
+  bound /= US.length * K;
+  xyChart(pg('coppersmith-chart'), [{ name: 'share recovered', color: 'var(--teal)', points: share, kind: 'dots' }, { name: 'share recovered (line)', color: 'var(--teal)', points: share, kind: 'line' }],
+    { title: 'Coppersmith: success against unknown bits of p', xLabel: 'unknown low bits of p (of 32)', yLabel: 'share of keys recovered', yMin: 0, yMax: 1.05, vline: { x: bound, label: `predicted limit ${bound.toFixed(1)} bits` } });
+  const at = (u: number) => `${(share.find((s) => s.x === u)!.y * 100).toFixed(0)}%`;
+  const limit = Math.max(...share.filter((s) => s.y >= 0.9).map((s) => s.x), 0);
+  receipt('coppersmith', 'weak', [
+    ['Recovered with 8 · 10 · 12 · 14 unknown bits (of 32)', `${at(8)} · ${at(10)} · ${at(12)} · ${at(14)}`],
+    ['Recovered with 16 · 18 unknown bits', `${at(16)} · ${at(18)}`],
+    ['Largest tested size recovered at least 90% of the time', `${limit} bits`],
+    ['Predicted limit from the lattice condition (dimension 9, p ≈ N^½) · asymptote N^¼', `${bound.toFixed(1)} bits · 16 bits`],
+    ['Median time per lattice reduction (exact BigInt LLL)', `${median(times).toFixed(0)} ms`],
+    ['Brute force at the largest recovered size', `${fmt(2 ** limit)} candidates, each one gcd`],
+    ['Keys per size · seed', `${K} · 1996`],
+  ], 'The lattice works up to about the predicted limit and fails past it. At this toy size brute force is just as fast, so this is a demonstration of the limit and not of a speedup; the lattice’s advantage appears at sizes where 2ᵘ is out of reach. Dimension 9 is small; larger dimensions approach the N^¼ limit.');
+  link(pg('coppersmith-page'));
+}
+
+// ───────────────────────────────────────────────────────────── C7 · ROCA-style structured primes
+const ro = { kind: 'roca' as 'roca' | 'random', seed: 1 };
+const lcm = (a: number, b: number): number => { const g = (x: number, y: number): number => (y ? g(y, x % y) : x); return (a * b) / g(a, b); };
+const ROCA_ORD = ROCA_PRIMES.map((l) => orderBig(65537, l)).reduce(lcm, 1);
+export const rocaPage = () => chapterPage({
+  id: 'roca', pageId: 'roca-page',
+  idea: {
+    kid: 'A faulty chip made secret primes with a hidden pattern. The pattern made them easy to recognize from the public number alone, and much easier to find than a random prime.',
+    teen: 'The 2017 ROCA flaw made primes of the form p = k·M + (65537ᵃ mod M), where M is a product of the first small primes. Then p mod every small prime lies in a tiny subgroup, and so does N = p·q. A public check spots it, and the number of possible primes shrinks from billions to a short list.',
+    uni: 'Fingerprint: for each small prime ℓ dividing M, N mod ℓ ∈ ⟨65537⟩ ≤ (ℤ/ℓ)×. A random N passes with probability ∏|⟨65537⟩_ℓ|/(ℓ − 1); a ROCA key always passes. Break: p is determined by (k, a), so search over a < ord_M(65537) and the few k that give the right size. This toy uses M = 2·3·5·…·19 = 9,699,690 and 32-bit primes.',
+    pro: 'Nemec, Sýs, Švenda, Klinec and Matyáš (CCS 2017). Real ROCA used M up to the primorial of 39 to 126 primes (512-bit and larger M) for 512 to 2048-bit keys; the attack there combines the subgroup structure with Coppersmith’s method and a Pohlig–Hellman discrete log, not the direct search used at this toy size. Detection is cheap at any size.',
+  },
+  side: { h: 'What is toy here', body: 'The real flaw sat in firmware that generated 1024- and 2048-bit keys, and the published attack needed core-years of computing for the larger keys. This toy keeps the structure and shrinks the sizes so the whole pipeline (flag, then break) runs in your browser. The search space it breaks is small because M is small.' },
+  watch: `<div class="controls-row"><label>Key maker <select id="roca-kind"><option value="roca">ROCA-style structured primes</option><option value="random">ordinary random primes</option></select></label>
+      <button class="btn" type="button" id="roca-new">New toy key</button></div>
+    <div class="facts" id="roca-facts"></div>
+    <p class="hint no-terms">Each check asks whether N mod ℓ lies in the powers of 65537 modulo ℓ.</p>`,
+  test: {
+    kid: 'We made structured keys and ordinary ones. The check flags every structured key, hardly any ordinary key, and the structured ones break fast.',
+    teen: 'Share flagged among structured keys, false alarms among ordinary keys against theory, and the work to break a structured key against ordinary trial division.',
+    uni: 'Seed 2017. 300 structured keys, 3,000 ordinary keys (two 32-bit primes). Theory for false alarms: ∏|H_ℓ|/(ℓ − 1) over ℓ ∈ {3, …, 19}. Break: tests of p = k·M + 65537ᵃ mod M until N is divided, against the roughly ⅓ of the 32-bit primes that trial division expects to try before the smaller factor.',
+    pro: 'ord_M(65537) = lcm of the orders mod each ℓ. The structured 32-bit primes are counted exactly by testing all (a, k) pairs, and compared with the known prime counts π(2³²) − π(2³¹).',
+  },
+  fig: 'Tests needed to break each structured toy key, one dot per key, against the number of primes ordinary trial division would try',
+});
+
+export async function mountRoca() {
+  const eng = await getEngine();
+  if (!alive('roca-page')) return;
+  const mkKey = (kind: string, r: () => number) => {
+    let p: bigint, q: bigint;
+    do { p = kind === 'roca' ? rocaPrime(r, eng.isPrime, ROCA_ORD) : randomPrime(32, r, eng.isPrime); q = kind === 'roca' ? rocaPrime(r, eng.isPrime, ROCA_ORD) : randomPrime(32, r, eng.isPrime); } while (p === q);
+    return { p, q, N: p * q };
+  };
+  const draw = () => {
+    const r = rng(2017 + 131 * ro.seed), k = mkKey(ro.kind, r);
+    const marks = ROCA_PRIMES.map((l) => { const res = Number(k.N % BigInt(l)), ok = rocaSubgroup(l).has(res); return `${ok ? '✓' : '✗'} N mod ${l} = ${res} (${ok ? 'in' : 'not in'} {${[...rocaSubgroup(l)].sort((a, b) => a - b).join(', ')}})`; });
+    const flagged = rocaFlag(k.N), br = flagged ? rocaBreak(k.N, ROCA_ORD) : null;
+    pg('roca-facts').innerHTML = `<span><b>N</b> ${k.N}</span><span><b>fingerprint</b> ${flagged ? 'FLAGGED: matches the structure' : 'not flagged'}</span>${marks.map((m) => `<span>${m}</span>`).join('')}
+      <span><b>search</b> ${br ? `p = ${br.p} after ${fmt(br.tests)} tests` : flagged ? 'flagged, but not in the structured space' : 'not attempted (not flagged)'}</span>`;
+  };
+  draw();
+  pg('roca-kind').addEventListener('change', (e) => { ro.kind = (e.target as HTMLSelectElement).value as 'roca' | 'random'; draw(); });
+  pg('roca-new').addEventListener('click', () => { ro.seed++; draw(); });
+  const r = rng(2017), NR = 300, NO = 3000;
+  let flagged = 0; const tests: number[] = []; let broken = 0;
+  for (let i = 0; i < NR; i++) {
+    const k = mkKey('roca', r); if (rocaFlag(k.N)) flagged++;
+    if (i < 24) { const b = rocaBreak(k.N, ROCA_ORD); if (b && (b.p === k.p || b.p === k.q)) { broken++; tests.push(b.tests); } }
+    if (i % 30 === 29) { setProgress('roca', 0.5 * (i + 1) / NR); await tick(); if (!alive('roca-page')) return; }
+  }
+  let fp = 0; for (let i = 0; i < NO; i++) { if (rocaFlag(mkKey('random', r).N)) fp++; if (i % 500 === 499) { setProgress('roca', 0.5 + 0.4 * (i + 1) / NO); await tick(); } }
+  const theory = ROCA_PRIMES.reduce((a, l) => a * rocaSubgroup(l).size / (l - 1), 1);
+  const PI32 = 203280221, PI31 = 105097565, allPrimes = PI32 - PI31;   // known prime counts
+  // the structured space: every (a, k) that gives a prime of 32 bits
+  const structured = new Set<bigint>();
+  let cc = 1n;
+  for (let a = 1; a <= ROCA_ORD; a++) { cc = (cc * 65537n) % BigInt(ROCA_M); const c = cc; for (let k = 221; k < 442; k++) { const p = BigInt(k) * BigInt(ROCA_M) + c; if (p >= 1n << 31n && p < 1n << 32n && eng.isPrime(p)) structured.add(p); } }
+  xyChart(pg('roca-chart'), [{ name: 'tests to break (structured search)', color: 'var(--teal)', points: tests.map((v, i) => ({ x: i + 1, y: v })), kind: 'dots' }, { name: 'primes trial division would try (expected)', color: 'var(--gold-line)', kind: 'line', points: [{ x: 1, y: allPrimes / 3 }, { x: Math.max(2, tests.length), y: allPrimes / 3 }] }],
+    { title: 'Breaking structured keys against trial division', xLabel: 'key', yLabel: 'tests', yLog: true });
+  receipt('roca', 'weak', [
+    ['Structured keys flagged by the fingerprint', `${flagged} of ${NR}`],
+    ['Ordinary keys flagged (false alarms): measured · theory ∏|H|/(ℓ − 1)', `${fp} of ${fmt(NO)} (${(100 * fp / NO).toFixed(2)}%) · ${(theory * 100).toFixed(2)}%`],
+    ['Structured keys broken by searching (a, k)', `${broken} of 24`],
+    ['Tests to break: mean · max (trial division expects about ⅓ of the 98 million 32-bit primes)', `${fmt(Math.round(tests.reduce((s, v) => s + v, 0) / Math.max(1, tests.length)))} · ${fmt(Math.max(...tests))}`],
+    ['Possible structured 32-bit primes · all 32-bit primes (π(2³²) − π(2³¹))', `${fmt(structured.size)} · ${fmt(allPrimes)} (about ${fmt(Math.round(allPrimes / Math.max(1, structured.size)))} times fewer)`],
+    ['ord_M(65537) for M = 9,699,690', fmt(ROCA_ORD)],
+    ['Keys · seed', `${NR} + ${fmt(NO)} · 2017`],
+  ], 'At this toy size the “break” is a direct search of a short list, and the check’s false alarm rate is large because M is small (real ROCA used a much bigger M, making false alarms vanishingly rare and the search a hard but feasible computation with Coppersmith and discrete logs, which are not run here). What carries over is the shape: structure in how primes are made shows up in the public number.');
+  link(pg('roca-page'));
 }

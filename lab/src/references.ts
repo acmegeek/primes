@@ -208,7 +208,7 @@ export const REFERENCES: Record<string, Ref[]> = {
   twins: [
     W('Twin_prime', 'Twin prime'),
     M('TwinPrimes', 'Twin primes'),
-    M('TwinPrimeConstant', 'Twin prime constant'),
+    M('TwinPrimesConstant', 'Twin prime constant'),
     O('A001359', 'lesser of twin primes'),
     O('A007508', 'number of twin prime pairs below 10^n'),
     DOI('10.1007/BF02403921', 'G. H. Hardy and J. E. Littlewood, “Some problems of ‘Partitio numerorum’ III”, Acta Math. 44 (1923)', 'The twin prime count conjecture.'),
@@ -220,6 +220,31 @@ export const REFERENCES: Record<string, Ref[]> = {
     M('FibonacciNumber', 'Fibonacci number'),
     W('Digit_sum', 'Digit sum'),
     DOI('10.1080/00029890.1985.11971528', 'J. C. Lagarias, “The 3x + 1 problem and its generalizations”, Amer. Math. Monthly 92 (1985)', 'The standard survey.'),
+  ],
+  coppersmith: [
+    W('Coppersmith%27s_attack', 'Coppersmith’s attack'),
+    W('Lenstra%E2%80%93Lenstra%E2%80%93Lov%C3%A1sz_lattice_basis_reduction_algorithm', 'LLL lattice basis reduction'),
+    M('LatticeReduction', 'Lattice reduction'),
+    DOI('10.1007/3-540-68339-9_14', 'D. Coppersmith, “Finding a Small Root of a Univariate Modular Equation”, EUROCRYPT ’96, LNCS 1070 (1996)', 'The theorem: a root below N^{1/e} of a degree-e polynomial modulo N is found by a lattice, in polynomial time.'),
+    DOI('10.1007/BFb0024458', 'N. Howgrave-Graham, “Finding small roots of univariate modular equations revisited”, Cryptography and Coding, LNCS 1355 (1997)', 'The simpler lattice used on this page, including the divisor-of-N form with p ≥ N^β.'),
+    DOI('10.1007/BF01457454', 'A. K. Lenstra, H. W. Lenstra Jr. and L. Lovász, “Factoring polynomials with rational coefficients”, Math. Ann. 261 (1982)', 'The LLL algorithm.'),
+    DOI('10.1007/s001459900030', 'D. Coppersmith, “Small solutions to polynomial equations, and low exponent RSA vulnerabilities”, J. Cryptology 10 (1997)', 'The journal version, with the bivariate case and the factoring corollary.'),
+  ],
+  roca: [
+    W('ROCA_vulnerability', 'ROCA vulnerability'),
+    W('Coppersmith%27s_attack', 'Coppersmith’s attack'),
+    DOI('10.1145/3133956.3133969', 'M. Nemec, M. Sýs, P. Švenda, D. Klinec and V. Matyáš, “The Return of Coppersmith’s Attack: Practical Factorization of Widely Used RSA Moduli”, ACM CCS 2017', 'The fingerprint, the structure, and the practical attack on keys of 512 to 2048 bits.'),
+    DOI('10.1007/3-540-68339-9_14', 'D. Coppersmith, “Finding a Small Root of a Univariate Modular Equation”, EUROCRYPT ’96, LNCS 1070 (1996)', 'The lattice step that real ROCA attacks use after fixing part of the prime.'),
+    CRANDALL,
+  ],
+  nfs: [
+    W('General_number_field_sieve', 'General number field sieve'),
+    M('NumberFieldSieve', 'Number field sieve'),
+    W('Gaussian_integer', 'Gaussian integers'),
+    DOI('10.1145/100216.100295', 'A. K. Lenstra, H. W. Lenstra Jr., M. S. Manasse and J. M. Pollard, “The number field sieve”, STOC ’90 (1990)', 'The original paper (the same text appears in LNM 1554, doi 10.1007/BFb0091537).'),
+    DOI('10.1007/BFb0091539', 'J. P. Buhler, H. W. Lenstra Jr. and C. Pomerance, “Factoring integers with the number field sieve”, in The Development of the Number Field Sieve, LNM 1554 (1993)', 'The general version, with the L[⅓] heuristic.'),
+    DOI('10.1007/978-3-030-56880-1_3', 'F. Boudot, P. Gaudry, A. Guillevic, N. Heninger, E. Thomé and P. Zimmermann, “Comparing the Difficulty of Factorization and Discrete Logarithm: A 240-Digit Experiment”, CRYPTO 2020', 'A modern NFS record and its cost.'),
+    CRANDALL,
   ],
   // ── end FL-6 ──
 };

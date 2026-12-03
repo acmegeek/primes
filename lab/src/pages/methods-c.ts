@@ -2,7 +2,7 @@
 import { getEngine } from '../engine';
 import { rng, randomPrime, toySemiprime, median } from '../factoring';
 import { dickman, factorSmall, quadraticSieve, smallPrimes } from '../methods';
-import { cfrac, orderMod, phiNum, pp1, pp1Prediction, shorPostprocess, shorSpectrum, smoothPrimeMinus, smoothPrimePlus } from '../toys';
+import { cfrac, lCosts, nfsRelations, orderMod, phiNum, pp1, pp1Prediction, shorPostprocess, shorSpectrum, smoothPrimeMinus, smoothPrimePlus } from '../toys';
 import { link } from '../text';
 import { alive, chapterPage, fmt, receipt, setProgress, tick, xyChart } from './kit';
 
@@ -278,4 +278,73 @@ export async function mountShor() {
   rows.push(['Draws · seed', '2,000 per a · 1994']);
   receipt('shor', 'works', rows, 'The algorithm is exact; only its cost is the problem. A real quantum computer would not store 2²ⁿ amplitudes, which is the whole point, and why the Quantum reality check chapter compares published hardware estimates with it. Timings are wall-clock in your browser and vary a little from run to run.');
   link(pg('shor-page'));
+}
+
+// ───────────────────────────────────────────────────────────── B9 · The number field sieve, explained
+const NFS_M = 20000, NFS_N = NFS_M * NFS_M + 1;   // 400,000,001 = 19,801 · 20,201
+const nf = { B: 200 };
+const sup = (f: number[]) => { const c = new Map<number, number>(); for (const q of f) c.set(q, (c.get(q) ?? 0) + 1); return [...c].map(([q, e]) => (e > 1 ? `${q}<sup>${e}</sup>` : String(q))).join(' · ') || '1'; };
+export const nfsPage = () => chapterPage({
+  id: 'nfs', pageId: 'nfs-page',
+  idea: {
+    kid: 'Quadratic sieve hunts for numbers made only of small pieces. The number field sieve hunts for pairs of numbers that are both made of small pieces, but each one is much smaller, so far more of them qualify.',
+    teen: 'Pick a number m and write N = f(m) for a small polynomial f. Then for each pair (a, b) look at two numbers: a − b·m, which is an ordinary integer, and the “norm” of a − b·x in a fancier number system built from f. If both are made of small primes, you get a relation. Collect enough relations, combine them, and a square-root step produces the factors. Both numbers stay small, so smooth ones are common.',
+    uni: 'Choose f of degree d with f(m) ≡ 0 (mod N). Map ℤ[x]/f → ℤ/N by x ↦ m. For coprime (a, b) sieve for a − bm and the norm Norm(a − bα) = bᵈf(a/b) both smooth, with ranks in a rational and an algebraic factor base. Linear algebra over 𝔽₂ (with quadratic-character columns) gives a subset whose products are squares on both sides; a square root in the number field and a gcd finish. Heuristic cost L[⅓, (64/9)^⅓] versus L[½, 1] for QS, from the sizes of the two smoothness candidates being about N^{1/d} rather than N^{1/2}.',
+    pro: 'Lenstra, Lenstra, Manasse and Pollard (1990); Buhler, Lenstra and Pomerance (1993) for the general number field sieve. This page runs only the sieving step, and only for the smallest textbook case, N = m² + 1 with f = x² + 1 (number field ℤ[i], the Gaussian integers, where norms are a² + b²). The matrix step and the square root in ℤ[i] are described but not run.',
+  },
+  side: { h: 'Not run here', body: 'Only the sieve is live. Building the matrix over 𝔽₂, solving it, adding the quadratic characters and taking the square root in ℤ[i] are explained in the steps below but are not executed on this page. Real records use a degree-5 or 6 polynomial and thousands of core-years; none of that is shown.' },
+  watch: `<div class="controls-row"><label>Smoothness bound B <select id="nfs-B">${[50, 100, 200].map((b) => `<option${b === nf.B ? ' selected' : ''}>${b}</option>`).join('')}</select></label>
+      <button class="btn" type="button" id="nfs-run">Sieve</button></div>
+    <div class="facts" id="nfs-facts"></div>
+    <ol class="steps-list no-terms" id="nfs-steps"></ol>
+    <ol class="steps-list no-terms" id="nfs-pipeline"><li><b>1 · Choose the polynomial.</b> <span class="chip">run</span> m = ${fmt(NFS_M)}, f(x) = x² + 1, f(m) = N = ${fmt(NFS_N)} (= ${fmt(19801)} · ${fmt(20201)}, shown only to check the answer).</li>
+      <li><b>2 · Sieve for relations.</b> <span class="chip">run live</span> over coprime pairs (a, b) with |a| ≤ 1,500 and 1 ≤ b ≤ 300; keep those where both a − b·m and a² + b² factor over the primes below B.</li>
+      <li><b>3 · Linear algebra mod 2.</b> <span class="chip">not run</span> each relation is a row of exponents mod 2 (including the Gaussian side and a few quadratic-character columns); a dependency among the rows is a subset whose products are squares on both sides.</li>
+      <li><b>4 · Square root in ℤ[i], then gcd.</b> <span class="chip">not run</span> the algebraic square root gives γ with γ² = ∏(a − b·i) and X ≡ γ(m) turns that into a congruence of squares mod N.</li></ol>`,
+  test: {
+    kid: 'We looked at over half a million pairs of numbers and counted how many had both numbers made of small pieces. It was about two thousand, and the textbook guess was too high by a factor of a few. The page says why.',
+    teen: 'How many of the 547,657 coprime pairs are smooth on both sides, against the usual smoothness estimate ρ(u)·ρ(v), and how the two numbers’ sizes compare with N. Then the heuristic cost of QS and NFS against the size of N.',
+    uni: 'Each side measured separately against ρ and the product measured against the product of the two measured shares. The norm a² + b² only has prime factors 2 and ≡ 1 (mod 4), so the algebraic side is a special case, and the receipt shows it falling below the generic ρ estimate. Costs use the o(1)-free L-formulas, so they give order-of-magnitude comparisons only.',
+    pro: 'B = 200 (46 primes), m = 20,000. The matrix needs more relations than unknowns (the 46 rational primes plus the Gaussian-prime side, plus a few character columns); the sieve finds many times that. A real NFS at this size would use QS or trial division instead; this size is chosen so that the sieve is instant.',
+  },
+  fig: 'Heuristic cost (log₁₀ operations) of QS and NFS against the bits of N. Formulas only, not measured',
+});
+
+export async function mountNfs() {
+  const eng = await getEngine(); void eng;
+  if (!alive('nfs-page')) return;
+  const sieve = (B: number) => nfsRelations(NFS_M, 1500, 300, smallPrimes(B));
+  const show = () => {
+    const base = smallPrimes(nf.B), r = sieve(nf.B), fmtN = (v: number) => (v < 0 ? `−${fmt(-v)}` : fmt(v));
+    pg('nfs-facts').innerHTML = `<span><b>N</b> ${fmt(NFS_N)} = m² + 1, m = ${fmt(NFS_M)}</span><span><b>factor base</b> ${base.length} primes below ${nf.B}</span><span><b>pairs sieved</b> ${fmt(r.pairs)}</span><span><b>relations</b> ${fmt(r.rels.length)} (${(100 * r.rels.length / r.pairs).toFixed(2)}%)</span>`;
+    pg('nfs-steps').innerHTML = r.rels.slice(0, 8).map((x) => `<li>(a, b) = (${x.a}, ${x.b}): a − b·m = ${fmtN(x.r)} = ${x.r < 0 ? '−' : ''}${sup(x.rFac)}; a² + b² = ${fmt(x.norm)} = ${sup(x.nFac)}</li>`).join('');
+  };
+  show();
+  pg('nfs-B').addEventListener('change', (e) => { nf.B = +(e.target as HTMLSelectElement).value; show(); });
+  pg('nfs-run').addEventListener('click', show);
+  await tick();
+  const B = 200, lnB = Math.log(B), res = nfsRelations(NFS_M, 1500, 300, smallPrimes(B)), n = res.pairs;
+  const rhoR = res.expect.reduce((s, [r]) => s + rho(Math.log(r) / lnB), 0) / n, rhoN = res.expect.reduce((s, [, v]) => s + rho(Math.log(v) / lnB), 0) / n;
+  const both = res.expect.reduce((s, [r, v]) => s + rho(Math.log(r) / lnB) * rho(Math.log(v) / lnB), 0) / n;
+  const sr = res.rSmooth / n, sn = res.nSmooth / n, sb = res.rels.length / n;
+  const meanR = res.expect.reduce((s, [r]) => s + Math.log10(r), 0) / n, meanV = res.expect.reduce((s, [, v]) => s + Math.log10(v), 0) / n;
+  const pts = (k: 'qs' | 'nfs') => Array.from({ length: 30 }, (_, i) => { const bits = 64 + i * 64; return { x: bits, y: lCosts(bits)[k] }; });
+  xyChart(pg('nfs-chart'), [{ name: 'QS, L[½, 1]', color: 'var(--gold-line)', points: pts('qs'), kind: 'line' }, { name: 'NFS, L[⅓, (64/9)^⅓]', color: 'var(--teal)', points: pts('nfs'), kind: 'line' }],
+    { title: 'Heuristic cost against the size of N (formulas, no o(1) term)', xLabel: 'bits of N', yLabel: 'log₁₀ operations' });
+  const c = (b: number) => lCosts(b);
+  const cross = (() => { for (let b = 64; b <= 2048; b += 8) if (c(b).nfs < c(b).qs - 0.3) return b; return 0; })();
+  setProgress('nfs', 1);
+  receipt('nfs', 'works', [
+    ['Coprime pairs sieved · factor base', `${fmt(n)} · ${smallPrimes(B).length} primes below ${B}`],
+    ['Mean size of a − b·m · of a² + b² (log₁₀)', `${meanR.toFixed(2)} · ${meanV.toFixed(2)} (N itself is ${Math.log10(NFS_N).toFixed(2)})`],
+    ['Rational side smooth: measured · ρ estimate', `${(100 * sr).toFixed(2)}% · ${(100 * rhoR).toFixed(2)}%`],
+    ['Algebraic side (a² + b²) smooth: measured · ρ estimate', `${(100 * sn).toFixed(2)}% · ${(100 * rhoN).toFixed(2)}%`],
+    ['Both smooth (relations): measured · ρ·ρ estimate · product of the two measured shares', `${fmt(res.rels.length)} · ${fmt(Math.round(both * n))} · ${fmt(Math.round(sr * sn * n))}`],
+    ['Relations per factor-base prime (a matrix needs more relations than unknowns)', `${(res.rels.length / smallPrimes(B).length).toFixed(0)} per prime`],
+    ['Heuristic cost at 512 · 1,024 · 2,048 bits, QS vs NFS (log₁₀)', `${c(512).qs.toFixed(1)} vs ${c(512).nfs.toFixed(1)} · ${c(1024).qs.toFixed(1)} vs ${c(1024).nfs.toFixed(1)} · ${c(2048).qs.toFixed(1)} vs ${c(2048).nfs.toFixed(1)}`],
+    ['Size at which NFS is ahead of QS by 2× or more (formulas)', cross ? `about ${cross} bits` : 'not within range'],
+    ['Steps run · not run', 'polynomial and sieve · matrix mod 2, square root in ℤ[i]'],
+  ], 'Only the sieving is measured. The ρ estimate over-predicts on both sides here: it is an asymptotic estimate that runs high for a small bound like B = 200, and on the algebraic side a² + b² can only have the prime factors 2 and those ≡ 1 mod 4. The two sides do behave independently (both-smooth is close to the product of the two measured shares). The cost curves come from the formulas with no o(1) term, so they show the shape, and the crossover size is indicative only.');
+  void sb;
+  link(pg('nfs-page'));
 }
