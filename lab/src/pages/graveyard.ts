@@ -49,6 +49,7 @@ const miOf = (pairs: Array<[number, number]>, m: number) => { const t = crossTab
 
 export async function mountDigits() {
   const eng = await getEngine();
+  if (!alive('digits-page')) return;
   const draw = () => {
     const m = dig.m, U = units(m);
     const { t, mi } = miOf(digitKeys(m, 6000, dig.seed, eng.isPrime, false), m);
@@ -118,6 +119,7 @@ function trainOnce(seed: number, nTrain: number, isPrime: (n: bigint) => boolean
 
 export async function mountMl() {
   const eng = await getEngine();
+  if (!alive('ml-page')) return;
   const band = chanceBand(1000);
   const run = async (seed: number) => {
     const n = Number((pg('ml-n') as HTMLSelectElement).value);
@@ -192,6 +194,7 @@ function closeKey(gapBits: number, seed: number, isPrime: (n: bigint) => boolean
 
 export async function mountSqrt() {
   const eng = await getEngine();
+  if (!alive('sqrt-page')) return;
   const draw = () => {
     const { p, q, n } = closeKey(sq.gap, sq.seed, eng.isPrime);
     const t0 = performance.now(); const f = eng.fermat(n, 1 << 24); const ms = performance.now() - t0;
@@ -278,6 +281,7 @@ function gapStats(gaps: number[], x: number) {
 
 export async function mountGaps() {
   const eng = await getEngine();
+  if (!alive('gaps-page')) return;
   const draw = async () => {
     pg('gaps-facts').innerHTML = '<span>Sieving…</span>'; await tick();
     const gaps = gapsNear(eng, gp.exp), s = gapStats(gaps, 10 ** gp.exp);

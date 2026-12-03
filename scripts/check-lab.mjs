@@ -36,7 +36,7 @@ if (!base.endsWith('/')) base += '/';
 
 const errors = [];
 // chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
-const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps'];
+const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 // 1. headers, straight from the server
@@ -73,7 +73,7 @@ for (const [hash, text] of [['#/graveyard', 'graveyard'], ['#/methods', 'work'],
   await page.waitForSelector('#page h2');
   check((await page.textContent('#page')).toLowerCase().includes(text), `${hash} renders`);
 }
-await page.goto(base + '#/methods/pm1');
+await page.goto(base + '#/weak-keys/smooth');
 await page.waitForSelector('#page h2');
 check(/planned|coming/i.test(await page.textContent('#page')), 'planned chapter shows its plan');
 
@@ -437,6 +437,10 @@ const CHAPTER_CHECKS = [
   ['#/graveyard/ml', 'A3 ML: proper keys at chance, the leak control near 100%', (r) => Math.abs(num(r['Proper keys: mean held-out accuracy']) - 50) < 3 && num(r['Runs inside the coin’s 95% band']) >= 8 && num(r['Leaky generator: mean accuracy']) > 95],
   ['#/graveyard/sqrt', 'A4 √N: Fermat steps grow like (q − p)² (slope ≈ 2), one step below 2·N¼', (r) => { const s = num(r['Growth above the knee: steps ∝ Δ^slope']); return s > 1.8 && s < 2.2 && num(r['Largest q − p found in one step']) > 10000; }],
   ['#/graveyard/gaps', 'A5 gaps: Hardy–Littlewood fits far better than Cramér; the mean gap ≈ ln x', (r) => { const [c, h] = (r['Near 10⁹: distance to Cramér · to Hardy–Littlewood'] ?? '').split('·').map(num); const m = num(r['Mean gap ÷ ln x near 10¹⁵']); return h < c / 2 && Math.abs(m - 1) < 0.05; }],
+  ['#/methods/pm1', 'B3 p − 1: success rises with B and tracks the Dickman prediction', (r) => { const [m, p] = (r['Split at B = 10,000'] ?? '').match(/\d+/g).map(Number); return Math.abs(m - p) <= 10 && num(r['Largest gap measured vs predicted']) < 10; }],
+  ['#/methods/qs', 'B4 quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
+  ['#/methods/ecm', 'B5 ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
+  ['#/methods/scaling', 'B6 big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
 ];
 for (const [hash, what, ok] of CHAPTER_CHECKS) {
   await page.goto(base + hash);

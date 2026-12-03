@@ -30,6 +30,16 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: Methods B3–B6 live
+
+- B3 p − 1: on 300 toy numbers (24-bit primes) stage 1 splits 39% / 73% / 92% at B = 10³ / 10⁴ / 10⁵;
+  Dickman’s ρ predicts 36% / 72% / 91%.
+- B4 toy quadratic sieve: factor base chips, relations, the GF(2) matrix and the square; 55/55 toy numbers
+  (20–60 bits) factored. Log–log slope 0.20 vs rho 0.25 (noisy at toy sizes).
+- B5 ECM: F_p curve picture with Hasse bound and #E; 44/44 factors found, slope against p 0.35 vs rho 0.50.
+- B6 big picture: trial division 0.50 (theory ½), rho 0.23 (¼) on the same toy N; RSA-2048 theory rows.
+- Chapter demos stop if their page is gone before the engine loads (no stray writes after navigating away).
+
 ### 2026-12-02: Graveyard A2–A5 live
 
 - Rust engine gains a "lab" feature (`engine/src/lab.rs`: Pollard p − 1, Fermat, ECM, smooth counts), built into

@@ -192,8 +192,18 @@ export function quadraticSieve(n: bigint, B: number, maxTries = 2_000_000): QSRu
 }
 /** L_N[1/2, 1] = exp(√(ln N · ln ln N)): the quadratic sieve's predicted growth. */
 export const Lhalf = (lnN: number, c = 1) => Math.exp(c * Math.sqrt(lnN * Math.log(lnN)));
-/** A reasonable toy factor-base bound: about L_N[1/2, 1/2]. */
-export const qsBound = (n: bigint) => Math.max(30, Math.round(Lhalf(Math.log(Number(n)), 0.5)));
+/** A toy factor-base bound: a few times L_N[1/2, 1/2] (the asymptotic optimum is too stingy at toy sizes). */
+export const qsBound = (n: bigint) => Math.max(60, Math.round(3 * Lhalf(Math.log(Number(n)), 0.5)));
+/** The QS with retries: if a run stalls, double the factor-base bound. `tried` adds up across runs. */
+export function qsFactor(n: bigint, maxTries = 200_000): QSRun {
+  let B = qsBound(n), tried = 0;
+  for (let k = 0; k < 6; k++, B *= 2) {
+    const r = quadraticSieve(n, B, maxTries);
+    tried += r.tried;
+    if (r.factor) return { ...r, tried };
+  }
+  return { ...quadraticSieve(n, B, 0), tried };
+}
 
 // ------------------------------------------------------------------ B5: an elliptic curve over a small prime field
 

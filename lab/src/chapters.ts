@@ -104,19 +104,19 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'pm1', half: 'B', code: 'B3', title: 'Pollard’s p − 1', verdict: 'works', status: 'planned', milestone: 'FL-2', href: '#/methods/pm1',
+    id: 'pm1', half: 'B', code: 'B3', title: 'Pollard’s p − 1', verdict: 'works', status: 'live', milestone: 'FL-2', href: '#/methods/pm1',
     summary: same('Fast exactly when p − 1 is made only of small primes. Success rate against the smoothness bound B.'),
   },
   {
-    id: 'qs', half: 'B', code: 'B4', title: 'A toy quadratic sieve', verdict: 'works', status: 'planned', milestone: 'FL-4', href: '#/methods/qs',
+    id: 'qs', half: 'B', code: 'B4', title: 'A toy quadratic sieve', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/qs',
     summary: same('Collect smooth values of x² − N, combine them into x² ≡ y² (mod N), and take a gcd. The first sub-exponential method.'),
   },
   {
-    id: 'ecm', half: 'B', code: 'B5', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'planned', milestone: 'FL-4', href: '#/methods/ecm',
+    id: 'ecm', half: 'B', code: 'B5', title: 'Elliptic curves (ECM)', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/ecm',
     summary: same('Like p − 1, but every curve is a fresh chance for a smooth group order. Finds medium-size factors of huge numbers.'),
   },
   {
-    id: 'scaling', half: 'B', code: 'B6', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'planned', milestone: 'FL-4', href: '#/methods/scaling',
+    id: 'scaling', half: 'B', code: 'B6', title: 'The big picture: how far each method reaches', verdict: 'works', status: 'live', milestone: 'FL-4', href: '#/methods/scaling',
     summary: same('Every method on one chart, and where RSA-2048 sits: far off the edge.'),
   },
   {
