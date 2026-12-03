@@ -28,7 +28,7 @@ to `master`, and from the Actions tab (**workflow_dispatch**).
 
 ## Go live
 
-Nothing is published until you push. From `Z:\workspace\primes`, once you are happy with the
+Nothing is published until you push. From the repo folder, once you are happy with the
 local build:
 
 ```powershell

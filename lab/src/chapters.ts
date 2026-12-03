@@ -120,19 +120,19 @@ export const CHAPTERS: LabChapter[] = [
     summary: same('Every method on one chart, and where RSA-2048 sits: far off the edge.'),
   },
   {
-    id: 'batch-gcd', half: 'C', code: 'C1', title: 'Shared factors: batch GCD', verdict: 'weak', status: 'planned', milestone: 'FL-3', href: '#/weak-keys/batch-gcd',
+    id: 'batch-gcd', half: 'C', code: 'C1', title: 'Shared factors: batch GCD', verdict: 'weak', status: 'live', milestone: 'FL-3', href: '#/weak-keys/batch-gcd',
     summary: same('1,000 toy keys from a bad random generator; a product tree finds every pair that shares a prime.'),
   },
   {
-    id: 'close', half: 'C', code: 'C2', title: 'p and q too close', verdict: 'weak', status: 'planned', milestone: 'FL-2', href: '#/weak-keys/close',
+    id: 'close', half: 'C', code: 'C2', title: 'p and q too close', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/weak-keys/close',
     summary: same('Fermat’s method on toy keys with shrinking gaps, and the rule in the standards that prevents it.'),
   },
   {
-    id: 'smooth-pm1', half: 'C', code: 'C3', title: 'Smooth p − 1', verdict: 'weak', status: 'planned', milestone: 'FL-2', href: '#/weak-keys/smooth-pm1',
+    id: 'smooth-pm1', half: 'C', code: 'C3', title: 'Smooth p − 1', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/weak-keys/smooth-pm1',
     summary: same('Toy keys built with smooth p − 1 fall to Pollard’s p − 1; “safe” primes don’t.'),
   },
   {
-    id: 'smooth', half: 'C', code: 'C4', title: 'Smooth numbers: the pattern that matters', verdict: 'known', status: 'planned', milestone: 'FL-2', href: '#/weak-keys/smooth',
+    id: 'smooth', half: 'C', code: 'C4', title: 'Smooth numbers: the pattern that matters', verdict: 'known', status: 'live', milestone: 'FL-2', href: '#/weak-keys/smooth',
     summary: same('How often numbers have only small factors, against Dickman’s ρ. The one “pattern” every modern factoring method runs on.'),
   },
 ];

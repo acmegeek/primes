@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFactorEngine, rng, type FactorEngine } from '../lab/src/factoring';
 import {
   accuracy, batchGcd, chanceBand, crossTab, curvePoints, dependencies, dickman, gapModels, mlKeys, mutualInfo, quadraticSieve,
-  qsBound, safePrime, singular, smoothPrime, trainLogistic, weakKeys, totalVariation, factorBase,
+  qsBound, qsFactor, safePrime, singular, smoothPrime, trainLogistic, weakKeys, totalVariation, factorBase,
 } from '../lab/src/methods';
 
 let eng: FactorEngine;
@@ -116,5 +116,14 @@ describe('C4 Dickman', () => {
     expect(rho(2)).toBeCloseTo(1 - Math.log(2), 4);
     expect(rho(3)).toBeCloseTo(0.0486083882, 4);
     expect(rho(5)).toBeCloseTo(0.000354724700, 6);
+  });
+});
+
+describe('toy-size cap', () => {
+  it('the pure-JS sieve and batch GCD refuse numbers of 2^64 and above', () => {
+    expect(() => qsFactor(1n << 64n)).toThrow(RangeError);
+    expect(() => quadraticSieve((1n << 64n) + 1n, 100)).toThrow(RangeError);
+    expect(() => batchGcd([15n, 1n << 70n])).toThrow(RangeError);
+    expect(batchGcd([15n, 21n]).gcds).toEqual([3n, 3n]);
   });
 });

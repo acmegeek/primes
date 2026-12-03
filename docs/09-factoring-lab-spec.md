@@ -1,6 +1,6 @@
 # 09 · Factoring Lab: spec (factoringlab.dev)
 
-Status: **planned, milestone FL-1 in progress** (see the end of this file and [progress.md](progress.md)).
+Status: **all chapters live (A1–A5, B1–B6, C1–C4) on toy keys; not yet deployed** (see the end of this file and [progress.md](progress.md)).
 
 Factoring Lab is the bigger sibling of the primes explainer. The primes app answered one question
 honestly ("does the Parallax Primes pattern predict primes or help with RSA?" No, and here are the
@@ -18,7 +18,7 @@ count, a fixed test and a one-line verdict, grouped by *how things die*.
 | Content | The triangle, Story, Lab, Glossary, 2018 version | Everything in the primes explainer **as a chapter** (`/primes/`), plus halves A, B and C below |
 | Cross-link | "Factoring Lab ↗" in the top bar; a "see all that and more" callout in the RSA chapter and the final chapter | Primes chapter links back to "All chapters" (`/`) instead |
 
-**Decision: one repo, two build targets** (this repo, `Z:\workspace\primes`), not a sibling repo.
+**Decision: one repo, two build targets** (this repo), not a sibling repo.
 
 - Both sites need the same Rust engine (`engine/`), the same committed `.wasm`, the same reading
   levels, glossary and tooltip code (`app/src/edu/`). In one repo a fix lands on both sites in one

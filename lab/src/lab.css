@@ -251,3 +251,9 @@ body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; 
 .ecm-svg path.curve { fill: none; stroke: var(--teal); stroke-width: 2; }
 .ecm-svg text { fill: var(--ink-2); font: 11px var(--mono); }
 .ecm-svg .frame { fill: var(--surface-2); stroke: var(--hair); }
+
+/* Privacy line at the foot of every Lab page (the primes chapter carries it in its credits bar instead). */
+.lab-foot { margin: 48px auto 0; padding: 16px 24px 24px; max-width: 72ch; border-top: 1px solid var(--hair); font: var(--t-small) var(--sans, inherit); color: var(--ink-3); text-align: center; }
+.lab-foot p { margin: 0; }
+.lab-foot a { color: var(--accent-text); }
+body.chapter-app .lab-foot { display: none; }

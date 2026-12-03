@@ -3,7 +3,7 @@
 Scope: a visual polish pass and a UXCalibur **Refine/Hone** pass (with two small **Shape** fixes) over both
 sites: the primes explainer (GitHub Pages, `app/`) and Factoring Lab (Cloudflare, `lab/`). Sam asked for it to be
 “a bit prettier” and pointed at [Riley-Coyote/mnemos-mcp](https://github.com/Riley-Coyote/mnemos-mcp) for style.
-Method: UXCalibur (`Z:\workspace\uxcalibur\skills\uxcalibur`, SKILL.md + references/process.md; <https://uxcalibur.dev>).
+Method: UXCalibur (`../uxcalibur/skills/uxcalibur`, SKILL.md + references/process.md; <https://uxcalibur.dev>).
 
 ## 1. What we borrowed from Mnemos, and what we didn't
 
@@ -215,7 +215,7 @@ tile at ~4% opacity; cards and the canvas stay clean). Dark is slightly warmed (
 The WebGL stage, charts and tooltips follow; classic 2018 colours stay on white.
 
 Final light screenshots (DPR 2): lab home, the rho chapter, and the primes Story, under
-`/workspace/primes-ff1/type-final/`.
+a local screenshot folder (not in the repo).
 
 ## 8. Chapter pages on wide screens
 

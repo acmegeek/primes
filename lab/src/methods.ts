@@ -158,7 +158,12 @@ export function dependencies(rows: number[][]): number[][] {
 }
 
 /** The whole toy QS: sieve x = ⌈√N⌉, ⌈√N⌉ + 1, … for B-smooth x² − N, then combine into X² ≡ Y² (mod N). */
+/** Toy-size cap shared by the pure-JS methods, matching the engine's: inputs below 2⁶⁴. */
+export const TOY_MAX = (1n << 64n) - 1n;
+const toy = (n: bigint) => { if (n < 0n || n > TOY_MAX) throw new RangeError('Factoring Lab works on toy numbers below 2^64'); };
+
 export function quadraticSieve(n: bigint, B: number, maxTries = 2_000_000): QSRun {
+  toy(n);
   const base = factorBase(n, B);
   const relations: Relation[] = [];
   const s = isqrt(n) + (isqrt(n) * isqrt(n) === n ? 0n : 1n);
@@ -196,6 +201,7 @@ export const Lhalf = (lnN: number, c = 1) => Math.exp(c * Math.sqrt(lnN * Math.l
 export const qsBound = (n: bigint) => Math.max(60, Math.round(3 * Lhalf(Math.log(Number(n)), 0.5)));
 /** The QS with retries: if a run stalls, double the factor-base bound. `tried` adds up across runs. */
 export function qsFactor(n: bigint, maxTries = 200_000): QSRun {
+  toy(n);
   let B = qsBound(n), tried = 0;
   for (let k = 0; k < 6; k++, B *= 2) {
     const r = quadraticSieve(n, B, maxTries);
@@ -232,6 +238,7 @@ export function factorSmall(n: number): number[] {
 
 /** Bernstein's batch GCD: product tree, remainder tree, then gcd(Nᵢ, (P mod Nᵢ²)/Nᵢ). Counts big multiplications. */
 export function batchGcd(ns: bigint[]): { gcds: bigint[]; mults: number } {
+  ns.forEach(toy);
   let mults = 0;
   const tree: bigint[][] = [ns];
   while (tree.at(-1)!.length > 1) {

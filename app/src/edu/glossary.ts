@@ -449,6 +449,16 @@ export const LAB_TERMS: GlossaryTerm[] = [
     links: [W('RSA_(cryptosystem)#Faulty_key_generation'), { label: 'Heninger et al., “Mining your Ps and Qs” (2012)', url: 'https://factorable.net/' }],
   },
   {
+    id: 'safe-prime', term: 'Safe prime', aliases: ['safe primes', 'safe prime', 'strong primes', 'strong prime'],
+    def: {
+      kid: 'A prime p where p − 1 is just 2 times another prime. Pollard’s p − 1 trick can’t get a grip on it.',
+      teen: 'p is a safe prime when p = 2r + 1 with r also prime, so p − 1 has one huge prime factor and is never smooth. “Strong” primes are a looser version of the same idea.',
+      uni: 'p = 2r + 1, r prime (r is a Sophie Germain prime). Stage-1 p − 1 needs the order of a mod p to divide M, which a safe p prevents for any B < r.',
+      pro: 'FIPS 186-5 allows random primes or primes with conditions (large prime factors of p ± 1); Rivest and Silverman (1999) argue random large primes already make p − 1 hopeless and ECM makes the structure moot.',
+    },
+    links: [W('Safe_and_Sophie_Germain_primes'), M('SafePrime')],
+  },
+  {
     id: 'brent', term: 'Brent’s cycle detection', aliases: ['brent’s variant', "brent's variant", 'brent’s cycle', "brent's cycle"],
     def: {
       kid: 'A faster way to notice a loop: the tortoise waits and teleports to the hare at 1, 2, 4, 8… steps.',

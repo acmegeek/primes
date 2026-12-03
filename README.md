@@ -17,6 +17,20 @@ explanatory colour modes and a number inspector with factorisation.
   with Wrangler; the primes app stays on GitHub Pages.
 - **Plans and specs:** [docs/](docs/README.md). Build progress is in [docs/progress.md](docs/progress.md).
 
+## Scope
+
+This is an educational explainer. Factoring Lab demonstrates published, textbook factoring methods:
+trial division, Pollard’s rho and p − 1 (Pollard, 1974–75), Fermat’s method, the quadratic sieve
+(Pomerance, 1981), the elliptic curve method (Lenstra, 1987), and the batch-GCD survey of shared RSA
+primes (Heninger et al., 2012). The standard reference for all of them is Crandall and Pomerance,
+*Prime Numbers: A Computational Perspective* (2nd ed., Springer, 2005); each chapter links its sources.
+
+- Every number it factors is a toy, at most 64 bits, generated in the reader’s browser. The engine,
+  the pure-JS methods and the factor box all refuse anything from 2⁶⁴ up. Real RSA keys are 2048
+  bits or more.
+- It runs entirely in the browser: no server-side processing, no accounts, no uploads.
+- It is not a tool for attacking real keys, and it contains no real keys or real-world key data.
+
 ## Commands
 
 | command | what it does |

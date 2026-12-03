@@ -11,7 +11,7 @@ educational resource:
 2. A switch for the targeted grade level.
 3. The Lab results told as a guided story.
 
-overfit.bot (Sam's sibling project, `Z:\workspace\overfit`) went the same way, from "find an edge"
+overfit.bot (Sam's sibling project, `../overfit`) went the same way, from "find an edge"
 to "show honestly why the ideas die, with the receipts". This spec borrows its patterns where they fit.
 
 ## 1. Frame (UXcalibur: Shape)
@@ -39,7 +39,7 @@ user.
 
 ## 2. What we take from overfit.bot
 
-Observed in `Z:\workspace\overfit` (read only) and on https://overfit.bot:
+Observed in `../overfit` (read only) and on https://overfit.bot:
 
 | overfit.bot pattern | Here |
 | --- | --- |

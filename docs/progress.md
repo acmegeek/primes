@@ -30,6 +30,25 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: Weak keys C1–C4 live (every chapter is now live)
+
+- C1 batch GCD: 1,600 toy keys, 80 from a generator drawing primes from a pool of 60. All 80 sharing keys found,
+  0 good keys flagged; time grows with slope ≈2.1 for every pair vs ≈1.4 for the product/remainder tree.
+- C2 p and q too close: “next prime after p” keys fall to Fermat in 1 step (60/60); with a 1,000-step budget
+  half the keys survive from q − p ≈ 2^22, predicted 2^21.8 by (q − p)²/8√N. The FIPS 186-5 rule (reject
+  |p − q| ≤ 2^(nlen/2 − 100), Appendix A.1.3) is quoted from the standard.
+- C3 smooth p − 1: a key maker that builds p − 1 from primes ≤ 1,000 falls 99% at every bound; random 32-bit
+  primes 10% / 38% / 65% at B = 10³ / 10⁴ / 10⁵ (ρ predicts 8% / 34% / 63%); safe primes 0%.
+- C4 smooth numbers: 22 sieve counts (windows of 10⁵ near 10⁶ … 10¹⁸) against Dickman’s ρ(u); measured ÷ ρ
+  median 0.90 for B ≥ 1,000, all within about a factor of two.
+- New lab-only glossary term: safe prime. check-lab now asserts no placeholder chapters remain.
+- Privacy note (Sam): “Runs entirely in your browser” in the Lab footer and the primes credits bar (both
+  builds), and a Privacy paragraph on About (local JS/WASM/Web Workers, no accounts/uploads/server processing,
+  self-hosted fonts, two localStorage preferences, the 2018 page’s CDN jQuery). check-lab asserts every request
+  stays on the site. The only fetches in the code load the site’s own .wasm files.
+- README “Scope” section. Pre-publish audit: no secrets, credentials, .env or real keys tracked; local machine
+  paths removed from docs; the pure-JS quadratic sieve and batch GCD now enforce the same < 2⁶⁴ cap as the engine.
+
 ### 2026-12-02: Methods B3–B6 live
 
 - B3 p − 1: on 300 toy numbers (24-bit primes) stage 1 splits 39% / 73% / 92% at B = 10³ / 10⁴ / 10⁵;
@@ -150,7 +169,7 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ### 2026-12-02: sync to Sam's machine, torus/pyramid, E2
 
-- Synced commit 7fb1e9b to `Z:\workspace\primes` (fast-forward, not pushed). `pnpm build:wasm` built the
+- Synced commit 7fb1e9b to the local working copy (fast-forward, not pushed). `pnpm build:wasm` built the
   engine with Sam's Rust 1.100.1. 31/31 tests passed. The headless smoke test found no page errors,
   and the WASM engine was in use.
 - `pnpm bench` on Sam's machine: 300 × 100 17 → 12 ms; 1000 × 100 144 → 78 ms; 10⁶ at 10¹²

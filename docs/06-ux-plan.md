@@ -1,6 +1,6 @@
 # 06: UX plan (UXcalibur)
 
-This plan applies **UXcalibur** (sibling repo `Z:\workspace\uxcalibur`, skill
+This plan applies **UXcalibur** (sibling repo `../uxcalibur`, skill
 `skills/uxcalibur/SKILL.md` + `references/process.md` / `spec-contract.md`; site
 <https://uxcalibur.dev>). UXcalibur is an agent skill, not a library: it's a method — frame the
 real work, map capabilities and evidence, assess design quality, design one coherent target

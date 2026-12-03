@@ -36,7 +36,7 @@ if (!base.endsWith('/')) base += '/';
 
 const errors = [];
 // chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
-const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling'];
+const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/weak-keys/smooth'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 // 1. headers, straight from the server
@@ -55,6 +55,9 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const consoleErrors = [];
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`); });
 page.on('pageerror', (e) => consoleErrors.push(`${page.url()}: ${e.message}`));
+// Privacy: everything runs in the browser, so every request must go to the site itself (the archived 2018 page's CDN jQuery excepted).
+const offsite = [];
+page.on('request', (req) => { const u = new URL(req.url()); if (!/^https?:$/.test(u.protocol) || u.host === new URL(base).host) return; let from = ''; try { from = req.frame()?.url() ?? ''; } catch { /* worker */ } if (!(u.host === 'code.jquery.com' && /\/primes\/legacy\//.test(from))) offsite.push(req.url()); });
 const shot = async (name) => { if (shotDir) await page.screenshot({ path: join(shotDir, `${name}.png`) }); };
 const noPageScroll = async (what) => check(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${what}: the page itself does not scroll`);
 
@@ -73,9 +76,14 @@ for (const [hash, text] of [['#/graveyard', 'graveyard'], ['#/methods', 'work'],
   await page.waitForSelector('#page h2');
   check((await page.textContent('#page')).toLowerCase().includes(text), `${hash} renders`);
 }
-await page.goto(base + '#/weak-keys/smooth');
-await page.waitForSelector('#page h2');
-check(/planned|coming/i.test(await page.textContent('#page')), 'planned chapter shows its plan');
+await page.goto(base + '#/');
+await page.waitForSelector('a[data-route]');
+{
+  const routes = await page.$$eval('a[data-route]', (as) => [...new Set(as.map((a) => a.getAttribute('data-route')))].filter((r) => /^\/(graveyard|methods|weak-keys)\//.test(r)));
+  const placeholders = [];
+  for (const r of routes) { await page.goto(base + '#' + r); await page.waitForSelector('#page h2'); if (/planned|coming soon/i.test(await page.textContent('#page')) && !(await page.$('#page .receipt, #page svg'))) placeholders.push(r); }
+  check(routes.length >= 13 && placeholders.length === 0, `no placeholder chapters remain (${routes.length} chapter routes${placeholders.length ? '; placeholders: ' + placeholders.join(', ') : ''})`);
+}
 
 // 4. Pollard's rho
 await page.goto(base + '#/methods/rho');
@@ -441,6 +449,10 @@ const CHAPTER_CHECKS = [
   ['#/methods/qs', 'B4 quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
   ['#/methods/ecm', 'B5 ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
   ['#/methods/scaling', 'B6 big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
+  ['#/weak-keys/batch-gcd', 'C1 batch GCD: every key sharing a prime found, no good key flagged, far faster than every pair', (r) => { const [a, b] = (r['Keys sharing a prime, found'] ?? '').match(/\d+/g).map(Number); const [sp, sb] = (r['Growth with n (log–log slope): pairs · batch'] ?? '').split('·').map(num); return a === b && a > 0 && num(r['Good keys wrongly flagged']) === 0 && sp > sb; }],
+  ['#/weak-keys/close', 'C2 close primes: next-prime keys fall in one step; the edge matches (q − p)² / 8√N', (r) => { const [a, b] = (r['“Next prime” keys broken'] ?? '').match(/\d+/g).map(Number); const [m, p] = (r['Half the keys survive from q − p ≈'] ?? '').match(/2\^([\d.]+)/g).map((x) => Number(x.slice(2))); return a === b && Math.abs(m - p) <= 1.5 && parseInt(r['Properly made keys broken (10⁵ steps each)'], 10) <= 6; }],
+  ['#/weak-keys/smooth-pm1', 'C3 smooth p − 1: the smooth key maker falls, safe primes never do', (r) => { const s = (r['Smooth p − 1 key maker, B = 10³ · 10⁴ · 10⁵'] ?? '').match(/\d+/g).map(Number); const f = (r['Safe primes'] ?? '').match(/\d+/g).map(Number); return s.every((v) => v >= 95) && f.every((v) => v === 0); }],
+  ['#/weak-keys/smooth', 'C4 smooth numbers: measured shares track Dickman’s ρ within a factor of about 2', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 15 && m > 0.5 && m < 2; }],
 ];
 for (const [hash, what, ok] of CHAPTER_CHECKS) {
   await page.goto(base + hash);
@@ -457,6 +469,9 @@ for (const [hash, what, ok] of CHAPTER_CHECKS) {
 await page.goto(base + 'primes/legacy/');
 check(!(await page.evaluate(() => crossOriginIsolated)), '/primes/legacy/ is not isolated (needs CDN jQuery)');
 
+check(offsite.length === 0, `privacy: no request leaves the site (${offsite.length ? offsite.slice(0, 5).join(' | ') : 'all same-origin'})`);
+await page.goto(base + '#/about'); await page.waitForSelector('#privacy');
+check(/runs entirely in your browser/i.test(await page.textContent('#lab-foot')) && /no server-side processing/i.test(await page.textContent('#page')), 'privacy note in the Lab footer and on About');
 check(consoleErrors.filter((e) => !/legacy|jquery|favicon|\/primes\/old\/path/i.test(e)).length === 0, `no console errors (${consoleErrors.join(' | ') || 'none'})`);
 await browser.close();
 if (errors.length) { console.error('\nFAILED:\n - ' + errors.join('\n - ')); process.exit(1); }
