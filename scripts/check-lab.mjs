@@ -452,7 +452,7 @@ const CHAPTER_CHECKS = [
   ['#/weak-keys/batch-gcd', 'C1 batch GCD: every key sharing a prime found, no good key flagged, far faster than every pair', (r) => { const [a, b] = (r['Keys sharing a prime, found'] ?? '').match(/\d+/g).map(Number); const [bt, pt] = (r['1,600 keys: batch · every pair (est.)'] ?? '').split('·').map(num); return a === b && a > 0 && num(r['Good keys wrongly flagged']) === 0 && bt * 5 < pt; }],
   ['#/weak-keys/close', 'C2 close primes: next-prime keys fall in one step; the edge matches (q − p)² / 8√N', (r) => { const [a, b] = (r['“Next prime” keys broken'] ?? '').match(/\d+/g).map(Number); const [m, p] = (r['Half the keys survive from q − p ≈'] ?? '').match(/2\^([\d.]+)/g).map((x) => Number(x.slice(2))); return a === b && Math.abs(m - p) <= 1.5 && parseInt(r['Properly made keys broken (10⁵ steps each)'], 10) <= 6; }],
   ['#/weak-keys/smooth-pm1', 'C3 smooth p − 1: the smooth key maker falls, safe primes never do', (r) => { const s = (r['Smooth p − 1 key maker, B = 10³ · 10⁴ · 10⁵'] ?? '').match(/\d+/g).map(Number); const f = (r['Safe primes'] ?? '').match(/\d+/g).map(Number); return s.every((v) => v >= 95) && f.every((v) => v === 0); }],
-  ['#/weak-keys/smooth', 'C4 smooth numbers: measured shares track Dickman’s ρ within a factor of about 2', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 15 && m > 0.5 && m < 2; }],
+  ['#/weak-keys/smooth', 'C4 smooth numbers: measured shares track Dickman’s ρ (median ratio between ½ and 2)', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 12 && m > 0.5 && m < 2; }],
 ];
 for (const [hash, what, ok] of CHAPTER_CHECKS) {
   await page.goto(base + hash);

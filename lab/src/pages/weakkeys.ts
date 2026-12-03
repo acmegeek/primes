@@ -258,7 +258,7 @@ export const smoothPage = () => chapterPage({
     kid: 'Numbers made only of small primes get rarer and rarer as numbers grow, and they thin out along one smooth curve. Every fast factoring method is a hunt for these numbers, so this curve sets how fast factoring can go.',
     teen: 'A number is B-smooth when all its prime factors are at most B. Near x, the share of B-smooth numbers is close to ρ(u) with u = ln x / ln B, Dickman’s function: ρ(2) ≈ 31%, ρ(3) ≈ 4.9%, ρ(5) ≈ 0.035%. p − 1 and ECM need a smooth group order; the quadratic sieve needs smooth values of x² − N.',
     uni: 'Ψ(x, y) ≈ x·ρ(u), u = ln x / ln y (Dickman 1930). Balancing ρ(u)’s fall against the size of the factor base gives the L[1/2] cost of QS and ECM; NFS gets L[1/3] by making the numbers it needs smooth much smaller.',
-    pro: 'Hildebrand: Ψ(x, y) = xρ(u)(1 + O(log(u + 1)/log y)) for y ≥ exp((log log x)^{5/3 + ε}); at toy sizes that error term is visible as ratios between about ½ and 2.',
+    pro: 'Hildebrand: Ψ(x, y) = xρ(u)(1 + O(log(u + 1)/log y)) for y ≥ exp((log log x)^{5/3 + ε}); at toy sizes that error term is visible as ratios a little away from 1.',
   },
   side: { h: 'Not a pattern in the primes', body: 'This is the one “pattern” the lab found that matters, and it is about all numbers, not about where the primes sit. It is the reason factoring is sub-exponential, and also why it is still hard.' },
   watch: `<div class="controls-row">
@@ -267,7 +267,7 @@ export const smoothPage = () => chapterPage({
     <div class="facts" id="smooth-facts"></div>`,
   test: {
     kid: 'We counted smooth numbers in windows of 100,000 numbers at many sizes and bounds, and put every count on the same curve.',
-    teen: 'Windows of 100,000 consecutive numbers near x = 10⁶ … 10¹⁸ and bounds B = 10 … 100,000: the measured share of B-smooth numbers against u = ln x / ln B, next to Dickman’s ρ(u).',
+    teen: 'Windows of 100,000 consecutive numbers just above x = 10⁶ … 10¹⁸ and bounds B = 10 … 100,000: the measured share of B-smooth numbers against u = ln x / ln B, next to Dickman’s ρ(u). Windows with fewer than 5 smooth numbers are left out as noise.',
     uni: 'Sieve counts of Ψ in windows of 10⁵ for 35 (x, B) pairs, plotted against u with ρ(u) from the delay-differential equation.',
     pro: 'Exact sieve over primes ≤ B; ρ by trapezoid integration of uρ′(u) = −ρ(u − 1); ratios measured/ρ reported.',
   },
@@ -279,7 +279,7 @@ export async function mountSmooth() {
   if (!alive('smooth-page')) return;
   const W = 100_000;
   const draw = () => {
-    const x = 10n ** BigInt(sn.x), c = eng.smoothCount(x, W, sn.B), u = (sn.x * Math.log(10)) / Math.log(sn.B);
+    const x = 10n ** BigInt(sn.x), c = eng.smoothCount(x + 1n, W, sn.B), u = (sn.x * Math.log(10)) / Math.log(sn.B);
     pg('smooth-x-v').textContent = String(sn.x);
     pg('smooth-facts').innerHTML = `<span><b>window</b> 10^${sn.x} … +100,000</span><span><b>B-smooth</b> ${fmt(c)} (${(c / W * 100).toPrecision(3)}%)</span><span><b>u</b> ${u.toFixed(2)}</span><span><b>ρ(u)</b> ${(rho(u) * 100).toPrecision(3)}%</span>`;
   };
@@ -293,15 +293,17 @@ export async function mountSmooth() {
   for (const [i, e] of xs.entries()) {
     for (const B of Bs) {
       const u = (e * Math.log(10)) / Math.log(B); if (u > 10) continue;
-      const c = eng.smoothCount(10n ** BigInt(e), W, B);
-      if (c === 0) continue;
+      // Start one past the power of ten (10^e itself is smooth) and keep counts of at least 5, above the Poisson noise floor.
+      const c = eng.smoothCount(10n ** BigInt(e) + 1n, W, B);
+      if (c < 5) continue;
       meas.push({ x: u, y: c / W }); ratios.push({ u, r: c / W / rho(u), e, B });
-      if (e === 18 && B === 1000) at18 = c / W;
+      if (e === 18 && B === 10000) at18 = c / W;
     }
     setProgress('smooth', (i + 1) / xs.length); await tick();
     if (!alive('smooth-page')) return;
   }
-  const curve = Array.from({ length: 91 }, (_, i) => { const u = 1 + i / 10; return { x: u, y: rho(u) }; });
+  const uTop = Math.max(...meas.map((m) => m.x)) + 0.5;
+  const curve = Array.from({ length: Math.round((uTop - 1) * 10) + 1 }, (_, i) => { const u = 1 + i / 10; return { x: u, y: rho(u) }; });
   xyChart(pg('smooth-chart'), [
     { name: 'Dickman ρ(u)', color: 'var(--gold-line)', points: curve, kind: 'line' },
     { name: 'measured share', color: 'var(--teal)', points: meas, kind: 'dots' },
@@ -311,8 +313,8 @@ export async function mountSmooth() {
     ['(x, B) pairs measured', `${ratios.length}`],
     ['Measured ÷ ρ(u), B ≥ 1,000 (median, range)', `${median(big.map((r) => r.r)).toFixed(2)} (${Math.min(...big.map((r) => r.r)).toFixed(2)} … ${Math.max(...big.map((r) => r.r)).toFixed(2)})`],
     ['Measured ÷ ρ(u), B ≤ 100 (median)', median(small.map((r) => r.r)).toFixed(2)],
-    ['Near 10¹⁸, 1,000-smooth', `${(at18 * 100).toPrecision(2)}% (ρ(6) = ${(rho(6) * 100).toPrecision(2)}%)`],
+    ['Just above 10¹⁸, 10,000-smooth', `${(at18 * 100).toPrecision(2)}% (ρ(4.5) = ${(rho(4.5) * 100).toPrecision(2)}%)`],
     ['Window · ρ method', '100,000 numbers · uρ′(u) = −ρ(u − 1)'],
-  ], 'Dickman’s ρ is the limit as x grows; at these sizes the measured shares stay within about a factor of two of it (Hildebrand’s error term), while both fall by orders of magnitude, roughly like u^−u.');
+  ], 'Dickman’s ρ is the limit as x grows; at these sizes the measured shares sit close to it (the ratios above are Hildebrand’s error term at work), while both fall by orders of magnitude, roughly like u^−u.');
   link(pg('smooth-page'));
 }

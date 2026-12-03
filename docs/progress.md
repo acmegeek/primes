@@ -39,8 +39,9 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   |p − q| ≤ 2^(nlen/2 − 100), Appendix A.1.3) is quoted from the standard.
 - C3 smooth p − 1: a key maker that builds p − 1 from primes ≤ 1,000 falls 99% at every bound; random 32-bit
   primes 10% / 38% / 65% at B = 10³ / 10⁴ / 10⁵ (ρ predicts 8% / 34% / 63%); safe primes 0%.
-- C4 smooth numbers: 22 sieve counts (windows of 10⁵ near 10⁶ … 10¹⁸) against Dickman’s ρ(u); measured ÷ ρ
-  median 0.90 for B ≥ 1,000, all within about a factor of two.
+- C4 smooth numbers: 17 sieve counts (windows of 10⁵ just above 10⁶ … 10¹⁸, counts below 5 dropped as noise)
+  against Dickman’s ρ(u); measured ÷ ρ median 0.90 (0.76 … 0.99) for B ≥ 1,000, 1.07 for B ≤ 100; just above
+  10¹⁸, 0.14% are 10,000-smooth, as ρ(4.5) predicts.
 - New lab-only glossary term: safe prime. check-lab now asserts no placeholder chapters remain.
 - Privacy note (Sam): “Runs entirely in your browser” in the Lab footer and the primes credits bar (both
   builds), and a Privacy paragraph on About (local JS/WASM/Web Workers, no accounts/uploads/server processing,
