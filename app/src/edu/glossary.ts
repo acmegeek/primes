@@ -609,6 +609,46 @@ export const LAB_TERMS: GlossaryTerm[] = [
     },
     links: [W('Post-quantum_cryptography'), { label: 'FIPS 203 (ML-KEM)', url: 'https://doi.org/10.6028/NIST.FIPS.203' }],
   },
+  {
+    id: 'neural-net', term: 'Neural network', aliases: ['neural network', 'neural net', 'neural networks', 'relu', 'adam optimizer'],
+    def: {
+      kid: 'A program made of many little adjustable switches that learns by being shown examples.',
+      teen: 'Layers of simple units multiply their inputs by weights, add them up and bend the result. Training nudges the weights to make fewer mistakes. A network with a hidden layer can learn rules a straight line cannot, like “this bit XOR that bit”.',
+      uni: 'Here: 64 inputs, 16 ReLU units (max(0, z)), a sigmoid output and the log loss, trained with mini-batch Adam (momentum plus per-weight step sizes). It can represent XOR; a logistic model cannot.',
+      pro: 'One hidden layer already approximates any continuous function on a compact set (universal approximation), so failure on proper keys means no signal in the inputs, not too small a model.',
+    },
+    links: [W('Multilayer_perceptron'), W('Universal_approximation_theorem')],
+  },
+  {
+    id: 'benford', term: 'Benford’s law', aliases: ['benford’s law', "benford's law", 'benford law', 'leading digit', 'leading digits', 'first digit'],
+    def: {
+      kid: 'In many real lists of numbers, the first digit is 1 about a third of the time.',
+      teen: 'The chance that the first digit is d is log₁₀(1 + 1/d): about 30% for 1, 17.6% for 2, down to 4.6% for 9. Primes do not follow it exactly; their pattern depends on how far you count.',
+      uni: 'P(d) = log₁₀(1 + 1/d) holds for sets spread evenly in log scale. Primes up to 10ᵏ follow instead the prime-number-theorem prediction Σⱼ∫dt/ln t over [d·10ʲ, (d + 1)·10ʲ).',
+      pro: 'Newcomb (1881), Benford (1938), Diaconis (1977) on summability and the failure of a natural limit for primes.',
+    },
+    links: [W('Benford%27s_law'), M('BenfordsLaw')],
+  },
+  {
+    id: 'collatz', term: 'Collatz conjecture', aliases: ['collatz conjecture', 'collatz', '3x + 1', '3n + 1', 'stopping time'],
+    def: {
+      kid: 'Halve even numbers, triple-and-add-one odd ones, and you always seem to land on 1. Nobody knows if it always does.',
+      teen: 'Start anywhere: if even, halve; if odd, multiply by 3 and add 1. Every number tried (far beyond a quintillion) reaches 1. The number of steps, the stopping time, jumps around unpredictably.',
+      uni: 'The map n → n/2 or 3n + 1 has no known closed form for its stopping time; the conjecture is open. Here only the parity of the stopping time is used as a feature of N.',
+      pro: 'Lagarias’s survey (1985) is the standard reference; heuristics suggest typical trajectories shrink by a factor 3/4 per step on average.',
+    },
+    links: [W('Collatz_conjecture'), M('CollatzProblem')],
+  },
+  {
+    id: 'pisano', term: 'Pisano period', aliases: ['pisano period', 'fibonacci mod', 'fibonacci numbers mod'],
+    def: {
+      kid: 'Fibonacci numbers, looked at only by their last digit-ish leftovers, repeat in a loop.',
+      teen: 'The Fibonacci numbers taken mod m repeat with a fixed period, the Pisano period. For m = 7 it is 16, so F_N mod 7 depends only on N mod 16.',
+      uni: 'π(7) = 16; fast doubling gives F_N mod m in O(log N) multiplications.',
+      pro: 'π(m) divides 2m·(…) for the usual cases; the doubling identities F₂ₖ = F_k(2F_{k+1} − F_k), F₂ₖ₊₁ = F_k² + F_{k+1}² are used here.',
+    },
+    links: [W('Pisano_period'), M('FibonacciNumber')],
+  },
   // ── end FL-6 terms ──
 ];
 

@@ -3,7 +3,7 @@ import { ecmPage, mountEcm, mountPm1, mountQs, mountScaling, mountSmooth, pm1Pag
 import { batchGcdPage, closePage, mountBatchGcd, mountClose, mountSmoothPm1, smoothPm1Page } from './weakkeys';
 import { broadcastPage, mountBroadcast, mountWiener, wienerPage } from './weakkeys2';
 import { cfracPage, mountCfrac, mountPp1, mountShor, pp1Page, shorPage } from './methods-c';
-import { mountQuantum, quantumPage } from './graveyard2';
+import { benfordPage, magicPage, mountBenford, mountMagic, mountNeural, mountQuantum, mountTwins, neuralPage, quantumPage, twinsPage } from './graveyard2';
 import { digitsPage, gapsPage, mlPage, mountDigits, mountGaps, mountMl, mountSqrt, sqrtPage } from './graveyard';
 
 export const LIVE: Record<string, { id: string; html: () => string; mount: () => Promise<void> }> = {
@@ -16,6 +16,10 @@ export const LIVE: Record<string, { id: string; html: () => string; mount: () =>
   '/methods/pp1': { id: 'pp1', html: pp1Page, mount: mountPp1 },
   '/methods/cfrac': { id: 'cfrac', html: cfracPage, mount: mountCfrac },
   '/methods/shor': { id: 'shor', html: shorPage, mount: mountShor },
+  '/graveyard/neural': { id: 'neural', html: neuralPage, mount: mountNeural },
+  '/graveyard/benford': { id: 'benford', html: benfordPage, mount: mountBenford },
+  '/graveyard/twins': { id: 'twins', html: twinsPage, mount: mountTwins },
+  '/graveyard/magic': { id: 'magic', html: magicPage, mount: mountMagic },
   '/graveyard/quantum': { id: 'quantum', html: quantumPage, mount: mountQuantum },
   '/methods/qs': { id: 'qs', html: qsPage, mount: mountQs },
   '/methods/ecm': { id: 'ecm', html: ecmPage, mount: mountEcm },

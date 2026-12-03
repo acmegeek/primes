@@ -189,6 +189,38 @@ export const REFERENCES: Record<string, Ref[]> = {
     DOI('10.6028/NIST.FIPS.203', 'NIST FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (2024)', 'ML-KEM.'),
     DOI('10.6028/NIST.IR.8547', 'NIST IR 8547, Transition to Post-Quantum Cryptography Standards', 'The 2030 and 2035 dates.'),
   ],
+  neural: [
+    W('Universal_approximation_theorem', 'Universal approximation theorem'),
+    W('Multilayer_perceptron', 'Multilayer perceptron'),
+    W('Adam_(optimizer)', 'Adam (optimizer)'),
+    DOI('10.1137/0217013', 'W. Alexi, B. Chor, O. Goldreich and C. P. Schnorr, “RSA and Rabin functions: certain parts are as hard as the whole”, SIAM J. Comput. 17 (1988)', 'About bits of the RSA plaintext, not of p.'),
+    P('https://arxiv.org/abs/2308.10817', 'A. Kolpakov and A. Rocke, “On the impossibility of discovering a formula for primes using AI” (2023)'),
+    { kind: 'source', label: 'overfit.bot, a graveyard of strategies that only worked in hindsight', url: 'https://overfit.bot' },
+  ],
+  benford: [
+    W('Benford%27s_law', 'Benford’s law'),
+    M('BenfordsLaw', 'Benford’s law'),
+    W('Mutual_information', 'Mutual information'),
+    DOI('10.2307/2369148', 'S. Newcomb, “Note on the frequency of use of the different digits in natural numbers”, Amer. J. Math. 4 (1881)', 'The first statement of the law.'),
+    DOI('10.1214/aop/1176995891', 'P. Diaconis, “The distribution of leading digits and uniform distribution mod 1”, Ann. Probab. 5 (1977)', 'When leading digits do and do not have a limiting distribution.'),
+    DOI('10.1073/pnas.1605366113', 'R. J. Lemke Oliver and K. Soundararajan, “Unexpected biases in the distribution of consecutive primes”, PNAS 113 (2016)', 'A real digit bias, in the last digits.'),
+  ],
+  twins: [
+    W('Twin_prime', 'Twin prime'),
+    M('TwinPrimes', 'Twin primes'),
+    M('TwinPrimeConstant', 'Twin prime constant'),
+    O('A001359', 'lesser of twin primes'),
+    O('A007508', 'number of twin prime pairs below 10^n'),
+    DOI('10.1007/BF02403921', 'G. H. Hardy and J. E. Littlewood, “Some problems of ‘Partitio numerorum’ III”, Acta Math. 44 (1923)', 'The twin prime count conjecture.'),
+  ],
+  magic: [
+    W('Collatz_conjecture', 'Collatz conjecture'),
+    M('CollatzProblem', 'Collatz problem'),
+    W('Pisano_period', 'Pisano period'),
+    M('FibonacciNumber', 'Fibonacci number'),
+    W('Digit_sum', 'Digit sum'),
+    DOI('10.1080/00029890.1985.11971528', 'J. C. Lagarias, “The 3x + 1 problem and its generalizations”, Amer. Math. Monthly 92 (1985)', 'The standard survey.'),
+  ],
   // ── end FL-6 ──
 };
 

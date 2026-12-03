@@ -87,6 +87,22 @@ const RAW: Array<Omit<LabChapter, 'code'>> = [
     summary: same('Gaps look rhythmic, but their statistics match the Cramér and Hardy–Littlewood models. Totals are predictable; the next gap is not.'),
   },
   {
+    id: 'neural', half: 'A', title: 'A neural network on N itself', verdict: 'noleak', status: 'live', milestone: 'FL-6', href: '/graveyard/neural/',
+    summary: same('A small neural net looks at the bits of N for a clue about p. With a hidden nonlinear clue planted it finds it at once; on honest keys it sits at chance.'),
+  },
+  {
+    id: 'benford', half: 'A', title: 'Benford and the digits of p', verdict: 'noleak', status: 'live', milestone: 'FL-6', href: '/graveyard/benford/',
+    summary: same('Primes’ leading digits follow their own pattern, not Benford’s law. N’s first digit tells you p’s only through the known size of p.'),
+  },
+  {
+    id: 'twins', half: 'A', title: 'Twin primes: clustering without location', verdict: 'noleak', status: 'live', milestone: 'FL-6', href: '/graveyard/twins/',
+    summary: same('Twin primes are over-represented exactly as Hardy–Littlewood predicts. Trying them first beats counting up, but so does any arbitrary subset of the same size, so twins are not the reason.'),
+  },
+  {
+    id: 'magic', half: 'A', title: 'Magic sequences: Collatz, Fibonacci, digit sums', verdict: 'noleak', status: 'live', milestone: 'FL-6', href: '/graveyard/magic/',
+    summary: same('Famous number games measured against p mod 4. None beats shuffling, and a planted clue is always caught.'),
+  },
+  {
     id: 'quantum', half: 'A', title: 'Quantum reality check', verdict: 'future', status: 'live', milestone: 'FL-6', href: '/graveyard/quantum/',
     summary: same('What has been factored on quantum hardware (15, 21, with caveats), what RSA-2048 would need on paper, and a short, sober look at post-quantum cryptography.'),
   },
