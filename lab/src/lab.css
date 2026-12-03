@@ -215,11 +215,39 @@ body.lab.chapter-app .top-actions { flex-wrap: wrap; justify-content: flex-end; 
   .ch-aside { position: sticky; top: 0; margin: 0; border-top: 0; padding: 32px 0 24px 24px; border-left: 1px solid var(--hair); max-height: calc(100dvh - var(--bar-h, 56px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .ch-toc { display: block; }
   .ch-body > h3 { scroll-margin-top: 24px; }
-  .fig-row { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; }
 }
 /* wide: side notes leave the reading column for the margin beside it; figures and panels stay full width */
 @media (min-width: 1680px) {
+  .fig-row { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; }
   .ch-body::after { content: ""; display: block; clear: both; }
   .ch-body > .side { float: right; clear: right; width: clamp(260px, 22%, 340px); margin: 4px 0 24px 48px; }
   .ch-body > h3, .ch-body > .panel-box, .ch-body > .fig-row, .ch-body > .fig-cap, .ch-body > .factor-box, .ch-body > section { clear: both; }
 }
+
+/* ── later chapters: heat tables, model bars, charts ─────────────────────────────────────────────────────────── */
+.lab-chart svg { width: 100%; height: auto; display: block; }
+#gaps-hist { margin-top: 8px; }
+.steps-table.heat td { background: color-mix(in srgb, var(--teal) calc(var(--h, 0) * 34%), transparent); text-align: right; }
+.steps-table.heat th { text-align: right; }
+.ml-bars { display: grid; gap: 10px; margin: 8px 0 12px; }
+.ml-row { display: grid; grid-template-columns: minmax(150px, 220px) 1fr 64px; gap: 12px; align-items: center; font-size: var(--t-small); }
+.ml-label { color: var(--ink-2); }
+.ml-val { font-family: var(--mono); text-align: right; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.ml-track { position: relative; height: 14px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.ml-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ink-3) 26%, transparent); }
+.ml-fill { position: absolute; left: 0; top: 4px; height: 6px; border-radius: 999px; }
+.ml-fill.proper { background: var(--teal); } .ml-fill.train { background: var(--v-blue); } .ml-fill.leak { background: var(--v-orange); }
+.qs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; font: var(--t-small) var(--mono); }
+.qs-chips span { border: 1px solid var(--hair-2); border-radius: 999px; padding: 1px 8px; background: var(--surface-2); }
+.qs-matrix { display: grid; gap: 1px; width: max-content; background: var(--hair); border: 1px solid var(--hair); margin: 8px 0; }
+.qs-matrix i { width: 14px; height: 14px; background: var(--surface-1); }
+.qs-matrix i.one { background: var(--ink-3); }
+.qs-matrix i.use { box-shadow: inset 0 0 0 2px var(--gold-line); }
+.qs-matrix i.one.use { background: var(--gold); }
+.steps-table tr.use td { background: var(--gold-tint); }
+.ecm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@container (max-width: 720px) { .ecm-wrap { grid-template-columns: 1fr; } }
+.ecm-svg circle.pt { fill: var(--ink-3); } .ecm-svg circle.on { fill: var(--teal); } .ecm-svg circle.start { fill: var(--gold); stroke: var(--gold-line); }
+.ecm-svg path.curve { fill: none; stroke: var(--teal); stroke-width: 2; }
+.ecm-svg text { fill: var(--ink-2); font: 11px var(--mono); }
+.ecm-svg .frame { fill: var(--surface-2); stroke: var(--hair); }

@@ -1,5 +1,5 @@
-/** The shared Rust/WASM engine (the same .wasm the primes app uses), loaded once. */
-import wasmUrl from '../../app/src/wasm/primes_engine.wasm?url';
+/** The Rust/WASM engine built with the "lab" feature (engine/src/lab.rs on top of the primes engine), loaded once. */
+import wasmUrl from './wasm/lab_engine.wasm?url';
 import { loadFactorEngine, type FactorEngine } from './factoring';
 
 let engine: Promise<FactorEngine> | null = null;

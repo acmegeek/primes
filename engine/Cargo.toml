@@ -6,6 +6,10 @@ description = "Prime windows for Parallax Primes: segmented sieve and 64-bit Mil
 license = "MIT"
 publish = false
 
+[features]
+# Factoring Lab's later chapters (p − 1, Fermat, ECM, smooth counts); built into lab/src/wasm/lab_engine.wasm only
+lab = []
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

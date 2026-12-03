@@ -70,19 +70,19 @@ export const CHAPTERS: LabChapter[] = [
     },
   },
   {
-    id: 'digits', half: 'A', code: 'A2', title: 'Last digits and digit patterns', verdict: 'divisibility', status: 'planned', milestone: 'FL-2', href: '#/graveyard/digits',
+    id: 'digits', half: 'A', code: 'A2', title: 'Last digits and digit patterns', verdict: 'divisibility', status: 'live', milestone: 'FL-2', href: '#/graveyard/digits',
     summary: same('Primes past 5 end in 1, 3, 7 or 9, so N, p and q have last-digit rules. It is pure remainder arithmetic, and it never narrows p down.'),
   },
   {
-    id: 'ml', half: 'A', code: 'A3', title: 'Machine learning predicts p mod k', verdict: 'noleak', status: 'planned', milestone: 'FL-3', href: '#/graveyard/ml',
+    id: 'ml', half: 'A', code: 'A3', title: 'Machine learning predicts p mod k', verdict: 'noleak', status: 'live', milestone: 'FL-3', href: '#/graveyard/ml',
     summary: same('Train a model to guess p mod 3, 5 or 7 from N. It learns the divisibility rules, then sits at chance, while a planted leak is caught.'),
   },
   {
-    id: 'sqrt', half: 'A', code: 'A4', title: 'Searching near √N', verdict: 'weak', status: 'planned', milestone: 'FL-2', href: '#/graveyard/sqrt',
+    id: 'sqrt', half: 'A', code: 'A4', title: 'Searching near √N', verdict: 'weak', status: 'live', milestone: 'FL-2', href: '#/graveyard/sqrt',
     summary: same('Fermat’s method is instant when p and q are close together, and hopeless when they are random. Real keys keep them far apart.'),
   },
   {
-    id: 'gaps', half: 'A', code: 'A5', title: 'Predicting the next prime gap', verdict: 'known', status: 'planned', milestone: 'FL-3', href: '#/graveyard/gaps',
+    id: 'gaps', half: 'A', code: 'A5', title: 'Predicting the next prime gap', verdict: 'known', status: 'live', milestone: 'FL-3', href: '#/graveyard/gaps',
     summary: same('Gaps look rhythmic, but their statistics match the Cramér and Hardy–Littlewood models. Totals are predictable; the next gap is not.'),
   },
   {

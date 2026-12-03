@@ -35,6 +35,8 @@ if (!base) {
 if (!base.endsWith('/')) base += '/';
 
 const errors = [];
+// chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
+const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 // 1. headers, straight from the server
@@ -208,6 +210,7 @@ for (const theme of ['light', 'dark']) {
     check(theme === 'light' ? tipBg.every((v) => v > 230) : tipBg.every((v) => v < 60), `${L}: tooltips are ${theme} (${tipBg})`); }
   await pg.goto(base + '#/methods/trial'); await pg.waitForSelector('#trial-grid .cand.hit');
   await contrastAt(pg, `${L} trial division (candidate grid)`);
+  for (const hash of LIVE_ROUTES) { await pg.goto(base + hash); await pg.waitForSelector('.receipt dl', { timeout: 180000 }); await pg.waitForTimeout(80); await contrastAt(pg, `${L} ${hash}`); }
   // keyboard ring in this theme
   await pg.goto(base); await pg.waitForSelector('#page .hero');
   await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab');
@@ -424,6 +427,26 @@ for (const hash of ['#/methods/trial', '#/methods/qs', '#/weak-keys/batch-gcd', 
   await page.goto(base + hash); await page.waitForSelector('#page h2');
   const n = await page.$$eval('.ch-refs a.external', (a) => a.length);
   check(n >= 3, `${hash} has Further reading (${n} links)`);
+}
+
+// 7e. the later chapters: each runs its demo, fills its receipt with measured numbers, links glossary terms
+const rec = (pg) => pg.$$eval('.receipt dl > div', (ds) => Object.fromEntries(ds.map((d) => [d.querySelector('dt').textContent.trim(), d.querySelector('dd').textContent.trim()])));
+const num = (s) => Number.parseFloat(String(s ?? '').replace(/[^0-9.\-]/g, ''));
+const CHAPTER_CHECKS = [
+  ['#/graveyard/digits', 'A2 digits: ~0 bits about p from N, and the broken-generator control is caught', (r) => num(r['Bits about p’s last digit from N’s (proper keys)']) < 0.01 && num(r['Largest over m = 6, 9, 10, 12, 30']) < 0.01 && num(r['Control: broken generator, last digit']) > 1.9],
+  ['#/graveyard/ml', 'A3 ML: proper keys at chance, the leak control near 100%', (r) => Math.abs(num(r['Proper keys: mean held-out accuracy']) - 50) < 3 && num(r['Runs inside the coin’s 95% band']) >= 8 && num(r['Leaky generator: mean accuracy']) > 95],
+  ['#/graveyard/sqrt', 'A4 √N: Fermat steps grow like (q − p)² (slope ≈ 2), one step below 2·N¼', (r) => { const s = num(r['Growth above the knee: steps ∝ Δ^slope']); return s > 1.8 && s < 2.2 && num(r['Largest q − p found in one step']) > 10000; }],
+  ['#/graveyard/gaps', 'A5 gaps: Hardy–Littlewood fits far better than Cramér; the mean gap ≈ ln x', (r) => { const [c, h] = (r['Near 10⁹: distance to Cramér · to Hardy–Littlewood'] ?? '').split('·').map(num); const m = num(r['Mean gap ÷ ln x near 10¹⁵']); return h < c / 2 && Math.abs(m - 1) < 0.05; }],
+];
+for (const [hash, what, ok] of CHAPTER_CHECKS) {
+  await page.goto(base + hash);
+  await page.waitForSelector('.receipt dl', { timeout: 180000 });
+  const r = await rec(page);
+  check(ok(r), `${what} (${Object.values(r).slice(0, 3).join(' | ')})`);
+  check(await page.$$eval('#page .ch-body .term', (t) => t.length) > 0 && await page.$$eval('.ch-refs a.external', (a) => a.length) >= 3, `${hash}: glossary terms linked, Further reading present`);
+  check(await page.$$eval('.lab-chart svg', (s) => s.length) > 0, `${hash}: chart drawn`);
+  await noPageScroll(hash);
+  await shot(`11-${hash.split('/').pop()}`);
 }
 
 // 8. the 2018 page, not isolated, jQuery from its CDN still allowed

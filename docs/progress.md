@@ -30,6 +30,19 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
 
 ## Notes
 
+### 2026-12-02: Graveyard A2–A5 live
+
+- Rust engine gains a "lab" feature (`engine/src/lab.rs`: Pollard p − 1, Fermat, ECM, smooth counts), built into
+  `lab/src/wasm/lab_engine.wasm`; the primes engine the GitHub Pages site ships is untouched.
+- A2 last digits: N mod m tells ~0.0001 bits about p mod m (m = 6, 9, 10, 12, 30); a broken generator is caught at 2.00 bits.
+- A3 ML: logistic regression on 105 features of N predicts p mod 3 at 49.9% (10/10 seeds inside the coin band);
+  the planted-leak control reaches 100%.
+- A4 √N: Fermat steps grow like (q − p)^2.01; one step below 2·N¼; random keys need ~10⁸ steps.
+- A5 gaps: near 10⁹ the gap histogram is 0.041 from Hardy–Littlewood vs 0.151 from Cramér; next-gap guessing
+  barely beats “always 6”; consecutive gaps correlate at −0.05 … −0.02.
+- Shared chapter kit (`lab/src/pages/kit.ts`), pure methods (`lab/src/methods.ts`, `tests/methods.test.ts`),
+  check-lab receipt and contrast checks for every live chapter.
+
 ### 2026-12-02: the primes explainer as a native Factoring Lab chapter; wide chapter pages; Further reading
 
 - The explainer is now a mountable module (`app/src/primes/app.ts` + `markup.ts`, `mountPrimes()` → `unmount()`),

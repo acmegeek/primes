@@ -14,6 +14,8 @@ use std::cell::RefCell;
 
 /// sqrt(end) up to this bound uses the exact sieve (2e7 -> end <= 4e14), matching the TS engine.
 pub mod factor;
+#[cfg(feature = "lab")]
+pub mod lab;
 
 pub const EXACT_SQRT_MAX: u64 = 20_000_000;
 const PRESIEVE_MAX: u32 = 1 << 17;

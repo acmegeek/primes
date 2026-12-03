@@ -15,6 +15,7 @@ import { rhoPage, mountRho } from './pages/rho';
 import { trialPage, mountTrial } from './pages/trial';
 import { PRIMES_ROUTE, PRIMES_URL, hrefOf, routeOf } from './pages/common';
 import { referencesHtml, wireChapter } from './pages/references';
+import { LIVE } from './pages/live';
 import { link, resetLeveled } from './text';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -71,6 +72,8 @@ function resolve(path: string): Route {
   if (path === '/about') return { html: aboutPage, title: 'About' };
   if (path === '/methods/rho') return { html: rhoPage, mount: mountRho, title: 'Pollard’s rho' };
   if (path === '/methods/trial') return { html: trialPage, mount: mountTrial, title: 'Trial division' };
+  const live = LIVE[path];
+  if (live) return { html: live.html, mount: live.mount, title: chapter(live.id)!.title };
   const c = CHAPTERS.find((x) => x.href === `#${path}`);
   if (c) return { html: () => plannedPage(c), title: c.title };
   return { html: () => `<article class="lab-page"><h2>Not found</h2><p><a href="/#/">Back to all chapters</a></p></article>`, title: 'Not found' };

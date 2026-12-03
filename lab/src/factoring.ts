@@ -11,6 +11,12 @@ interface Exports {
   pe_rho(n: bigint, c: bigint, x0: bigint, maxSteps: bigint, out: number): void;
   pe_rho_trace(n: bigint, c: bigint, x0: bigint, len: number, out: number): void;
   pe_factorize(n: bigint, out: number): number;
+  // lab build only (feature "lab", lab/src/wasm/lab_engine.wasm)
+  pe_pm1?(n: bigint, b1: bigint, a: bigint, out: number): void;
+  pe_fermat?(n: bigint, maxSteps: bigint, out: number): void;
+  pe_ecm?(n: bigint, b1: bigint, maxCurves: bigint, seed: bigint, out: number): void;
+  pe_smooth_count?(start: bigint, len: number, b: bigint): number;
+  pe_prime_window(start: bigint, len: number, out: number): number;
 }
 
 export interface Found { factor: bigint; steps: number; gcds?: number }
@@ -25,9 +31,20 @@ export interface FactorEngine {
   rhoTrace(n: bigint, c: bigint, x0: bigint, len: number): bigint[];
   /** Prime factors in ascending order, and the rho steps it took. */
   factorize(n: bigint): { factors: bigint[]; rhoSteps: number };
+  /** Pollard's p − 1, stage 1 with bound b1: factor (0n = none) and modular multiplications. */
+  pm1(n: bigint, b1: number, a?: bigint): Found;
+  /** Fermat's method from ⌈√n⌉ upward: factor (0n = gave up) and steps. */
+  fermat(n: bigint, maxSteps?: number): Found;
+  /** Lenstra ECM stage 1: factor (0n = none), curves tried, point operations (in `steps`). */
+  ecm(n: bigint, b1: number, maxCurves: number, seed?: number): Found & { curves: number };
+  /** How many integers in [start, start + len) are b-smooth. */
+  smoothCount(start: bigint, len: number, b: number): number;
+  /** Primes in [start, start + len) (exact sieve or deterministic Miller–Rabin). */
+  primesIn(start: bigint, len: number): bigint[];
 }
 
 const U64 = (1n << 64n) - 1n;
+const need = (f: unknown) => { if (typeof f !== 'function') throw new Error('this method needs the lab engine (lab/src/wasm/lab_engine.wasm)'); };
 const checkU64 = (n: bigint) => { if (n < 0n || n > U64) throw new RangeError('Factoring Lab works on toy numbers below 2^64'); };
 
 export async function loadFactorEngine(source: BufferSource | WebAssembly.Module | Promise<Response> | Response): Promise<FactorEngine> {
@@ -62,6 +79,29 @@ export async function loadFactorEngine(source: BufferSource | WebAssembly.Module
     rhoTrace(n, c, x0, len) {
       checkU64(n);
       return withSlots(len, (ptr, read) => { ex.pe_rho_trace(n, c, x0, len, ptr); return Array.from(read()); });
+    },
+    pm1(n, b1, a = 2n) {
+      checkU64(n); need(ex.pe_pm1);
+      return withSlots(2, (ptr, read) => { ex.pe_pm1!(n, BigInt(b1), a, ptr); const s = read(); return { factor: s[0], steps: Number(s[1]) }; });
+    },
+    fermat(n, maxSteps = 1 << 24) {
+      checkU64(n); need(ex.pe_fermat);
+      return withSlots(2, (ptr, read) => { ex.pe_fermat!(n, BigInt(maxSteps), ptr); const s = read(); return { factor: s[0], steps: Number(s[1]) }; });
+    },
+    ecm(n, b1, maxCurves, seed = 1) {
+      checkU64(n); need(ex.pe_ecm);
+      return withSlots(3, (ptr, read) => { ex.pe_ecm!(n, BigInt(b1), BigInt(maxCurves), BigInt(seed), ptr); const s = read(); return { factor: s[0], curves: Number(s[1]), steps: Number(s[2]) }; });
+    },
+    smoothCount(start, len, b) { need(ex.pe_smooth_count); return ex.pe_smooth_count!(start, len, BigInt(b)); },
+    primesIn(start, len) {
+      const raw = ex.pe_alloc(len);
+      try {
+        if (ex.pe_prime_window(start, len, raw) === 0xffffffff) throw new RangeError('prime window out of range');
+        const flags = new Uint8Array(ex.memory.buffer, raw, len);
+        const out: bigint[] = [];
+        for (let i = 0; i < len; i++) if (flags[i]) out.push(start + BigInt(i));
+        return out;
+      } finally { ex.pe_free(raw, len); }
     },
     factorize(n) {
       checkU64(n);
