@@ -28,12 +28,12 @@ function simulate(css: string, m: number[] | null): number[] {
 }
 const dE = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function worstPairs() {
+export function worstPairs(theme: 'light' | 'dark' = 'light') {
   const rows: Array<{ mode: string; family: string; vision: string; a: string; b: string; dE: number }> = [];
   for (const family of ['ppr', 'numbers'] as const) {
     const scene = buildScene({ ...DEFAULTS, layout: family === 'ppr' ? 'ppr' : 'wrap', count: 900 });
     for (const mode of Object.keys(COLOR_MODES) as ColorModeId[]) {
-      const items = colorScene(scene, mode).legend.items ?? [];
+      const items = colorScene(scene, mode, theme).legend.items ?? [];
       for (const [vision, m] of Object.entries({ normal: null, ...SIM })) {
         let worst = { dE: Infinity, a: '', b: '' };
         for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -47,13 +47,15 @@ export function worstPairs() {
   return rows;
 }
 
-describe('colour-blind safety of legends', () => {
-  it('every pair of legend colours stays apart under protan/deutan/tritan simulation', () => {
-    const rows = worstPairs();
-    // the 2018 palette is reproduced exactly on purpose; its hint points colour-blind users to Prime density
-    const bad = rows.filter((r) => r.dE < 8 && r.mode !== 'classic');
-    expect(rows.filter((r) => r.mode === 'classic' && r.dE < 8).every((r) => r.vision === 'protan')).toBe(true);
-    if (bad.length) console.log(bad.map((r) => `${r.family}/${r.mode}/${r.vision}: "${r.a}" vs "${r.b}" ΔE ${r.dE.toFixed(1)}`).join('\n'));
-    expect(bad).toEqual([]);
+for (const theme of ['light', 'dark'] as const) {
+  describe(`colour-blind safety of legends (${theme} theme)`, () => {
+    it('every pair of legend colours stays apart under protan/deutan/tritan simulation', () => {
+      const rows = worstPairs(theme);
+      // the 2018 palette is reproduced exactly on purpose; its hint points colour-blind users to Prime density
+      const bad = rows.filter((r) => r.dE < 8 && r.mode !== 'classic');
+      expect(rows.filter((r) => r.mode === 'classic' && r.dE < 8).every((r) => r.vision === 'protan')).toBe(true);
+      if (bad.length) console.log(theme, bad.map((r) => `${r.family}/${r.mode}/${r.vision}: "${r.a}" vs "${r.b}" ΔE ${r.dE.toFixed(1)}`).join('\n'));
+      expect(bad).toEqual([]);
+    });
   });
-});
+}

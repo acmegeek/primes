@@ -14,6 +14,7 @@ import { repackScene, validate, windowLength } from './layouts';
 import { renderInspector, type InspectorTarget } from './ui/inspector';
 import { mountLab, runLabCard } from './ui/lab';
 import { bootLevel } from './edu/levels';
+import { bootTheme, mountThemeMenu, onTheme, theme } from './design/theme';
 import { initTooltips, mountGlossary, mountLevelSwitch, mountStory, renderExplain } from './edu/ui';
 import type { Show } from './edu/story';
 import { LAB_HOME, SITE } from './site';
@@ -204,7 +205,7 @@ function shortNum(s: string) { return s.length > 16 ? `${s.slice(0, 6)}…(${s.l
 
 function recolor(draw = true) {
   if (!scene) return;
-  coloring = colorScene(scene, params.color);
+  coloring = colorScene(scene, params.color, theme());
   if (scene.pz && seeThrough) {
     // 3-D see-through: drop marks with no primes so the inside of the solid shows
     const rgba = coloring.rgba.slice();
@@ -217,6 +218,9 @@ function recolor(draw = true) {
   renderLegend();
   if (draw) requestDraw();
 }
+
+// the picture's own colours follow the theme (CSS can't reach the WebGL background or the per-cell colours)
+onTheme(() => recolor());
 
 function renderLegend() {
   const lg = coloring!.legend; const el = $('legend');
@@ -451,6 +455,8 @@ if (SITE === 'lab') {
   a.href = LAB_HOME; a.removeAttribute('target'); a.textContent = '← Factoring Lab'; a.title = 'All Factoring Lab chapters';
 }
 bootLevel();
+bootTheme();
+mountThemeMenu($('theme-slot'));
 initTooltips();
 mountLevelSwitch($<HTMLSelectElement>('level'), (msg) => { $('announce').textContent = msg; });
 renderExplain($('explain-steps'));

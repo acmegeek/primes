@@ -82,8 +82,8 @@ export async function mountTrial() {
   if (!document.getElementById('trial-page')) return;
   document.getElementById('race-progress')!.hidden = true;
   scalingChart(document.getElementById('trial-chart')!, [
-    { name: 'Trial division', color: '#f08a4b', points: race.trial.map((r) => ({ x: r.p, y: r.steps })) },
-    { name: 'Pollard’s rho (B2)', color: '#2bb3a8', points: race.rho.map((r) => ({ x: r.p, y: r.steps })) },
+    { name: 'Trial division', color: 'var(--trial)', points: race.trial.map((r) => ({ x: r.p, y: r.steps })) },
+    { name: 'Pollard’s rho (B2)', color: 'var(--teal)', points: race.rho.map((r) => ({ x: r.p, y: r.steps })) },
   ], { title: 'Divisions needed by trial division as the smallest factor grows', xLabel: 'smaller prime factor p', yLabel: 'divisions or rho steps' });
   const fit = logSlope(race.trial.map((r) => ({ x: r.p, y: r.steps })));
   const ratios = race.trial.map((r) => r.steps / r.p);

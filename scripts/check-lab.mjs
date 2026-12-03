@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import { scanContrast } from './lib/contrast-scan.mjs';
 
 const executablePath = [process.env.CHROME_PATH, '/usr/bin/google-chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
 let base = process.argv[2];
@@ -148,6 +149,93 @@ check(/Gibney/.test(await page.textContent('#page')), 'about credits the 2018 or
   const ring = await kb.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
   check(ring !== 'none', `keyboard: focused control shows a ring (${ring})`);
   await kb.close();
+}
+
+// 6c. themes: Light is the default, Dark and System work, both pages on this origin share the choice, and
+//     everything on screen (text, charts, the rho figure, tooltips, cards, the phone drawer) is AA in each theme
+const themed = async (theme, size = { width: 1280, height: 800 }, extra = {}) => {
+  const ctx = await browser.newContext({ viewport: size, ...extra });
+  if (theme) await ctx.addInitScript((t) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('fl-theme', t); sessionStorage.setItem('seeded', '1'); } } catch { /* */ } }, theme);
+  const pg = await ctx.newPage();
+  pg.on('pageerror', (e) => consoleErrors.push(`${pg.url()}: ${e.message}`));
+  return pg;
+};
+const resolveVar = (pg, v) => pg.evaluate((name) => { const e = document.createElement('i'); e.style.color = `var(${name})`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }, v);
+const contrastAt = async (pg, label) => {
+  const r = await scanContrast(pg);
+  check(r.checked > 10 && r.bad.length === 0, `${label}: AA contrast on ${r.checked} text items${r.bad.length ? '\n    ' + r.bad.slice(0, 8).join('\n    ') : ''}`);
+};
+{
+  const fresh = await themed(null, undefined, { colorScheme: 'dark' });
+  await fresh.goto(base); await fresh.waitForSelector('#page .hero');
+  check(await fresh.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.themePref === 'light'), 'theme: a first visit to the lab is light, even on a dark OS');
+  check(await fresh.isVisible('#btn-theme') && await fresh.$eval('#btn-theme', (b) => b.getBoundingClientRect().width >= 32), 'theme: the lab top bar has the theme button');
+  await fresh.context().close();
+}
+const seen = {};
+for (const theme of ['light', 'dark']) {
+  const pg = await themed(theme);
+  const L = `${theme}`;
+  await pg.goto(base); await pg.waitForSelector('#page .hero');
+  check(await pg.evaluate((t) => document.documentElement.dataset.theme === t, theme), `${L}: the lab opens in the ${theme} theme`);
+  await contrastAt(pg, `${L} lab home`);
+  const heroFig = await pg.$eval('.hero-fig .h-node', (n) => getComputedStyle(n).fill);
+  seen[theme] = { heroFig };
+  await pg.click('#btn-theme'); await contrastAt(pg, `${L} theme menu`); await pg.keyboard.press('Escape');
+  for (const [hash, sel, what] of [['#/graveyard', '#page h2', 'graveyard'], ['#/methods/pm1', '#page h2', 'a planned chapter'], ['#/glossary', '#glossary-page:not([hidden]) dt', 'glossary'], ['#/about', '#page h2', 'about']]) {
+    await pg.goto(base + hash); await pg.waitForSelector(sel); await pg.waitForTimeout(80);
+    await contrastAt(pg, `${L} ${what}`);
+  }
+  await pg.goto(base + '#/methods/rho'); await pg.waitForSelector('#rho-svg circle');
+  await pg.$eval('#rho-k', (el) => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await pg.waitForSelector('#rho-receipt dl', { timeout: 120000 });
+  await contrastAt(pg, `${L} rho chapter (figure, table, chart, receipt)`);
+  const bg = await pg.$eval('.rho-svg', (e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+  check(theme === 'light' ? bg.every((v) => v > 230) : bg.every((v) => v < 60), `${L}: the rho figure sits on a ${theme} plate (${bg})`);
+  const dot = await pg.$eval('#rho-chart svg circle', (c) => getComputedStyle(c).fill);
+  check(dot === await resolveVar(pg, '--trial') || dot === await resolveVar(pg, '--teal'), `${L}: chart marks use the theme's series colours (${dot})`);
+  seen[theme].dot = dot;
+  const term = await pg.$('#page .term');
+  if (term) { await term.scrollIntoViewIfNeeded(); await term.hover(); await pg.waitForSelector('[data-tippy-root] .tip', { timeout: 5000 }); await pg.waitForTimeout(250); await contrastAt(pg, `${L} tooltip`);
+    const tipBg = await pg.$eval('.tippy-box', (e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+    check(theme === 'light' ? tipBg.every((v) => v > 230) : tipBg.every((v) => v < 60), `${L}: tooltips are ${theme} (${tipBg})`); }
+  await pg.goto(base + '#/methods/trial'); await pg.waitForSelector('#trial-grid .cand.hit');
+  await contrastAt(pg, `${L} trial division (candidate grid)`);
+  // keyboard ring in this theme
+  await pg.goto(base); await pg.waitForSelector('#page .hero');
+  await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab');
+  const ring = await pg.evaluate(() => { const cs = getComputedStyle(document.activeElement); return [cs.outlineStyle, cs.outlineColor, parseFloat(cs.outlineWidth)]; });
+  check(ring[0] !== 'none' && ring[2] >= 2 && ring[1] === await resolveVar(pg, '--focus'), `${L}: keyboard focus ring is the 2px --focus colour (${ring.join(' ')})`);
+  await pg.context().close();
+  // the primes chapter and the phone drawer in this theme
+  const pp = await themed(theme);
+  await pp.goto(base + 'primes/?layout=ppr&rows=50&density=76'); await pp.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await contrastAt(pp, `${L} /primes/ chapter`);
+  await pp.context().close();
+  const ph = await themed(theme, { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
+  await ph.goto(base + '#/methods/rho'); await ph.waitForSelector('#page h2');
+  await ph.tap('#rail-toggle'); await ph.waitForTimeout(500);
+  await contrastAt(ph, `${L} phone chapter drawer`);
+  const small = await ph.$$eval('.topbar .btn, .topbar select, #rail-toggle, #btn-theme', (els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 32 || r.width < 32).length);
+  check(small === 0, `${L}: phone top bar targets (with the theme button) are at least 32px`);
+  await ph.context().close();
+}
+check(seen.light.heroFig !== seen.dark.heroFig && seen.light.dot !== seen.dark.dot, 'themes: the hero figure and chart colours differ between light and dark');
+{
+  // one origin, one choice: the lab home and the primes chapter share it, live
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  await a.goto(base); await a.waitForSelector('#page .hero');
+  await b.goto(base + 'primes/?layout=ppr&rows=50&density=76'); await b.waitForFunction(() => window.__ppr?.scene, null, { timeout: 60000 });
+  await b.click('#btn-theme'); await b.click('[data-theme-pref="dark"]');
+  await a.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 5000 });
+  check(true, 'theme: choosing Dark in /primes/ updates the open lab home live (shared localStorage)');
+  await a.reload(); await a.waitForSelector('#page .hero');
+  check(await a.evaluate(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.body).backgroundColor === 'rgb(11, 12, 15)'), 'theme: the lab opens dark on the next visit');
+  await a.click('#btn-theme'); await a.click('[data-theme-pref="light"]');
+  await b.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 5000 });
+  check(await b.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.themePref === 'light'), 'theme: choosing Light in the lab updates the primes chapter live');
+  await ctx.close();
 }
 
 // 7. the primes explainer as a chapter

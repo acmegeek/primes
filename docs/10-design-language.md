@@ -28,7 +28,7 @@ What stays ours: the teal triangle mark and the gold ρ, the 2018 credits line, 
 the reading-level switch, the receipts, and **the canvas itself: the classic 2018 colours and every colour mode
 are untouched** (only the chrome around the picture changed; `tests/colorblind.test.ts` still guards the legends).
 
-## 2. Tokens (`app/src/design/tokens.css`, imported first by `app/src/styles.css`, so both sites share them)
+## 2. Tokens (dark values shown; §6 has the light theme) (`app/src/design/tokens.css`, imported first by `app/src/styles.css`, so both sites share them)
 
 **Palette**
 
@@ -106,6 +106,86 @@ fetched on demand per `unicode-range` and cached; the serif is upright only (no 
 
 ## 5. Next (not started)
 
-- Light theme (tokens are ready for a `[data-theme=light]` block; needs its own contrast table).
+- ~~Light theme~~ done, see §6.
 - An “engraved” rendering mode for the triangle, in the spirit of the Mnemos figures, as a colour mode option.
 - Run `check:explainer` again after updating its first-chapter assumption (stale since the Origins prologue).
+
+## 6. Light theme (default) and the refinement pass
+
+Sam's feedback on the dark pass: "that's better. We should have a light mode too, I'm not a dark mode fan, but ok
+to have a toggle. We can make it a bit crisper too, maybe a little more refined?" (UXCalibur **Refine/Hone**.)
+
+**Theme mechanics.** `tokens.css` has one set of names and two values: `:root` is **light (the default)**,
+`:root[data-theme="dark"]` is dark. `app/src/design/theme.ts` keeps the choice (Light / Dark / System) in
+`localStorage['fl-theme']`, so the Lab and `/primes/` on factoringlab.dev share it live (a `storage` event updates
+the other open page). A first visit is light even on a dark OS; System follows `prefers-color-scheme` live. An
+identical inline script in `<head>` of `app/index.html` and `lab/index.html` sets `data-theme` and `color-scheme`
+before first paint (no flash; `tests/theme.test.ts` runs both copies). The GitHub Pages primes site and
+factoringlab.dev are different origins, so they do not share the choice. The control is a 34px icon button with a
+three-item menu (same pattern as More: Enter opens, arrows move, Esc closes and returns focus).
+
+**What follows the theme.** Everything that reads CSS variables, plus what cannot: the WebGL clear colour and the
+per-cell colours (`colorScene(scene, mode, theme)`, re-run on theme change), the overlay ring colours, the chart
+series (`--trial`, `--teal`), the rho figure and arrow heads, the hero figure, tooltips, legends, the Lab cards.
+The classic 2018 mode stays on white paper in both themes (and in dark its legend and zoom plates are solid).
+
+**Light tokens** (all AA, checked by `tests/design.test.ts` for both themes):
+
+| Token | Light | Role |
+|---|---|---|
+| `--floor` / `--surface-1` / `--surface-2` / `--surface-3` / `--surface-4` | `#f1f3f6` / `#fff` / `#f6f7f9` / `#eceff3` / `#dfe3e9` | frame / panels and cards / wells / hover / strong lines |
+| `--overlay`, `--stage` | `#fff`, `#f5f6f8` | menus, tooltips, sheets; behind the canvas (same value as `PALETTE.light.bg`) |
+| `--ink-1/2/3` | `#12151a` / `#424955` / `#596170` | 16.5 / 8.2 / 5.6 : 1 on the floor |
+| `--teal`, `--teal-ink`, `--teal-on` | `#0c7f77`, `#08665f`, `#fff` | primes fill, text, text on fill |
+| `--gold`, `--gold-line`, `--gold-ink`, `--gold-on` | `#f0c030`, `#a37a00`, `#7a5a00`, `#1b1503` | Lab fill; line/border (≥ 3 : 1); text; text on fill |
+| `--focus`, `--danger` | `#1f5fd6`, `#c4271f` | one ring everywhere |
+| `--v-*` verdicts | deeper hues, each ≥ 4.5 : 1 on surface-1/2/overlay | |
+| `--trial`, `--tort`, `--amber`, `--sky` | `#c2500a`, `#1d63c9`, `#a86500`, `#1d63c9` | chart series, ≥ 3 : 1 |
+| `--field-line` | `#838b98` (dark `#667080`) | input borders ≥ 3 : 1 (WCAG 1.4.11) |
+
+The accent is now four tokens (`--accent`, `--accent-ink`, `--accent-text`, `--accent-line`, plus `--accent-tint`)
+that `body.lab` swaps to gold, so a gold fill never has to double as gold text (it cannot on white).
+
+**Refinements (both themes).**
+- Type: eight sizes (12 / 13 / 14 / 15 / 17 / 20 / 26 / 40), three line-heights (1.15 display, 1.4 UI, 1.6 prose),
+  weights 400 / 500 / 600 (Inter variable, plus 550 for small labels), tighter display letter-spacing, `tnum` on
+  every number column, receipts, axis and legend text.
+- Space: padding, margin and gap in 4s and 8s (button 8×12, chip 4×12, panel 16).
+- Shape: radii 6 / 8 / 12 (were 8 / 12 / 16); pills only for chips and status.
+- Edges: on light, real 1px hairlines (`--hair`, `--hair-2`) and tiny shadows (`--shadow-s` for things floating on
+  the picture, `--shadow` for sheets and menus); on dark, tone still does the work. Buttons and fields get a light
+  border on light, none on dark.
+- Charts: axes and grid use `shape-rendering: crispEdges`, 1px strokes, `--axis` / `--grid` tokens.
+- Hi-DPI: the 2D overlay and WebGL buffers are sized by `devicePixelRatio` (capped at 2); the mark shader's soft
+  edge is now one *device* pixel (`u_dpr`), where it was one CSS pixel, so circle edges are not soft at 2×.
+- Colour modes on a light stage: ink-on-paper (density darkens with density, prime = near-black, composite and dead
+  cells pale), same hues for the sieve colours a notch deeper (orange and yellow retuned so they stay ΔE > 8 under
+  deuteranopia).
+
+**UXCalibur findings, light/dark pass** (finding, consequence, fix, priority):
+
+| # | Finding | Consequence | Fix | Pri. |
+|---|---|---|---|---|
+| 15 | Forced dark only | Sam prefers light; bright rooms and print-like reading suffer | Light default, Light/Dark/System, persistent and shared | high |
+| 16 | `.ext-hint` "(external)" used `opacity: .8` | On light it measured 4.36 : 1 (< 4.5) in the glossary; found by the new on-screen contrast scan, not by the token tests | solid `--ink-3` colour, no opacity | high |
+| 17 | A gold fill cannot be gold text on white (1.7 : 1) | Gold links, rules and marks would vanish on light | split into `--gold` (fill), `--gold-line` (≥ 3 : 1), `--gold-ink` (text); accent tokens per site | high |
+| 18 | WebGL clear colour and per-cell colours were fixed dark | A light UI around a black picture; low-contrast marks if just inverted | theme-aware `colorScene`, `PALETTE`, recolour on theme change | high |
+| 19 | Fields had no visible boundary in either theme | Hard to find inputs (1.4.11) | `--field-line` ≥ 3 : 1, focus ring now also shows on inputs (the old `outline: none` is gone) | med |
+| 20 | Chart marks, axes and the arrow head were hard-coded colours | Would not follow the theme | tokens and CSS classes | med |
+| 21 | Soft 1-CSS-pixel mark edge at 2× DPR | Blurry circles on retina | one-device-pixel feather | med |
+| 22 | Mixed paddings (5, 6, 7, 10, 14, 18px) | Uneven rhythm | 4/8 scale throughout | low |
+| 23 | Story sheet top offset assumed the old bar height | Sheet overlapped the bar by a few px | 60px (52px when docked at ≥ 1101px) to match the 51px bar | low |
+
+Trade-offs: light tooltips and sheets use a hairline plus shadow rather than tone, so the tooltip arrow has no
+border; `.btn.primary` on gold in light carries a 1px `--gold-line` border because the fill alone is 1.7 : 1 on
+white; dark keeps the original look except for the smaller radii and the new field borders.
+
+**Verification.** `tests/design.test.ts` (both themes, plus "same names in both" and stage = `PALETTE`),
+`tests/colorblind.test.ts` (both themes), `tests/theme.test.ts` (default, resolution, the inline scripts).
+`scripts/lib/contrast-scan.mjs` measures real on-screen text (HTML and SVG, translucent backgrounds composited)
+and is run by `check:layout` (main view, menus, Story with tooltip, Lab, Glossary, Explain; desktop and phone;
+both themes) and `check:lab` (home, graveyard, planned, glossary, about, rho with chart, trial, tooltip, `/primes/`,
+phone drawer; both themes). They also cover: light on first visit with a dark OS, the keyboard path through the
+menu, WebGL background following the theme, classic stays white, first paint with JavaScript blocked, System
+following the OS live, cross-page sync, hi-DPI canvas sizes, ≥ 32px touch targets, and the 2px `--focus` ring.
+Screenshots: `node scripts/design-shots.mjs <dir> [light|dark|both]` (`SHOT_DPR=2` for hi-DPI).

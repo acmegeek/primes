@@ -101,7 +101,7 @@ function drawDemo(d: Demo) {
   }).join('');
   const ring = (i: number, cls: string, extra: number) => `<circle class="${cls}" cx="${L.x[i]}" cy="${L.y[i]}" r="${L.r + extra}"/>`;
   host.innerHTML = `<svg class="rho-svg" viewBox="0 0 ${L.width} ${L.height}" role="img" aria-label="The rho shape: a tail of ${d.mu} values leading into a cycle of ${d.lambda} values, mod the hidden prime p = ${d.p}">
-    <defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5160"/></marker></defs>
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow-head"/></marker></defs>
     ${edges.join('')}${nodes}${ring(tort, 'tort', 4)}${ring(hare, 'hare', 7)}
     <text class="caption" x="12" y="${L.height - 12}">tail μ = ${d.mu} · cycle λ = ${d.lambda} · x₀ = 2 at the bottom of the stem</text>
   </svg>`;
@@ -171,8 +171,8 @@ export async function mountRho() {
   if (!document.getElementById('rho-page')) return;
   document.getElementById('race-progress')!.hidden = true;
   scalingChart(document.getElementById('rho-chart')!, [
-    { name: 'Trial division', color: '#f08a4b', points: race.trial.map((r) => ({ x: r.p, y: r.steps })) },
-    { name: 'Pollard’s rho', color: '#2bb3a8', points: race.rho.map((r) => ({ x: r.p, y: r.steps })) },
+    { name: 'Trial division', color: 'var(--trial)', points: race.trial.map((r) => ({ x: r.p, y: r.steps })) },
+    { name: 'Pollard’s rho', color: 'var(--teal)', points: race.rho.map((r) => ({ x: r.p, y: r.steps })) },
   ], { title: 'Work to find the smaller prime factor p: trial division vs Pollard’s rho', xLabel: 'smaller prime factor p', yLabel: 'divisions or rho steps' });
   receipt(race);
   link(document.getElementById('rho-page')!);

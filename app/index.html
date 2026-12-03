@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parallax Primes: why primes look patterned</title>
   <meta name="description" content="An interactive explainer: why prime numbers look patterned, why the pattern is divisibility, and why it cannot predict primes or break RSA. Pick your reading level.">
+  <meta name="theme-color" content="#f1f3f6">
+  <script>/* theme before first paint: keep in sync with app/src/design/theme.ts (tests/theme.test.ts runs this) */
+  (function () { var e = document.documentElement, p = 'light';
+    try { p = localStorage.getItem('fl-theme'); } catch (_) {}
+    if (p !== 'dark' && p !== 'system') p = 'light';
+    var d = p === 'dark' || (p === 'system' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    e.setAttribute('data-theme', d ? 'dark' : 'light'); e.setAttribute('data-theme-pref', p); e.style.colorScheme = d ? 'dark' : 'light'; })();
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 14H1z' fill='%2300807f'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -25,6 +33,7 @@
       <label class="level-switch"><span>Reading level</span><select id="level" aria-describedby="level-hint"></select></label>
       <span id="level-hint" class="sr-only">Changes the wording of explanations, tooltips and Lab verdicts. The numbers stay the same.</span>
       <a class="btn lab-link" id="lab-link" href="https://factoringlab.dev/" target="_blank" rel="noopener" title="The graveyard of factoring ideas, the methods that work, and weak toy keys: this explainer and much more">Factoring Lab ↗</a>
+      <span id="theme-slot"></span>
       <div class="more-menu">
         <button type="button" id="btn-more" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-items" title="Copy link, Save PNG, 2018 version, About">More <span aria-hidden="true">▾</span></button>
         <div id="more-items" class="more-items" role="menu" aria-label="More actions" hidden>

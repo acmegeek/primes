@@ -36,10 +36,11 @@ in vec2 v_uv;
 in vec4 v_color;
 in float v_px;
 uniform int u_shape;   // 0 circle, 1 square, 2 hexagon (pointy-top)
+uniform float u_dpr;   // device pixels per css px: the soft edge is one DEVICE pixel wide, so marks stay crisp on hi-DPI screens
 uniform bool u_solid;  // depth-tested 3-D: no soft edges (they would punch halos into the depth buffer)
 out vec4 outColor;
 void main() {
-  float aa = 2.0 / max(v_px, 1.0);
+  float aa = 2.0 / (max(v_px, 1.0) * u_dpr);
   float d;
   if (u_shape == 0) d = length(v_uv);
   else if (u_shape == 1) d = max(abs(v_uv.x), abs(v_uv.y));
@@ -86,7 +87,7 @@ export class MarkRenderer {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link error');
     this.prog = p;
-    for (const n of ['u_scale', 'u_trans', 'u_view', 'u_shape', 'u_gap', 'u_quad', 'u_fog', 'u_bg', 'u_solid']) this.u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['u_scale', 'u_trans', 'u_view', 'u_shape', 'u_gap', 'u_quad', 'u_fog', 'u_bg', 'u_solid', 'u_dpr']) this.u[n] = gl.getUniformLocation(p, n);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     const quad = gl.createBuffer();
@@ -158,6 +159,7 @@ export class MarkRenderer {
     gl.uniform1f(this.u.u_fog, this.depth ? 0.55 : 0);
     gl.uniform3f(this.u.u_bg, this.background[0], this.background[1], this.background[2]);
     gl.uniform1i(this.u.u_solid, this.depth ? 1 : 0);
+    gl.uniform1f(this.u.u_dpr, this.canvas.width / Math.max(1, w));
     gl.bindVertexArray(this.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);
     gl.bindVertexArray(null);

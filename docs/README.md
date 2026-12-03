@@ -61,7 +61,7 @@ See [02](02-what-the-pattern-is.md) for the full argument and its limits.
 | [07-architecture-and-roadmap.md](07-architecture-and-roadmap.md) | Stack, repository layout, phased milestones, success criteria, risks, and open questions |
 | [08-explainer-spec.md](08-explainer-spec.md) | Educational explainer: grade levels, glossary tooltips, guided story |
 | [09-factoring-lab-spec.md](09-factoring-lab-spec.md) | Factoring Lab (factoringlab.dev): the graveyard of factoring ideas, methods that work and how they scale, weak toy keys, IA, ethics, Wrangler deploy, milestones |
-| [10-design-language.md](10-design-language.md) | Shared design tokens (palette, type, spacing, motion), what was borrowed from Mnemos and how licensing is honoured, and the UXCalibur Refine/Hone pass with findings and fixes |
+| [10-design-language.md](10-design-language.md) | Shared design tokens (palette, type, spacing, motion), what was borrowed from Mnemos and how licensing is honoured, and the UXCalibur Refine/Hone pass with findings and fixes; §6: the light theme (default), Light/Dark/System toggle, refinement pass and its findings |
 | [deploy.md](deploy.md) | GitHub Pages for the primes app, and Wrangler/Cloudflare for Factoring Lab: local checks and the steps to go live |
 | [progress.md](progress.md) | Build log: milestone and UX packet status, measurements, next steps |
 

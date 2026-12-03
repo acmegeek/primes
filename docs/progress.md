@@ -318,3 +318,15 @@ reviewed by Sam or tested with real users), **Verified** (acceptance evidence re
   steps aside while the Story is open at 1101–1599px. The canvas colour modes (classic 2018 included) are unchanged.
 - UXCalibur findings and fixes: 14, in docs/10 §3. Tests 138 (46 new contrast pairs + token checks).
   `check:lab` gained phone and keyboard passes. Before/after: `scripts/design-shots.mjs`.
+
+### 2026-12-02: light theme (default) + refinement pass (docs/10 §6)
+
+- Light is now the default; Light / Dark / System toggle in both top bars, stored in `localStorage['fl-theme']`
+  and shared live between the Lab and `/primes/` (same origin); inline `<head>` script, so no flash.
+  Canvas/WebGL background and colour modes, legends, charts, tooltips, rho figure and Lab cards follow the theme;
+  classic 2018 stays on white.
+- Crisper: tighter type scale and line-heights, 4/8 spacing, smaller radii, 1px hairlines and small shadows on
+  light, tabular numerals, `crispEdges` chart axes, one-device-pixel mark edges at hi-DPI.
+- UXCalibur findings 15-23 in docs/10 §6, including the `.ext-hint` opacity contrast fix found by the new
+  on-screen contrast scan (`scripts/lib/contrast-scan.mjs`, used by `check:layout` and `check:lab` in both themes).
+- Tests 248 (both themes' contrast and colour-blind checks, `tests/theme.test.ts`).
