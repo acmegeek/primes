@@ -3,6 +3,16 @@
 Status values: **Not started**, **In progress**, **Needs review** (built and self-checked, not yet
 reviewed by Sam or tested with real users), **Verified** (acceptance evidence recorded).
 
+## FL-6: new chapters (docs/11)
+
+| batch | status | evidence |
+| --- | --- | --- |
+| Plan and sources | Needs review | `docs/11-new-chapters-plan.md` (Crossref-checked DOIs) |
+| 1: Wiener (C4), Håstad broadcast (C5), Williams p + 1 (B5) | Needs review | `tests/toys.test.ts` (10), receipts in `scripts/check-lab.mjs` |
+| 2: CFRAC, Shor simulation, quantum reality check | Not started | |
+| 3: neural net, Benford, twins, magic sequences | Not started | |
+| 4: Coppersmith, ROCA, NFS explainer | Not started | |
+
 ## Milestones
 
 | milestone | status | evidence |

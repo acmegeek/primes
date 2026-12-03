@@ -45,7 +45,7 @@ if (!base.endsWith('/')) base += '/';
 
 const errors = [];
 // chapters with a live demo beyond B1/B2 (each gets contrast checks in both themes and a receipt check below)
-const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/methods/smooth'];
+const LIVE_ROUTES = ['#/graveyard/digits', '#/graveyard/ml', '#/graveyard/sqrt', '#/graveyard/gaps', '#/methods/pm1', '#/methods/pp1', '#/methods/qs', '#/methods/ecm', '#/methods/scaling', '#/weak-keys/batch-gcd', '#/weak-keys/close', '#/weak-keys/smooth-pm1', '#/weak-keys/wiener', '#/weak-keys/broadcast', '#/methods/smooth'];
 const check = (ok, msg) => { if (!ok) errors.push(msg); else console.log('ok:', msg); };
 
 
@@ -211,14 +211,14 @@ for (const [from, to] of [['#/methods/rho', '/methods/rho/'], ['#/graveyard', '/
   check(await page.$eval('#rail a[data-route="/methods/rho"]', (a) => a.getAttribute('href') === '/methods/rho/'), 'rail links are real hrefs (open in a new tab, copy link, crawlers)');
 }
 
-// the rail's order and codes: B1 trial, B2 rho, B3 smooth numbers (lead-in), B4 p − 1, B5 QS, B6 ECM, B7 big picture; C1–C3
+// the rail's order and codes (computed from array order, so inserting a chapter renumbers the rest)
 {
   await page.goto(base + 'methods/');
   await page.waitForSelector('#rail a[data-route]');
   const rail = await page.$$eval('#rail a[data-route]', (as) => as.map((a) => [a.dataset.route, a.querySelector('.code')?.textContent.trim()]));
   const sec = (pre) => rail.filter(([r]) => r.startsWith(pre)).map(([r, c]) => `${c}:${r.split('/').pop()}`).join(' ');
-  check(sec('/methods/') === 'B1:trial B2:rho B3:smooth B4:pm1 B5:qs B6:ecm B7:scaling', `the Methods rail reads ${sec('/methods/')}`);
-  check(sec('/weak-keys/') === 'C1:batch-gcd C2:close C3:smooth-pm1', `the Weak keys rail reads ${sec('/weak-keys/')}`);
+  check(sec('/methods/') === 'B1:trial B2:rho B3:smooth B4:pm1 B5:pp1 B6:qs B7:ecm B8:scaling', `the Methods rail reads ${sec('/methods/')}`);
+  check(sec('/weak-keys/') === 'C1:batch-gcd C2:close C3:smooth-pm1 C4:wiener C5:broadcast', `the Weak keys rail reads ${sec('/weak-keys/')}`);
   check(rail.every(([r]) => r !== '/chapters/primes' && r !== '/weak-keys/smooth'), 'the rail has no entry for the moved addresses');
 }
 
@@ -651,10 +651,13 @@ const CHAPTER_CHECKS = [
   ['#/graveyard/sqrt', 'A4 √N: Fermat steps grow like (q − p)² (slope ≈ 2), one step below 2·N¼', (r) => { const s = num(r['Growth above the knee: steps ∝ Δ^slope']); return s > 1.8 && s < 2.2 && num(r['Largest q − p found in one step']) > 10000; }],
   ['#/graveyard/gaps', 'A5 gaps: Hardy–Littlewood fits far better than Cramér; the mean gap ≈ ln x', (r) => { const [c, h] = (r['Near 10⁹: distance to Cramér · to Hardy–Littlewood'] ?? '').split('·').map(num); const m = num(r['Mean gap ÷ ln x near 10¹⁵']); return h < c / 2 && Math.abs(m - 1) < 0.05; }],
   ['#/methods/smooth', 'B3 smooth numbers: measured shares track Dickman’s ρ (median ratio between ½ and 2)', (r) => { const m = num(r['Measured ÷ ρ(u), B ≥ 1,000 (median, range)']); return num(r['(x, B) pairs measured']) >= 12 && m > 0.5 && m < 2; }],
-  ['#/methods/pm1', 'B4 p − 1: success rises with B and tracks the Dickman prediction', (r) => { const [m, p] = (r['Split at B = 10,000'] ?? '').match(/\d+/g).map(Number); return Math.abs(m - p) <= 10 && num(r['Largest gap measured vs predicted']) < 10; }],
-  ['#/methods/qs', 'B5 quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
-  ['#/methods/ecm', 'B6 ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
-  ['#/methods/scaling', 'B7 big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
+  ['#/methods/pm1', 'p − 1: success rises with B and tracks the Dickman prediction', (r) => { const [m, p] = (r['Split at B = 10,000'] ?? '').match(/\d+/g).map(Number); return Math.abs(m - p) <= 10 && num(r['Largest gap measured vs predicted']) < 10; }],
+  ['#/methods/pp1', 'p + 1: each method splits its own kind of key, the other at 1 − 2⁻³, random keys follow ρ', (r) => { const a = (r['Keys with smooth p − 1: split by p − 1 · by p + 1 (3 seeds)'] ?? '').match(/\d+/g).map(Number), b = (r['Keys with smooth p + 1: split by p − 1 · by p + 1 (3 seeds)'] ?? '').match(/\d+/g).map(Number); return a[0] === 100 && a[1] >= 80 && b[1] >= 80 && num(r['Largest gap measured vs predicted']) < 10; }],
+  ['#/weak-keys/wiener', 'Wiener: every key with d under the bound falls, ordinary keys never, expansion length near 12 ln 2 / π² · ln N', (r) => { const rv = (p) => r[Object.keys(r).find((k) => k.startsWith(p))] ?? ''; const [a, b] = rv('d below the proven bound').match(/\d+/g).map(Number); const [, m, th] = rv('Convergents tried').match(/[\d.]+/g).map(Number); const s = rv('Share broken, d of 14').match(/\d+/g).map(Number), z = rv('Share broken, d of 22').match(/\d+/g).map(Number); return a === b && a >= 500 && s[0] >= 95 && z.every((v) => v === 0) && /^0 of/.test(rv('Ordinary keys')) && Math.abs(m / th - 1) < 0.1; }],
+  ['#/weak-keys/broadcast', 'Broadcast: e recipients are enough exactly when mᵉ < ∏N; common modulus and (e, d) leaks are total', (r) => { const rv = (p) => r[Object.keys(r).find((k) => k.startsWith(p))] ?? ''; const s3 = rv('e = 3, recipients').match(/\d+/g).map(Number), s5 = rv('e = 5, recipients').match(/\d+/g).map(Number); return s3.slice(2).join() === '100,100,100,100' && s3.slice(0, 2).every((v) => v === 0) && s5.slice(4).join() === '100,100' && s5.slice(0, 4).every((v) => v === 0) && /^0 of/.test(rv('Outcomes that disagree')) && /^0 of/.test(rv('Unknown random padding')) && /^200 of 200/.test(rv('Common modulus, e = 3 and 5')) && /200 of 200 factored/.test(rv('Owner of (e, d)')); }],
+  ['#/methods/qs', 'quadratic sieve: every toy number factored through X² ≡ Y² (mod N)', (r) => { const [a, b] = (r['Toy numbers factored'] ?? '').match(/\d+/g).map(Number); return a === b && a >= 50; }],
+  ['#/methods/ecm', 'ECM: every factor found; its growth is already below rho’s', (r) => { const [a, b] = (r['Factors found'] ?? '').match(/\d+/g).map(Number); const [e, h] = (r['Growth against p (log–log slope): ECM · rho'] ?? '').split('·').map(num); return a === b && e < h; }],
+  ['#/methods/scaling', 'big picture: trial division ≈ N^½, rho ≈ N^¼; RSA-2048 out of reach', (r) => { const t = num(r['Growth against N (log–log slope): trial division']), h = num(r['Pollard’s rho']); return t > 0.45 && t < 0.55 && h > 0.17 && h < 0.33 && /10\^3\d/.test(r['RSA-2048, best known method (number field sieve)']); }],
   ['#/weak-keys/batch-gcd', 'C1 batch GCD: every key sharing a prime found, no good key flagged, far faster than every pair', (r) => { const [a, b] = (r['Keys sharing a prime, found'] ?? '').match(/\d+/g).map(Number); const [bt, pt] = (r['1,600 keys: batch · every pair (est.)'] ?? '').split('·').map(num); return a === b && a > 0 && num(r['Good keys wrongly flagged']) === 0 && bt * 5 < pt; }],
   ['#/weak-keys/close', 'C2 close primes: next-prime keys fall in one step; the edge matches (q − p)² / 8√N', (r) => { const [a, b] = (r['“Next prime” keys broken'] ?? '').match(/\d+/g).map(Number); const [m, p] = (r['Half the keys survive from q − p ≈'] ?? '').match(/2\^([\d.]+)/g).map((x) => Number(x.slice(2))); return a === b && Math.abs(m - p) <= 1.5 && parseInt(r['Properly made keys broken (10⁵ steps each)'], 10) <= 6; }],
   ['#/weak-keys/smooth-pm1', 'C3 smooth p − 1: the smooth key maker falls, safe primes never do', (r) => { const s = (r['Smooth p − 1 key maker, B = 10³ · 10⁴ · 10⁵'] ?? '').match(/\d+/g).map(Number); const f = (r['Safe primes'] ?? '').match(/\d+/g).map(Number); return s.every((v) => v >= 95) && f.every((v) => v === 0) && /×\s*10⁻⁴[⁰¹]/.test(r['Random 1024-bit p, B = 10¹²: chance p − 1 is smooth (theory)'] ?? ''); }],

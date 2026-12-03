@@ -50,9 +50,9 @@ describe('lab routing', () => {
     const hrefs = new Set(CHAPTERS.map((c) => c.href));
     for (const to of Object.values(MOVED)) expect(hrefs.has(to)).toBe(true);
   });
-  it('numbers the Methods chapters B1–B7 in order, with smooth numbers as B3', () => {
+  it('numbers the Methods chapters in order, with smooth numbers as B3', () => {
     const b = CHAPTERS.filter((c) => c.half === 'B').map((c) => `${c.code}:${c.href.split('/').filter(Boolean).pop()}`);
-    expect(b).toEqual(['B1:trial', 'B2:rho', 'B3:smooth', 'B4:pm1', 'B5:qs', 'B6:ecm', 'B7:scaling']);
-    expect(CHAPTERS.filter((c) => c.half === 'C').map((c) => c.code)).toEqual(['C1', 'C2', 'C3']);
+    expect(b).toEqual(['B1:trial', 'B2:rho', 'B3:smooth', 'B4:pm1', 'B5:pp1', 'B6:qs', 'B7:ecm', 'B8:scaling']);
+    expect(CHAPTERS.filter((c) => c.half === 'C').map((c) => c.code)).toEqual(['C1', 'C2', 'C3', 'C4', 'C5']);
   });
 });

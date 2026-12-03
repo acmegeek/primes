@@ -468,6 +468,98 @@ export const LAB_TERMS: GlossaryTerm[] = [
     },
     links: [W('Cycle_detection#Brent%27s_algorithm'), { label: 'Brent (1980), BIT', url: 'https://doi.org/10.1007/BF01933190' }],
   },
+  // ── FL-6 terms (docs/11) ──
+  {
+    id: 'continued-fraction', term: 'Continued fraction', aliases: ['continued fraction', 'continued fractions', 'convergent', 'convergents'],
+    def: {
+      kid: 'A way to write a fraction as “this many whole ones, plus one over (that many, plus one over …)”. Chopping it off early gives the best simple fractions that come close to the number.',
+      teen: 'Every number x can be written x = a₀ + 1/(a₁ + 1/(a₂ + …)). Stopping after k terms gives a convergent, a fraction that approximates x better than any fraction with a smaller denominator. Euclid’s algorithm computes the terms.',
+      uni: 'Convergents hₖ/kₖ satisfy |x − hₖ/kₖ| < 1/kₖ², and any fraction with |x − a/b| < 1/(2b²) is a convergent. Wiener’s attack, CFRAC and the period recovery in Shor’s algorithm all use this.',
+      pro: 'Best rational approximations of the second kind; the number of partial quotients of a/b with b ≈ N averages (12 ln 2/π²) ln N (Lévy, Gauss–Kuzmin).',
+    },
+    links: [W('Continued_fraction'), M('ContinuedFraction')],
+  },
+  {
+    id: 'wiener', term: 'Wiener’s attack', aliases: ['wiener’s attack', "wiener's attack", 'wiener attack'],
+    def: {
+      kid: 'If the secret number that opens an RSA lock is small, a fraction trick finds it from the public numbers alone.',
+      teen: 'If the private exponent d is below about N^¼/3, then k/d is a convergent of e/N, so trying each convergent reveals d and then φ(N), which splits N.',
+      uni: 'From e·d − 1 = k·φ(N) and φ(N) ≈ N, |e/N − k/d| < 1/(2d²) when d < N^¼/3, so k/d is a convergent; the correct one gives a φ whose discriminant (N − φ + 1)² − 4N is a perfect square.',
+      pro: 'Wiener (1990); Boneh–Durfee (2000) extend the bound to d < N^{0.292} with Coppersmith’s lattice method.',
+    },
+    links: [W('Wiener%27s_attack'), { label: 'Wiener (1990), IEEE Trans. IT', url: 'https://doi.org/10.1109/18.54902' }],
+  },
+  {
+    id: 'rsa-exponents', term: 'Public and private exponent', aliases: ['private exponent', 'public exponent', 'secret exponent'],
+    def: {
+      kid: 'RSA uses two special numbers, one to lock and one to unlock. The locking number can be public. The unlocking one must stay secret.',
+      teen: 'RSA picks e (public) and d (private) with e·d ≡ 1 mod φ(N). Anyone can lock with e: c = mᵉ mod N. Only d unlocks: m = cᵈ mod N.',
+      uni: 'd = e⁻¹ mod φ(N) = (p − 1)(q − 1). Typical e is 65537 (fast to lock); d is then about as large as N. A small d speeds up decryption but is exactly what Wiener’s attack exploits.',
+      pro: 'd may be taken modulo λ(N) = lcm(p − 1, q − 1); implementations use CRT decryption with d mod (p − 1) and d mod (q − 1), where only these short values matter.',
+    },
+    links: [W('RSA_(cryptosystem)#Key_generation'), M('RSAEncryption')],
+  },
+  {
+    id: 'crt', term: 'Chinese remainder theorem', aliases: ['chinese remainder theorem', 'crt'],
+    def: {
+      kid: 'If you know the leftover after dividing by 3, by 5 and by 7, you know the number up to 105. Different clocks together tell you the time of the whole cycle.',
+      teen: 'For pairwise coprime moduli m₁ … mₖ, the system x ≡ rᵢ (mod mᵢ) has exactly one solution modulo m₁·…·mₖ. It combines many small remainders into one big one.',
+      uni: 'x = Σ rᵢ Mᵢ (Mᵢ⁻¹ mod mᵢ) with Mᵢ = M/mᵢ. RSA decryption uses it to work mod p and mod q separately; Håstad’s broadcast attack uses it to rebuild mᵉ over the integers.',
+      pro: 'ℤ/M ≅ ∏ ℤ/mᵢ as rings; the isomorphism is what turns one hard modular problem into several easy ones, and also what leaks a message sent to several recipients.',
+    },
+    links: [W('Chinese_remainder_theorem'), M('ChineseRemainderTheorem')],
+  },
+  {
+    id: 'hastad', term: 'Håstad’s broadcast attack', aliases: ['håstad’s broadcast attack', "håstad's broadcast attack", 'hastad’s broadcast attack', 'broadcast attack', 'håstad'],
+    def: {
+      kid: 'If you send the same plain message to three people, each with a small lock, someone listening can combine the three locked copies and read it.',
+      teen: 'With e = 3, send m to three recipients and the three ciphertexts are m³ mod N₁, N₂, N₃. The Chinese remainder theorem gives m³ mod N₁N₂N₃, and since m³ is smaller than that, an ordinary cube root returns m.',
+      uni: 'Needs k ≥ e recipients and no padding that changes m per recipient; Håstad (1988) extended it to known linear paddings aᵢm + bᵢ with lattice reduction, which is why padding must be randomized (OAEP), not just distinct.',
+      pro: 'Håstad, SIAM J. Comput. 17 (1988); Coppersmith (1997) generalized it: any known polynomial relation among enough plaintexts falls, so the randomness has to be unknown.',
+    },
+    links: [W('Coppersmith%27s_attack'), { label: 'Håstad (1988), SIAM J. Comput.', url: 'https://doi.org/10.1137/0217019' }],
+  },
+  {
+    id: 'common-modulus', term: 'Common modulus', aliases: ['common modulus', 'shared modulus'],
+    def: {
+      kid: 'Two people locked with locks built from the same big number. Anyone who sees both locked copies of one message can read it.',
+      teen: 'If the same message is encrypted under one modulus N with two exponents e₁ and e₂ that share no factor, then Bézout gives a·e₁ + b·e₂ = 1 and m = c₁ᵃ·c₂ᵇ mod N. No factoring is needed.',
+      uni: 'Simmons (1983). A further weakness (DeLaurentis, 1984): whoever holds one key pair (e, d) for N can factor N, so sharing a modulus between users is never safe.',
+      pro: 'Factoring N from (e, d) is deterministic-polynomial-time equivalent to factoring (May 2004), and probabilistic in practice via square roots of 1 mod N.',
+    },
+    links: [W('RSA_(cryptosystem)#Faulty_key_generation'), { label: 'Simmons (1983), Cryptologia', url: 'https://doi.org/10.1080/0161-118391857900' }],
+  },
+  {
+    id: 'lucas', term: 'Lucas sequence', aliases: ['lucas sequence', 'lucas sequences'],
+    def: {
+      kid: 'A cousin of the Fibonacci numbers, where each number comes from the two before it with a twist. It has a repeating rhythm just like powers do.',
+      teen: 'Vₙ(P) starts at 2 and P and follows Vₙ₊₁ = P·Vₙ − Vₙ₋₁. It behaves like αⁿ + α⁻ⁿ where α is a root of x² − Px + 1, so mod p it has a period dividing p − 1 or p + 1.',
+      uni: 'Doubling Vₘₖ = Vₘ(Vₖ(P)) lets you raise “to a power” in log steps; mod p the period divides p − (D/p) with D = P² − 4, which is what Williams’ p + 1 method uses.',
+      pro: 'Lehmer–Lucas theory: Vₙ(P, 1) over 𝔽_p lives in the norm-one torus of 𝔽_{p²}, a group of order p + 1 when D is a non-residue, p − 1 otherwise.',
+    },
+    links: [W('Lucas_sequence'), M('LucasSequence')],
+  },
+  {
+    id: 'pp1', term: 'Williams’ p + 1', aliases: ['williams’ p + 1', "williams' p + 1", 'williams’s p + 1', 'p + 1 method', 'williams p + 1'],
+    def: {
+      kid: 'Like the p − 1 trick, but for secret primes where p + 1 is made of small numbers.',
+      teen: 'Pollard’s p − 1 needs p − 1 smooth. Williams’ p + 1 swaps the powers for a Lucas sequence and works when p + 1 is smooth instead (and when it is not lucky, it falls back to p − 1).',
+      uni: 'Compute V_M(P) mod N with M the product of prime powers up to B; if D = P² − 4 is a non-residue mod p and p + 1 | M, then p | gcd(V_M − 2, N). Each seed P succeeds with probability ½ on a p + 1-smooth prime.',
+      pro: 'Williams (1982); stage 2 and Montgomery-style chains apply; the same idea gives the Φₙ methods (cyclotomic) for p² + p + 1 and beyond.',
+    },
+    links: [W('Williams%27s_p_%2B_1_algorithm'), { label: 'Williams (1982), Math. Comp.', url: 'https://doi.org/10.1090/S0025-5718-1982-0658227-7' }],
+  },
+  {
+    id: 'quadratic-residue', term: 'Quadratic residue', aliases: ['quadratic residue', 'quadratic residues', 'quadratic non-residue', 'non-residue', 'nonresidue'],
+    def: {
+      kid: 'A number that is a perfect square when you only look at leftovers. Half of the possible leftovers are, and half are not.',
+      teen: 'a is a quadratic residue mod p when x² ≡ a (mod p) has a solution. For an odd prime p, exactly half of the nonzero residues are; the Legendre symbol (a/p) says which.',
+      uni: '(a/p) = a^{(p−1)/2} mod p ∈ {1, −1}. It matters in QS (the factor base keeps primes with (N/p) = 1), in ECM, and in Williams’ p + 1 (the sign of (D/p) selects p − 1 or p + 1).',
+      pro: 'Quadratic reciprocity computes (a/p) quickly without knowing p’s factorization; for composite N the Jacobi symbol is computable but does not decide residuosity (the quadratic residuosity problem).',
+    },
+    links: [W('Quadratic_residue'), M('QuadraticResidue')],
+  },
+  // ── end FL-6 terms ──
 ];
 
 export const GLOSSARY: GlossaryTerm[] = SITE === 'lab' ? [...BASE, ...LAB_TERMS] : BASE;

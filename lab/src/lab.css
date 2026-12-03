@@ -13,7 +13,7 @@ a.brand-link { color: inherit; text-decoration: none; }
 
 /* layout */
 .lab-layout { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
-.lab-rail { background: var(--bar); border-right: 1px solid var(--hair); overflow: auto; min-height: 0; padding: 16px 8px 32px; overscroll-behavior: contain; }
+.lab-rail { position: relative; background: var(--bar); border-right: 1px solid var(--hair); overflow: auto; min-height: 0; padding: 16px 8px 32px; overscroll-behavior: contain; }
 .lab-rail h2 { font: var(--w-ui) var(--t-micro)/var(--lh-ui) var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 24px 8px 4px; }
 .lab-rail h2:first-of-type { margin-top: 16px; }
 .lab-rail a { display: flex; gap: 8px; align-items: baseline; padding: 8px; border-radius: var(--r-s); color: var(--ink-1); text-decoration: none; font-size: var(--t-small); line-height: 1.35; transition: background var(--quick), color var(--quick); }
@@ -73,6 +73,7 @@ a.ch-card.live:hover { border-color: var(--gold-line); }
 .chip-status.live { color: var(--gold-on); background: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-line); }
 .chip-status.planned { color: var(--ink-3); background: var(--fill); }
 .fate-weak { color: var(--v-orange); border-color: color-mix(in srgb, var(--v-orange) 42%, transparent); background: color-mix(in srgb, var(--v-orange) 8%, transparent); }
+.fate-future { color: var(--v-blue); border-color: color-mix(in srgb, var(--v-blue) 42%, transparent); background: color-mix(in srgb, var(--v-blue) 8%, transparent); }
 .fate-works { color: var(--gold-ink); border-color: var(--gold-line); background: var(--gold-tint); }
 .verdict-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 24px; margin: 16px 0 0; padding: 0; list-style: none; }
 .verdict-legend li { font-size: var(--t-small); color: var(--ink-2); line-height: 1.5; }

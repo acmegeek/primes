@@ -109,8 +109,7 @@ Effort: S = a few hours, M = about a day, L = more than a day (for a human; for 
 - Receipt: orders found; single-run success probability (exact, from the simulated distribution) per N; time slope vs
   n against the theory 4^n; memory for RSA-2048 would be 2^4096 amplitudes (arithmetic, not a measurement).
 - Sources: Shor, SIAM J. Comput. 26 (1997), doi 10.1137/S0097539795293172; Beauregard 2003,
-  doi 10.26421/QIC3.2-8; Wikipedia *Shor's algorithm*, *Quantum Fourier transform*; MathWorld *Quantum Computer*? (not
-  present: omitted).
+  doi 10.26421/QIC3.2-8; Wikipedia *Shor's algorithm*, *Quantum Fourier transform* (MathWorld has no page on Shor's algorithm, so none is cited).
 
 **A10 · Quantum reality check (and post-quantum cryptography)** `/graveyard/quantum/` · verdict *Real, not yet reachable* (new) · M
 - Content, sources only, no hype:
@@ -143,7 +142,7 @@ Effort: S = a few hours, M = about a day, L = more than a day (for a human; for 
   by rejection sampling). The linear model from A3 stays at 50% on it; the net reaches ~100%.
 - Test (seeds 1–10): proper keys vs the XOR-leaky keys, 2,000 train / 1,000 test, 95% binomial band around 50%.
 - Receipt: accuracy of the net on proper keys, runs inside the band, accuracy on leaky keys, linear baseline on leaky keys.
-- Sources: Wikipedia *Universal approximation theorem*, *Multilayer perceptron*, MathWorld *Quadratic Residue*?; Alexi et al.
+- Sources: Wikipedia *Universal approximation theorem*, *Multilayer perceptron*, MathWorld *Quadratic Residue*; Alexi et al.
   (cited in A3); Kolpakov & Rocke 2023 (cited in A3).
 
 **A7 · Benford and digit statistics of p** `/graveyard/benford/` · *No leak* (and *Real, already known* for Benford itself) · S
@@ -174,7 +173,7 @@ Effort: S = a few hours, M = about a day, L = more than a day (for a human; for 
   plus a planted leak per feature (rejection sampling) that the same harness catches.
 - Receipt: MI per feature (bits), the null 95th percentile, planted-leak MI.
 - Sources: Wikipedia *Collatz conjecture*, *Fibonacci sequence*, *Pisano period*, *Digit sum*; MathWorld *Collatz Problem*,
-  *Fibonacci Number*; Lagarias, *The 3x+1 problem and its generalizations* (Amer. Math. Monthly 92, doi 10.1080/00029890.1985.11971528, to be checked).
+  *Fibonacci Number*; Lagarias, *The 3x+1 problem and its generalizations* (Amer. Math. Monthly 92, doi 10.1080/00029890.1985.11971528, verified through Crossref 2026-12-03).
 
 ### Batch 4
 
@@ -240,4 +239,17 @@ RSA-260 (2026-09-03, Cognition; the product is checked in the page).
 
 ## 6. Results and deviations
 
-(Filled in as each batch lands; see [progress.md](progress.md).)
+### Batch 1 (landed)
+
+- Built: **C4 Wiener**, **C5 Håstad broadcast and common modulus**, **B5 Williams' p + 1**. The new `future` verdict chip exists
+  in CSS and the verdict list but is first used in batch 2.
+- Deviation: TypeScript BigInt (`lab/src/toys.ts`) instead of Rust/WASM, because the box has no `wasm32` target. The existing
+  WASM engine still does `isPrime` and the p − 1 stage.
+- Receipts (fixed seeds, measured in the page): Wiener, 600 of 600 keys with d under N^¼/3 broken, 0 of 200 ordinary keys,
+  mean continued-fraction length 36.6 against theory 37.2 (seed 2026). Broadcast, recovery 100% exactly when mᵉ < ∏N, 0 of 2,400
+  disagreements, 0 of 200 with unknown padding, common modulus 200 of 200 (seeds 1980, 1983, 65537). p + 1, 96 and 85 of 100 on
+  smooth p − 1 and p + 1 keys (theory 87.5% for the cross case), random keys 88% against a predicted 88% at B = 10⁴ (seed 1982).
+- Bug caught while measuring: seeds P = 3, 5, 7 give D = 5, 21, 45, and 45 has the same quadratic character as 5, so they are
+  not three independent coin flips (success was 75%, not 87.5%). The page uses P = 3, 4, 5 (D = 5, 12, 21).
+- Layout bug caught by the checks: the compact rail's visually hidden labels were `position: absolute` with no positioned
+  ancestor, so they stretched the document's scroll area once the rail grew. `.lab-rail` is now `position: relative`.

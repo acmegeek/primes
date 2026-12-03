@@ -136,6 +136,34 @@ export const REFERENCES: Record<string, Ref[]> = {
     DOI('10.1017/9781139049801.010', 'A. Granville, “Smooth numbers: computational number theory and beyond”, in Algorithmic Number Theory, MSRI Publications 44 (2008)', 'The survey: how often smooth numbers occur and why every modern factoring method depends on it.'),
     CRANDALL,
   ],
+  // ── FL-6 (docs/11) ──
+  wiener: [
+    W('Wiener%27s_attack', 'Wiener’s attack'),
+    M('ContinuedFraction', 'Continued fraction'),
+    W('Continued_fraction', 'Continued fraction'),
+    DOI('10.1109/18.54902', 'M. J. Wiener, “Cryptanalysis of short RSA secret exponents”, IEEE Trans. Inform. Theory 36 (1990)', 'The attack: d below N^¼/3 falls to continued fractions.'),
+    DOI('10.1109/18.850673', 'D. Boneh and G. Durfee, “Cryptanalysis of RSA with private key d less than N^0.292”, IEEE Trans. Inform. Theory 46 (2000)', 'Lattices push the bound from ¼ to 0.292 (not run here).'),
+    CRANDALL,
+  ],
+  broadcast: [
+    W('Coppersmith%27s_attack', 'Coppersmith’s attack (Håstad’s broadcast attack)'),
+    W('Chinese_remainder_theorem', 'Chinese remainder theorem'),
+    M('ChineseRemainderTheorem', 'Chinese remainder theorem'),
+    W('Optimal_asymmetric_encryption_padding', 'OAEP, the padding that prevents this'),
+    DOI('10.1137/0217019', 'J. Håstad, “Solving simultaneous modular equations of low degree”, SIAM J. Comput. 17 (1988)', 'The broadcast attack and its extension to known linear padding.'),
+    DOI('10.1080/0161-118391857900', 'G. J. Simmons, “A ‘weak’ privacy protocol using the RSA crypto algorithm”, Cryptologia 7 (1983)', 'The common-modulus weakness.'),
+    DOI('10.1080/0161-118491859060', 'J. M. DeLaurentis, “A further weakness in the common modulus protocol for the RSA cryptoalgorithm”, Cryptologia 8 (1984)', 'A holder of one key pair can factor the shared modulus.'),
+    DOI('10.1007/s001459900030', 'D. Coppersmith, “Small solutions to polynomial equations, and low exponent RSA vulnerabilities”, J. Cryptology 10 (1997)', 'The general form of the broadcast attack.'),
+  ],
+  pp1: [
+    W('Williams%27s_p_%2B_1_algorithm', 'Williams’s p + 1 algorithm'),
+    M('LucasSequence', 'Lucas sequence'),
+    W('Lucas_sequence', 'Lucas sequence'),
+    DOI('10.1090/S0025-5718-1982-0658227-7', 'H. C. Williams, “A p + 1 method of factoring”, Math. Comp. 39 (1982)', 'The original p + 1 method.'),
+    DOI('10.1090/S0002-9904-1931-05271-X', 'D. H. Lehmer and R. E. Powers, “On factoring large numbers”, Bull. Amer. Math. Soc. 37 (1931)', 'Lucas-sequence factoring, 50 years earlier.'),
+    CRANDALL,
+  ],
+  // ── end FL-6 ──
 };
 
 const KIND_ORDER: RefKind[] = ['encyclopedia', 'sequence', 'paper', 'book', 'source'];

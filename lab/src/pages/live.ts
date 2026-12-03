@@ -1,6 +1,8 @@
 /** Chapter pages beyond B1/B2, by route. Each has a page (html) and a mount that runs its demo and receipt. */
 import { ecmPage, mountEcm, mountPm1, mountQs, mountScaling, mountSmooth, pm1Page, qsPage, scalingPage, smoothPage } from './methods-b';
 import { batchGcdPage, closePage, mountBatchGcd, mountClose, mountSmoothPm1, smoothPm1Page } from './weakkeys';
+import { broadcastPage, mountBroadcast, mountWiener, wienerPage } from './weakkeys2';
+import { mountPp1, pp1Page } from './methods-c';
 import { digitsPage, gapsPage, mlPage, mountDigits, mountGaps, mountMl, mountSqrt, sqrtPage } from './graveyard';
 
 export const LIVE: Record<string, { id: string; html: () => string; mount: () => Promise<void> }> = {
@@ -10,10 +12,13 @@ export const LIVE: Record<string, { id: string; html: () => string; mount: () =>
   '/graveyard/gaps': { id: 'gaps', html: gapsPage, mount: mountGaps },
   '/methods/smooth': { id: 'smooth', html: smoothPage, mount: mountSmooth },
   '/methods/pm1': { id: 'pm1', html: pm1Page, mount: mountPm1 },
+  '/methods/pp1': { id: 'pp1', html: pp1Page, mount: mountPp1 },
   '/methods/qs': { id: 'qs', html: qsPage, mount: mountQs },
   '/methods/ecm': { id: 'ecm', html: ecmPage, mount: mountEcm },
   '/methods/scaling': { id: 'scaling', html: scalingPage, mount: mountScaling },
   '/weak-keys/batch-gcd': { id: 'batch-gcd', html: batchGcdPage, mount: mountBatchGcd },
   '/weak-keys/close': { id: 'close', html: closePage, mount: mountClose },
+  '/weak-keys/wiener': { id: 'wiener', html: wienerPage, mount: mountWiener },
+  '/weak-keys/broadcast': { id: 'broadcast', html: broadcastPage, mount: mountBroadcast },
   '/weak-keys/smooth-pm1': { id: 'smooth-pm1', html: smoothPm1Page, mount: mountSmoothPm1 },
 };
